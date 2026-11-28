@@ -20,6 +20,7 @@ const RONDAS = [
   ['Cuartos de final', true], ['Semifinales', true], ['Partido por el tercer lugar', true], ['Final', true],
 ];
 const CATALOGOS = require('./fuentes/catalogos.json');
+const { simular } = require('./simular_venta');
 // Catálogo de eventos: todos los tipos que aparecen en las cronologías de los 104 partidos.
 // Nombre limpio y tipos (Type) de la API que le corresponden; la API repite nombres
 // ("Sorteo de campos" son 79 a 82, "Retraso" 83 y 85). "Falta" es el tiro libre.
@@ -124,18 +125,46 @@ function nombreOficial(o) {
   return separar(marcada || txt(o.Alias) || txt(o.Name), null);
 }
 
-function escribir(archivo, tabla, columnas, filas, nota) {
+// Orden de carga de los seeds: el número de cada archivo sale de su posición en esta lista
+const ORDEN = ['pais', 'anfitrion', 'grupo', 'ronda', 'seleccion', 'ciudad_sede', 'estadio',
+  'personal_seleccion', 'jugador', 'cuerpo_tecnico', 'nivel', 'amenidad', 'nivel_amenidad', 'paquete',
+  'categoria', 'fase_venta', 'evento', 'rol', 'partido_venta', 'partido', 'cronologia', 'alineacion',
+  'arbitro', 'arbitraje', 'bloque', 'asiento', 'bloque_categoria', 'producto', 'lista_precio', 'hospitalidad',
+  'hospitalidad_partido', 'cuenta', 'orden', 'detalle_orden', 'boleto', 'movimiento'];
+// Subtipos e intermedias: su primera columna no es una secuencia propia
+const SIN_SERIAL = new Set(['jugador', 'cuerpo_tecnico', 'nivel_amenidad', 'alineacion', 'arbitraje',
+  'lista_precio', 'hospitalidad', 'hospitalidad_partido']);
+const archivoDe = tabla => {
+  const i = ORDEN.indexOf(tabla);
+  if (i < 0) throw new Error(`La tabla ${tabla} no está en ORDEN`);
+  return `${String(i + 1).padStart(2, '0')}_seed_${tabla}.sql`;
+};
+
+function escribir(tabla, columnas, filas) {
   const lineas = [
     `INSERT INTO ${tabla} (${columnas.join(', ')}) VALUES`,
     filas.map(f => `    (${f.map(sql).join(', ')})`).join(',\n') + ';',
     '',
-    `SELECT setval(pg_get_serial_sequence('${tabla}', '${columnas[0]}'), (SELECT MAX(${columnas[0]}) FROM ${tabla}));`,
-    '',
   ];
-  // Las tablas subtipo e intermedias no tienen secuencia propia
-  if (!/_id$/.test(columnas[0]) || ['jugador', 'cuerpo_tecnico', 'nivel_amenidad', 'nivel_version'].includes(tabla)) lineas.splice(-3, 2);
-  fs.writeFileSync(path.join(SALIDA, archivo), lineas.join('\n'));
-  console.log(`${archivo}: ${filas.length}`);
+  if (!SIN_SERIAL.has(tabla))
+    lineas.push(`SELECT setval(pg_get_serial_sequence('${tabla}', '${columnas[0]}'), (SELECT MAX(${columnas[0]}) FROM ${tabla}));`, '');
+  fs.writeFileSync(path.join(SALIDA, archivoDe(tabla)), lineas.join('\n'));
+  console.log(`${archivoDe(tabla)}: ${filas.length}`);
+}
+
+// Seed escrito a mano (asiento: INSERT ... SELECT con generate_series)
+function escribirSql(tabla, contenido, filas) {
+  fs.writeFileSync(path.join(SALIDA, archivoDe(tabla)), contenido);
+  console.log(`${archivoDe(tabla)}: ${filas}`);
+}
+
+// 00_cargar_todo.sql: esquema, seeds en orden y funciones; borra seeds de tablas que ya no existen
+function escribirCarga() {
+  const vigentes = new Set(ORDEN.map(archivoDe));
+  for (const f of fs.readdirSync(SALIDA))
+    if (/^\d\d_seed_.+\.sql$/.test(f) && !vigentes.has(f)) { fs.unlinkSync(path.join(SALIDA, f)); console.log(`borrado: ${f}`); }
+  const lineas = ['\\i esquema/01_esquema.sql', ...ORDEN.map(t => `\\i datos_semilla/${archivoDe(t)}`), '\\i esquema/02_funciones.sql', ''];
+  fs.writeFileSync(path.join(SALIDA, '00_cargar_todo.sql'), lineas.join('\n'));
 }
 
 (async () => {
@@ -162,8 +191,14 @@ function escribir(archivo, tabla, columnas, filas, nota) {
   // nacimiento y país salen de /coaches/{id}.
   const enConvocatoria = new Set(sel.flatMap(q => q.plantel.Officials.map(o => o.IdCoach)));
   const staff = new Map();
+  // Árbitros de cada partido (Officials de /live/football): OfficialId, nombre, país y rol
+  const arbitros = new Map(), designaciones = [];
   for (const p of partidos) {
     const l = await api(`/live/football/${COMP}/${TEMP}/${p.IdStage}/${p.IdMatch}`);
+    for (const o of l.Officials || []) {
+      if (!arbitros.has(o.OfficialId)) arbitros.set(o.OfficialId, { id: o.OfficialId, nombre: separar(txt(o.Name), null), pais: o.IdCountry });
+      designaciones.push({ partido: p.MatchNumber, arbitro: o.OfficialId, tipo: o.OfficialType });
+    }
     for (const t of [l.HomeTeam, l.AwayTeam]) {
       for (const x of t.Staffs || [])
         if (!staff.has(x.IdStaff)) staff.set(x.IdStaff, { id: x.IdStaff, equipo: t.IdTeam, cargo: CARGO_STAFF[x.Role] || 'otro' });
@@ -181,27 +216,33 @@ function escribir(archivo, tabla, columnas, filas, nota) {
   const usados = new Set([...estadios.values()].map(s => s.IdCountry));
   for (const q of sel) for (const o of q.plantel.Officials) usados.add(o.IdCountry);
   for (const x of staff.values()) usados.add(x.ficha.IdCountry);
+  for (const a of arbitros.values()) usados.add(a.pais);
   const paisId = new Map();
   const paisFilas = paises.filter(p => usados.has(p.IdCountry))
     .sort((a, b) => txt(a.Alias).localeCompare(txt(b.Alias), 'es'))
     .map((p, i) => { paisId.set(p.IdCountry, i + 1); return [i + 1, p.IdCountry, txt(p.Alias) || p.Name]; });
   const faltan = [...usados].filter(c => !paisId.has(c));
   if (faltan.length) throw new Error('Países sin catálogo: ' + faltan.join(', '));
-  escribir('01_seed_pais.sql', 'pais', ['pais_id', 'codigo', 'nombre'], paisFilas,
-    'Solo países referenciados: sedes y nacionalidad del cuerpo técnico');
+  escribir('pais', ['pais_id', 'codigo', 'nombre'], paisFilas);
+
+  // Anfitrión: los tres países organizadores (los de los estadios), en orden alfabético
+  const anfitriones = [...new Set([...estadios.values()].map(s => s.IdCountry))]
+    .sort((a, b) => paisId.get(a) - paisId.get(b));
+  const anfitrionId = new Map(anfitriones.map((c, i) => [c, i + 1]));
+  escribir('anfitrion', ['anfitrion_id', 'pais_id'], anfitriones.map((c, i) => [i + 1, paisId.get(c)]));
 
   // 02 Grupo
   const grupos = [...new Set(sel.map(q => q.grupo))].sort();
   const grupoId = new Map(grupos.map((g, i) => [g, i + 1]));
-  escribir('02_seed_grupo.sql', 'grupo', ['grupo_id', 'nombre'], grupos.map((g, i) => [i + 1, g]));
+  escribir('grupo', ['grupo_id', 'nombre'], grupos.map((g, i) => [i + 1, g]));
 
   // 03 Ronda
-  escribir('03_seed_ronda.sql', 'ronda', ['ronda_id', 'nombre', 'orden', 'es_eliminatoria'],
+  escribir('ronda', ['ronda_id', 'nombre', 'orden', 'es_eliminatoria'],
     RONDAS.map(([n, e], i) => [i + 1, n, i + 1, e]), 'Catálogo fijo del formato de 48 selecciones');
 
   // 04 Selección
   const selId = new Map();
-  escribir('04_seed_seleccion.sql', 'seleccion', ['seleccion_id', 'nombre', 'codigo', 'grupo_id'],
+  escribir('seleccion', ['seleccion_id', 'nombre', 'codigo', 'grupo_id'],
     sel.map((q, i) => { selId.set(q.id, i + 1); return [i + 1, q.nombre, q.codigo, grupoId.get(q.grupo)]; }));
 
   // 05 Ciudad sede y 06 Estadio
@@ -209,12 +250,12 @@ function escribir(archivo, tabla, columnas, filas, nota) {
   for (const s of estadios.values()) ciudades.set(txt(s.CityName), s.IdCountry);
   const ciudadOrden = [...ciudades.keys()].sort((a, b) => a.localeCompare(b, 'es'));
   const ciudadId = new Map(ciudadOrden.map((c, i) => [c, i + 1]));
-  escribir('05_seed_ciudad_sede.sql', 'ciudad_sede', ['ciudad_sede_id', 'nombre', 'pais_id'],
-    ciudadOrden.map((c, i) => [i + 1, c, paisId.get(ciudades.get(c))]));
+  escribir('ciudad_sede', ['ciudad_sede_id', 'nombre', 'anfitrion_id'],
+    ciudadOrden.map((c, i) => [i + 1, c, anfitrionId.get(ciudades.get(c))]));
   const est = [...estadios.values()].sort((a, b) => txt(a.Name).localeCompare(txt(b.Name), 'es'));
   for (const s of est) if (!DATO_ESTADIO.has(txt(s.Name))) throw new Error('Sin datos en fuentes/estadios.json: ' + txt(s.Name));
   const estadioId = new Map(est.map((s, i) => [s.IdStadium, i + 1]));
-  escribir('06_seed_estadio.sql', 'estadio',
+  escribir('estadio',
     ['estadio_id', 'nombre', 'nombre_fifa', 'capacidad', 'capacidad_fifa', 'direccion',
       'municipio', 'estado', 'codigo_postal', 'ciudad_sede_id'],
     est.map((s, i) => {
@@ -258,34 +299,32 @@ function escribir(archivo, tabla, columnas, filas, nota) {
       tecnicos.push([id, paisId.get(x.ficha.IdCountry), x.cargo]);
     }
   }
-  escribir('07_seed_personal_seleccion.sql', 'personal_seleccion',
+  escribir('personal_seleccion',
     ['personal_seleccion_id', 'nombre', 'apellido', 'fecha_nacimiento', 'seleccion_id'], personal,
     'Convocatorias oficiales: jugadores ordenados por dorsal y después el cuerpo técnico de cada selección');
-  escribir('08_seed_jugador.sql', 'jugador', ['personal_seleccion_id', 'posicion', 'dorsal'], jugadores);
-  escribir('09_seed_cuerpo_tecnico.sql', 'cuerpo_tecnico', ['personal_seleccion_id', 'pais_id', 'cargo'], tecnicos,
+  escribir('jugador', ['personal_seleccion_id', 'posicion', 'dorsal'], jugadores);
+  escribir('cuerpo_tecnico', ['personal_seleccion_id', 'pais_id', 'cargo'], tecnicos,
     'La FIFA solo publica dos cargos: director técnico (Role 0) y auxiliar técnico (Role 1)');
 
   // 10 a 16 Catálogos de hospitalidad y boletos (scraper/fuentes/catalogos.json)
   const C = CATALOGOS;
-  escribir('10_seed_nivel.sql', 'nivel', ['nivel_id', 'nombre', 'descripcion'], C.nivel.map((x, i) => [i + 1, x.nombre, x.descripcion]));
-  escribir('11_seed_amenidad.sql', 'amenidad', ['amenidad_id', 'nombre'], C.amenidad.map((x, i) => [i + 1, x.nombre]));
+  escribir('nivel', ['nivel_id', 'nombre', 'descripcion'], C.nivel.map((x, i) => [i + 1, x.nombre, x.descripcion]));
+  escribir('amenidad', ['amenidad_id', 'nombre'], C.amenidad.map((x, i) => [i + 1, x.nombre]));
   const idDe = (lista, nombre) => {
     const i = lista.findIndex(x => x.nombre === nombre);
     if (i < 0) throw new Error(`No existe "${nombre}" en catalogos.json`);
     return i + 1;
   };
-  const nivelAmenidad = [], nivelVersion = [];
-  for (const n of C.nivel) {
+  const nivelAmenidad = [];
+  for (const n of C.nivel)
     for (const a of [...C.nivel_amenidad.todos, ...C.nivel_amenidad[n.nombre]])
       nivelAmenidad.push([idDe(C.nivel, n.nombre), idDe(C.amenidad, a)]);
-    for (const v of C.nivel_version[n.nombre])
-      nivelVersion.push([idDe(C.nivel, n.nombre), v]);
-  }
-  escribir('12_seed_nivel_amenidad.sql', 'nivel_amenidad', ['nivel_id', 'amenidad_id'], nivelAmenidad);
-  escribir('13_seed_nivel_version.sql', 'nivel_version', ['nivel_id', 'version'], nivelVersion);
-  escribir('14_seed_paquete.sql', 'paquete', ['paquete_id', 'nombre', 'descripcion'], C.paquete.map((x, i) => [i + 1, x.nombre, x.descripcion]));
-  escribir('15_seed_categoria.sql', 'categoria', ['categoria_id', 'nombre', 'descripcion'], C.categoria.map((x, i) => [i + 1, x.nombre, x.descripcion]));
-  escribir('16_seed_fase_venta.sql', 'fase_venta', ['fase_venta_id', 'nombre', 'fecha_inicio', 'fecha_fin'],
+  escribir('nivel_amenidad', ['nivel_id', 'amenidad_id'], nivelAmenidad);
+  // Las versiones de cada nivel (catalogos.json, nivel_version) ya no son tabla: se usan como
+  // atributo version de cada oferta de hospitalidad (ver simular_venta.js)
+  escribir('paquete', ['paquete_id', 'nombre', 'descripcion'], C.paquete.map((x, i) => [i + 1, x.nombre, x.descripcion]));
+  escribir('categoria', ['categoria_id', 'nombre', 'descripcion'], C.categoria.map((x, i) => [i + 1, x.nombre, x.descripcion]));
+  escribir('fase_venta', ['fase_venta_id', 'nombre', 'fecha_inicio', 'fecha_fin'],
     C.fase_venta.map((x, i) => [i + 1, x.nombre, x.fecha_inicio, x.fecha_fin]));
 
   // 17 Evento y 18 Rol: tipos que aparecen en los 104 partidos (cronología y árbitros)
@@ -311,9 +350,10 @@ function escribir(archivo, tabla, columnas, filas, nota) {
     if (!eventoId.has(e.Type)) throw new Error(`Tipo de evento ${e.Type} (${txt(e.TypeLocalized)}) sin nombre en EVENTOS`);
     if (!(e.Period in PERIODO)) throw new Error(`Periodo ${e.Period} sin nombre en PERIODO`);
   }
-  escribir('17_seed_evento.sql', 'evento', ['evento_id', 'nombre'], EVENTOS.map(([n], i) => [i + 1, n]));
-  const roles = [...tipoRol].sort((a, b) => a - b).map(t => ROL[t]).filter(Boolean);
-  escribir('18_seed_rol.sql', 'rol', ['rol_id', 'nombre'], roles.map((n, i) => [i + 1, n]));
+  escribir('evento', ['evento_id', 'nombre'], EVENTOS.map(([n], i) => [i + 1, n]));
+  const tiposRol = [...tipoRol].sort((a, b) => a - b).filter(t => ROL[t]);
+  const rolId = new Map(tiposRol.map((t, i) => [t, i + 1]));
+  escribir('rol', ['rol_id', 'nombre'], tiposRol.map((t, i) => [i + 1, ROL[t]]));
 
   // 19 Partido_venta (fecha, estadio, ronda) y 20 Partido (lo que pasó en la cancha), en orden de
   // número de partido: partido_venta_id = partido_id = M1..M104 de la FIFA.
@@ -334,13 +374,25 @@ function escribir(archivo, tabla, columnas, filas, nota) {
   if (etapas.length !== RONDAS.length) throw new Error(`La API trae ${etapas.length} rondas, se esperaban ${RONDAS.length}`);
   const rondaId = new Map(etapas.map((s, i) => [s, i + 1]));
   const equipo = e => (e && e.IdTeam ? selId.get(e.IdTeam) : null);
-  escribir('19_seed_partido_venta.sql', 'partido_venta', ['partido_venta_id', 'fecha', 'estadio_id', 'ronda_id'],
+  escribir('partido_venta', ['partido_venta_id', 'fecha', 'estadio_id', 'ronda_id'],
     porNumero.map(p => [p.MatchNumber, fecha(iso(p.LocalDate)), estadioId.get(p.Stadium.IdStadium), rondaId.get(p.IdStage)]));
-  escribir('20_seed_partido.sql', 'partido',
-    ['partido_id', 'partido_venta_id', 'hora_inicio', 'hora_termino', 'asistencia', 'local_id', 'visitante_id',
+  // Definición: ResultType de la API (1 tiempo regular, 2 penales, 3 prórroga). Se comprueba con
+  // los periodos de la cronología: la prórroga tiene periodos 7/9 y la tanda el periodo 11.
+  const DEFINICION = { 1: 'tiempo_regular', 2: 'penales', 3: 'prorroga' };
+  const definicion = p => {
+    const d = DEFINICION[p.ResultType];
+    if (!d) return null;
+    const per = new Set((cronologias.get(p.IdMatch) || []).map(e => e.Period));
+    const esperado = per.has(11) ? 'penales' : per.has(7) || per.has(9) ? 'prorroga' : 'tiempo_regular';
+    if (d !== esperado) throw new Error(`M${p.MatchNumber}: ResultType dice ${d} y la cronología ${esperado}`);
+    return d;
+  };
+  escribir('partido',
+    ['partido_id', 'partido_venta_id', 'hora_inicio', 'hora_termino', 'definicion', 'asistencia', 'local_id', 'visitante_id',
       'plantilla_local', 'plantilla_visitante', 'posesion_local', 'posesion_visitante'],
     porNumero.map(p => [p.MatchNumber, p.MatchNumber, hora(iso(p.LocalDate)),
       finPartido.has(p.IdMatch) ? hora(local(p, finPartido.get(p.IdMatch))) : null,
+      definicion(p),
       p.Attendance ? Number(p.Attendance) : null,
       equipo(p.Home), equipo(p.Away),
       (p.Home && p.Home.Tactics) || null, (p.Away && p.Away.Tactics) || null,
@@ -367,7 +419,64 @@ function escribir(archivo, tabla, columnas, filas, nota) {
         persona(e.IdPlayer || e.IdPerson), e.Type === 5 ? persona(e.IdSubPlayer) : null]);
     }
   }
-  escribir('21_seed_cronologia.sql', 'cronologia',
+  escribir('cronologia',
     ['cronologia_id', 'partido_id', 'evento_id', 'periodo', 'minuto', 'tiempo_agregado', 'entra_id', 'sale_id'], filasCrono);
   if (sinPersona) console.log(`  ${sinPersona} personas de la cronología no están en las convocatorias (quedan nulas)`);
+
+  // 22 Alineación: los jugadores de cada equipo en cada partido (Players de /live/football):
+  // Status 1 = titular, 2 = suplente; Captain = capitán de ese partido. Se valida que cada
+  // equipo tenga 11 titulares y un solo capitán, y que el capitán sea titular.
+  const filasAlin = [];
+  for (const p of porNumero) {
+    const l = await api(`/live/football/${COMP}/${TEMP}/${p.IdStage}/${p.IdMatch}`);
+    for (const t of [l.HomeTeam, l.AwayTeam]) {
+      const titulares = t.Players.filter(j => j.Status === 1).length;
+      const capitanes = t.Players.filter(j => j.Captain);
+      if (titulares !== 11 || capitanes.length !== 1 || capitanes[0].Status !== 1)
+        throw new Error(`M${p.MatchNumber} ${t.Abbreviation}: ${titulares} titulares y ${capitanes.length} capitanes`);
+      const lista = [...t.Players].sort((a, b) => a.Status - b.Status || a.ShirtNumber - b.ShirtNumber);
+      for (const j of lista) {
+        if (!personaId.has(j.IdPlayer)) throw new Error(`M${p.MatchNumber}: jugador ${j.IdPlayer} fuera de la convocatoria`);
+        filasAlin.push([p.MatchNumber, personaId.get(j.IdPlayer), j.Status === 1, !!j.Captain]);
+      }
+    }
+  }
+  escribir('alineacion', ['partido_id', 'personal_seleccion_id', 'titular', 'capitan'], filasAlin);
+
+  // 23 Árbitro y 24 Arbitraje: los oficiales de cada partido con su rol (Officials de /live/football)
+  const listaArbitros = [...arbitros.values()].sort((a, b) =>
+    (a.nombre[1] || a.nombre[0]).localeCompare(b.nombre[1] || b.nombre[0], 'es') || a.nombre[0].localeCompare(b.nombre[0], 'es'));
+  const arbitroId = new Map(listaArbitros.map((a, i) => [a.id, i + 1]));
+  escribir('arbitro', ['arbitro_id', 'nombre', 'apellido', 'pais_id'],
+    listaArbitros.map((a, i) => [i + 1, a.nombre[0], a.nombre[1], paisId.get(a.pais)]));
+  const filasArb = [], vistos = new Set();
+  for (const d of designaciones.sort((a, b) => a.partido - b.partido || a.tipo - b.tipo)) {
+    if (!rolId.has(d.tipo)) throw new Error(`OfficialType ${d.tipo} sin nombre en ROL`);
+    const k = `${d.partido}-${d.arbitro}`;
+    if (vistos.has(k)) throw new Error(`M${d.partido}: el oficial ${d.arbitro} aparece dos veces`);
+    vistos.add(k);
+    filasArb.push([d.partido, arbitroId.get(d.arbitro), rolId.get(d.tipo)]);
+  }
+  escribir('arbitraje', ['partido_id', 'arbitro_id', 'rol_id'], filasArb);
+
+  // 25 a 36 Venta de boletos: datos inventados con semilla fija (scraper/simular_venta.js)
+  const v = simular({
+    estadios: est.map((s, i) => ({ id: i + 1, nombre_fifa: txt(s.Name), capacidad_fifa: DATO_ESTADIO.get(txt(s.Name)).capacidad_fifa })),
+    partidos: porNumero.map(p => ({ id: p.MatchNumber, fecha: fecha(iso(p.LocalDate)), estadio_id: estadioId.get(p.Stadium.IdStadium), ronda_id: rondaId.get(p.IdStage) })),
+    catalogos: { categorias: C.categoria.map(x => x.nombre), niveles: C.nivel.map(x => x.nombre), paquetes: C.paquete.map(x => x.nombre),
+      fases: C.fase_venta.map(x => x.nombre), versiones: C.nivel_version },
+  });
+  escribir('bloque', ['bloque_id', 'estadio_id', 'nombre', 'ingreso', 'zona', 'grada'], v.bloque);
+  escribirSql('asiento', v.asientoSql, v.totalAsientos);
+  escribir('bloque_categoria', ['bloque_categoria_id', 'bloque_id', 'partido_venta_id', 'categoria_id'], v.bloque_categoria);
+  escribir('producto', ['producto_id', 'precio'], v.producto);
+  escribir('lista_precio', ['producto_id', 'partido_venta_id', 'categoria_id', 'fase_venta_id', 'zona_delantera'], v.lista_precio);
+  escribir('hospitalidad', ['producto_id', 'nivel_id', 'paquete_id', 'version', 'nombre'], v.hospitalidad);
+  escribir('hospitalidad_partido', ['producto_id', 'partido_venta_id'], v.hospitalidad_partido);
+  escribir('cuenta', ['cuenta_id', 'correo', 'nombre', 'apellido', 'fecha_nacimiento', 'telefono', 'direccion', 'codigo_postal', 'ciudad'], v.cuenta);
+  escribir('orden', ['orden_id', 'cuenta_id', 'fecha_hora', 'folio'], v.orden);
+  escribir('detalle_orden', ['detalle_orden_id', 'orden_id', 'producto_id', 'cantidad', 'precio_unitario'], v.detalle_orden);
+  escribir('boleto', ['boleto_id', 'detalle_orden_id', 'bloque_categoria_id', 'asiento_id'], v.boleto);
+  escribir('movimiento', ['movimiento_id', 'boleto_id', 'cuenta_origen_id', 'cuenta_destino_id', 'tipo_movimiento', 'estado', 'monto', 'fecha'], v.movimiento);
+  escribirCarga();
 })().catch(e => { console.error(e.message); process.exit(1); });

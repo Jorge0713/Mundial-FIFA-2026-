@@ -1,8 +1,12 @@
-DROP TABLE IF EXISTS cronologia, partido, partido_venta, cuerpo_tecnico, jugador, personal_seleccion, estadio, ciudad_sede,
+DROP TABLE IF EXISTS movimiento, boleto, detalle_orden, orden, cuenta,
+    hospitalidad_partido, hospitalidad, lista_precio, producto, bloque_categoria, asiento, bloque,
+    arbitraje, arbitro, alineacion, cronologia, partido, partido_venta,
+    cuerpo_tecnico, jugador, personal_seleccion, estadio, ciudad_sede, anfitrion,
     seleccion, ronda, grupo, pais,
     nivel_amenidad, nivel_version,
     nivel, amenidad, paquete, categoria, fase_venta, evento, rol CASCADE;
-DROP TYPE IF EXISTS posicion_jugador, cargo_cuerpo_tecnico, version_nivel, periodo_partido;
+DROP TYPE IF EXISTS posicion_jugador, cargo_cuerpo_tecnico, version_nivel, periodo_partido, definicion_partido,
+    tipo_movimiento, estado_movimiento;
 
 CREATE TYPE posicion_jugador AS ENUM ('arquero', 'defensor', 'mediocampista', 'delantero');
 CREATE TYPE cargo_cuerpo_tecnico AS ENUM ('director_tecnico', 'auxiliar_tecnico', 'entrenador_porteros', 'preparador_fisico',
@@ -11,11 +15,19 @@ CREATE TYPE version_nivel AS ENUM ('estandar', 'plus');
 CREATE TYPE periodo_partido AS ENUM ('antes_del_partido', 'primer_tiempo', 'descanso', 'segundo_tiempo',
     'antes_de_prorroga', 'prorroga_primer_tiempo', 'descanso_prorroga', 'prorroga_segundo_tiempo',
     'antes_de_penales', 'tanda_penales', 'fin_del_partido');
+CREATE TYPE definicion_partido AS ENUM ('tiempo_regular', 'prorroga', 'penales');
+CREATE TYPE tipo_movimiento AS ENUM ('transferencia', 'reventa');
+CREATE TYPE estado_movimiento AS ENUM ('pendiente', 'aceptada', 'rechazada');
 
 CREATE TABLE pais (
     pais_id     serial,
     codigo      char(3)      NOT NULL,
     nombre      varchar(100) NOT NULL
+);
+
+CREATE TABLE anfitrion (
+    anfitrion_id  serial,
+    pais_id       integer NOT NULL
 );
 
 CREATE TABLE grupo (
@@ -40,7 +52,7 @@ CREATE TABLE seleccion (
 CREATE TABLE ciudad_sede (
     ciudad_sede_id  serial,
     nombre          varchar(100) NOT NULL,
-    pais_id         integer      NOT NULL
+    anfitrion_id    integer      NOT NULL
 );
 
 CREATE TABLE estadio (
@@ -92,11 +104,6 @@ CREATE TABLE nivel_amenidad (
     amenidad_id  integer NOT NULL
 );
 
-CREATE TABLE nivel_version (
-    nivel_id  integer       NOT NULL,
-    version   version_nivel NOT NULL
-);
-
 CREATE TABLE paquete (
     paquete_id   serial,
     nombre       varchar(50)  NOT NULL,
@@ -138,6 +145,7 @@ CREATE TABLE partido (
     partido_venta_id     integer     NOT NULL,
     hora_inicio          time        NOT NULL,
     hora_termino         time,
+    definicion           definicion_partido,
     asistencia           integer,
     local_id             integer,
     visitante_id         integer,
@@ -158,29 +166,159 @@ CREATE TABLE cronologia (
     sale_id          integer
 );
 
-ALTER TABLE pais               ADD CONSTRAINT pk_pais               PRIMARY KEY (pais_id);
-ALTER TABLE grupo              ADD CONSTRAINT pk_grupo              PRIMARY KEY (grupo_id);
-ALTER TABLE ronda              ADD CONSTRAINT pk_ronda              PRIMARY KEY (ronda_id);
-ALTER TABLE seleccion          ADD CONSTRAINT pk_seleccion          PRIMARY KEY (seleccion_id);
-ALTER TABLE ciudad_sede        ADD CONSTRAINT pk_ciudad_sede        PRIMARY KEY (ciudad_sede_id);
-ALTER TABLE estadio            ADD CONSTRAINT pk_estadio            PRIMARY KEY (estadio_id);
-ALTER TABLE personal_seleccion ADD CONSTRAINT pk_personal_seleccion PRIMARY KEY (personal_seleccion_id);
-ALTER TABLE jugador            ADD CONSTRAINT pk_jugador            PRIMARY KEY (personal_seleccion_id);
-ALTER TABLE cuerpo_tecnico     ADD CONSTRAINT pk_cuerpo_tecnico     PRIMARY KEY (personal_seleccion_id);
-ALTER TABLE nivel              ADD CONSTRAINT pk_nivel              PRIMARY KEY (nivel_id);
-ALTER TABLE amenidad           ADD CONSTRAINT pk_amenidad           PRIMARY KEY (amenidad_id);
-ALTER TABLE nivel_amenidad     ADD CONSTRAINT pk_nivel_amenidad     PRIMARY KEY (nivel_id, amenidad_id);
-ALTER TABLE nivel_version      ADD CONSTRAINT pk_nivel_version      PRIMARY KEY (nivel_id, version);
-ALTER TABLE paquete            ADD CONSTRAINT pk_paquete            PRIMARY KEY (paquete_id);
-ALTER TABLE categoria          ADD CONSTRAINT pk_categoria          PRIMARY KEY (categoria_id);
-ALTER TABLE fase_venta         ADD CONSTRAINT pk_fase_venta         PRIMARY KEY (fase_venta_id);
-ALTER TABLE evento             ADD CONSTRAINT pk_evento             PRIMARY KEY (evento_id);
-ALTER TABLE rol                ADD CONSTRAINT pk_rol                PRIMARY KEY (rol_id);
-ALTER TABLE partido_venta      ADD CONSTRAINT pk_partido_venta      PRIMARY KEY (partido_venta_id);
-ALTER TABLE partido            ADD CONSTRAINT pk_partido            PRIMARY KEY (partido_id);
-ALTER TABLE cronologia         ADD CONSTRAINT pk_cronologia         PRIMARY KEY (cronologia_id);
+CREATE TABLE alineacion (
+    partido_id             integer NOT NULL,
+    personal_seleccion_id  integer NOT NULL,
+    titular                boolean NOT NULL,
+    capitan                boolean NOT NULL
+);
+
+CREATE TABLE arbitro (
+    arbitro_id  serial,
+    nombre      varchar(100) NOT NULL,
+    apellido    varchar(100),
+    pais_id     integer      NOT NULL
+);
+
+CREATE TABLE arbitraje (
+    partido_id  integer NOT NULL,
+    arbitro_id  integer NOT NULL,
+    rol_id      integer NOT NULL
+);
+
+CREATE TABLE bloque (
+    bloque_id   serial,
+    estadio_id  integer     NOT NULL,
+    nombre      varchar(10) NOT NULL,
+    ingreso     varchar(20) NOT NULL,
+    zona        varchar(50) NOT NULL,
+    grada       varchar(20) NOT NULL
+);
+
+CREATE TABLE asiento (
+    asiento_id  serial,
+    bloque_id   integer    NOT NULL,
+    fila        varchar(5) NOT NULL,
+    numero      smallint   NOT NULL
+);
+
+CREATE TABLE bloque_categoria (
+    bloque_categoria_id  serial,
+    bloque_id            integer NOT NULL,
+    partido_venta_id     integer NOT NULL,
+    categoria_id         integer NOT NULL
+);
+
+CREATE TABLE producto (
+    producto_id  serial,
+    precio       numeric(10,2) NOT NULL
+);
+
+CREATE TABLE lista_precio (
+    producto_id       integer NOT NULL,
+    partido_venta_id  integer NOT NULL,
+    categoria_id      integer NOT NULL,
+    fase_venta_id     integer NOT NULL,
+    zona_delantera    boolean NOT NULL
+);
+
+CREATE TABLE hospitalidad (
+    producto_id  integer       NOT NULL,
+    nivel_id     integer       NOT NULL,
+    paquete_id   integer       NOT NULL,
+    version      version_nivel NOT NULL,
+    nombre       varchar(150)  NOT NULL
+);
+
+CREATE TABLE hospitalidad_partido (
+    producto_id       integer NOT NULL,
+    partido_venta_id  integer NOT NULL
+);
+
+CREATE TABLE cuenta (
+    cuenta_id         serial,
+    correo            varchar(150) NOT NULL,
+    nombre            varchar(100) NOT NULL,
+    apellido          varchar(100) NOT NULL,
+    fecha_nacimiento  date         NOT NULL,
+    telefono          varchar(20)  NOT NULL,
+    direccion         varchar(200) NOT NULL,
+    codigo_postal     varchar(10)  NOT NULL,
+    ciudad            varchar(100) NOT NULL
+);
+
+CREATE TABLE orden (
+    orden_id    serial,
+    cuenta_id   integer     NOT NULL,
+    fecha_hora  timestamp   NOT NULL,
+    folio       varchar(20) NOT NULL
+);
+
+CREATE TABLE detalle_orden (
+    detalle_orden_id  serial,
+    orden_id          integer       NOT NULL,
+    producto_id       integer       NOT NULL,
+    cantidad          smallint      NOT NULL,
+    precio_unitario   numeric(10,2) NOT NULL
+);
+
+CREATE TABLE boleto (
+    boleto_id            serial,
+    detalle_orden_id     integer NOT NULL,
+    bloque_categoria_id  integer NOT NULL,
+    asiento_id           integer NOT NULL
+);
+
+CREATE TABLE movimiento (
+    movimiento_id      serial,
+    boleto_id          integer           NOT NULL,
+    cuenta_origen_id   integer           NOT NULL,
+    cuenta_destino_id  integer           NOT NULL,
+    tipo_movimiento    tipo_movimiento   NOT NULL,
+    estado             estado_movimiento NOT NULL,
+    monto              numeric(10,2),
+    fecha              timestamp         NOT NULL
+);
+
+ALTER TABLE pais                 ADD CONSTRAINT pk_pais                 PRIMARY KEY (pais_id);
+ALTER TABLE anfitrion            ADD CONSTRAINT pk_anfitrion            PRIMARY KEY (anfitrion_id);
+ALTER TABLE grupo                ADD CONSTRAINT pk_grupo                PRIMARY KEY (grupo_id);
+ALTER TABLE ronda                ADD CONSTRAINT pk_ronda                PRIMARY KEY (ronda_id);
+ALTER TABLE seleccion            ADD CONSTRAINT pk_seleccion            PRIMARY KEY (seleccion_id);
+ALTER TABLE ciudad_sede          ADD CONSTRAINT pk_ciudad_sede          PRIMARY KEY (ciudad_sede_id);
+ALTER TABLE estadio              ADD CONSTRAINT pk_estadio              PRIMARY KEY (estadio_id);
+ALTER TABLE personal_seleccion   ADD CONSTRAINT pk_personal_seleccion   PRIMARY KEY (personal_seleccion_id);
+ALTER TABLE jugador              ADD CONSTRAINT pk_jugador              PRIMARY KEY (personal_seleccion_id);
+ALTER TABLE cuerpo_tecnico       ADD CONSTRAINT pk_cuerpo_tecnico       PRIMARY KEY (personal_seleccion_id);
+ALTER TABLE nivel                ADD CONSTRAINT pk_nivel                PRIMARY KEY (nivel_id);
+ALTER TABLE amenidad             ADD CONSTRAINT pk_amenidad             PRIMARY KEY (amenidad_id);
+ALTER TABLE nivel_amenidad       ADD CONSTRAINT pk_nivel_amenidad       PRIMARY KEY (nivel_id, amenidad_id);
+ALTER TABLE paquete              ADD CONSTRAINT pk_paquete              PRIMARY KEY (paquete_id);
+ALTER TABLE categoria            ADD CONSTRAINT pk_categoria            PRIMARY KEY (categoria_id);
+ALTER TABLE fase_venta           ADD CONSTRAINT pk_fase_venta           PRIMARY KEY (fase_venta_id);
+ALTER TABLE evento               ADD CONSTRAINT pk_evento               PRIMARY KEY (evento_id);
+ALTER TABLE rol                  ADD CONSTRAINT pk_rol                  PRIMARY KEY (rol_id);
+ALTER TABLE partido_venta        ADD CONSTRAINT pk_partido_venta        PRIMARY KEY (partido_venta_id);
+ALTER TABLE partido              ADD CONSTRAINT pk_partido              PRIMARY KEY (partido_id);
+ALTER TABLE cronologia           ADD CONSTRAINT pk_cronologia           PRIMARY KEY (cronologia_id);
+ALTER TABLE alineacion           ADD CONSTRAINT pk_alineacion           PRIMARY KEY (partido_id, personal_seleccion_id);
+ALTER TABLE arbitro              ADD CONSTRAINT pk_arbitro              PRIMARY KEY (arbitro_id);
+ALTER TABLE arbitraje            ADD CONSTRAINT pk_arbitraje            PRIMARY KEY (partido_id, arbitro_id);
+ALTER TABLE bloque               ADD CONSTRAINT pk_bloque               PRIMARY KEY (bloque_id);
+ALTER TABLE asiento              ADD CONSTRAINT pk_asiento              PRIMARY KEY (asiento_id);
+ALTER TABLE bloque_categoria     ADD CONSTRAINT pk_bloque_categoria     PRIMARY KEY (bloque_categoria_id);
+ALTER TABLE producto             ADD CONSTRAINT pk_producto             PRIMARY KEY (producto_id);
+ALTER TABLE lista_precio         ADD CONSTRAINT pk_lista_precio         PRIMARY KEY (producto_id);
+ALTER TABLE hospitalidad         ADD CONSTRAINT pk_hospitalidad         PRIMARY KEY (producto_id);
+ALTER TABLE hospitalidad_partido ADD CONSTRAINT pk_hospitalidad_partido PRIMARY KEY (producto_id, partido_venta_id);
+ALTER TABLE cuenta               ADD CONSTRAINT pk_cuenta               PRIMARY KEY (cuenta_id);
+ALTER TABLE orden                ADD CONSTRAINT pk_orden                PRIMARY KEY (orden_id);
+ALTER TABLE detalle_orden        ADD CONSTRAINT pk_detalle_orden        PRIMARY KEY (detalle_orden_id);
+ALTER TABLE boleto               ADD CONSTRAINT pk_boleto               PRIMARY KEY (boleto_id);
+ALTER TABLE movimiento           ADD CONSTRAINT pk_movimiento           PRIMARY KEY (movimiento_id);
 
 ALTER TABLE pais          ADD CONSTRAINT uq_pais_codigo          UNIQUE (codigo);
+ALTER TABLE anfitrion     ADD CONSTRAINT uq_anfitrion_pais       UNIQUE (pais_id);
 ALTER TABLE grupo         ADD CONSTRAINT uq_grupo_nombre         UNIQUE (nombre);
 ALTER TABLE ronda         ADD CONSTRAINT uq_ronda_nombre         UNIQUE (nombre);
 ALTER TABLE ronda         ADD CONSTRAINT uq_ronda_orden          UNIQUE (orden);
@@ -198,11 +336,21 @@ ALTER TABLE evento        ADD CONSTRAINT uq_evento_nombre        UNIQUE (nombre)
 ALTER TABLE rol           ADD CONSTRAINT uq_rol_nombre           UNIQUE (nombre);
 ALTER TABLE partido_venta ADD CONSTRAINT uq_partido_venta_estadio_fecha UNIQUE (estadio_id, fecha);
 ALTER TABLE partido       ADD CONSTRAINT uq_partido_partido_venta UNIQUE (partido_venta_id);
+ALTER TABLE bloque        ADD CONSTRAINT uq_bloque_estadio_nombre UNIQUE (estadio_id, nombre);
+ALTER TABLE asiento       ADD CONSTRAINT uq_asiento_lugar        UNIQUE (bloque_id, fila, numero);
+ALTER TABLE bloque_categoria ADD CONSTRAINT uq_bloque_categoria_bloque_partido UNIQUE (bloque_id, partido_venta_id);
+ALTER TABLE lista_precio  ADD CONSTRAINT uq_lista_precio_partido_categoria_fase UNIQUE (partido_venta_id, categoria_id, fase_venta_id);
+ALTER TABLE hospitalidad  ADD CONSTRAINT uq_hospitalidad_nombre  UNIQUE (nombre);
+ALTER TABLE cuenta        ADD CONSTRAINT uq_cuenta_correo        UNIQUE (correo);
+ALTER TABLE orden         ADD CONSTRAINT uq_orden_folio          UNIQUE (folio);
+ALTER TABLE boleto        ADD CONSTRAINT uq_boleto_asiento_partido UNIQUE (bloque_categoria_id, asiento_id);
 
+ALTER TABLE anfitrion ADD CONSTRAINT fk_anfitrion_pais
+    FOREIGN KEY (pais_id) REFERENCES pais (pais_id);
 ALTER TABLE seleccion ADD CONSTRAINT fk_seleccion_grupo
     FOREIGN KEY (grupo_id) REFERENCES grupo (grupo_id);
-ALTER TABLE ciudad_sede ADD CONSTRAINT fk_ciudad_sede_pais
-    FOREIGN KEY (pais_id) REFERENCES pais (pais_id);
+ALTER TABLE ciudad_sede ADD CONSTRAINT fk_ciudad_sede_anfitrion
+    FOREIGN KEY (anfitrion_id) REFERENCES anfitrion (anfitrion_id);
 ALTER TABLE estadio ADD CONSTRAINT fk_estadio_ciudad_sede
     FOREIGN KEY (ciudad_sede_id) REFERENCES ciudad_sede (ciudad_sede_id);
 ALTER TABLE personal_seleccion ADD CONSTRAINT fk_personal_seleccion_seleccion
@@ -217,8 +365,6 @@ ALTER TABLE nivel_amenidad ADD CONSTRAINT fk_nivel_amenidad_nivel
     FOREIGN KEY (nivel_id) REFERENCES nivel (nivel_id);
 ALTER TABLE nivel_amenidad ADD CONSTRAINT fk_nivel_amenidad_amenidad
     FOREIGN KEY (amenidad_id) REFERENCES amenidad (amenidad_id);
-ALTER TABLE nivel_version ADD CONSTRAINT fk_nivel_version_nivel
-    FOREIGN KEY (nivel_id) REFERENCES nivel (nivel_id);
 ALTER TABLE partido ADD CONSTRAINT fk_partido_local
     FOREIGN KEY (local_id) REFERENCES seleccion (seleccion_id);
 ALTER TABLE partido ADD CONSTRAINT fk_partido_visitante
@@ -237,6 +383,64 @@ ALTER TABLE cronologia ADD CONSTRAINT fk_cronologia_entra
     FOREIGN KEY (entra_id) REFERENCES personal_seleccion (personal_seleccion_id);
 ALTER TABLE cronologia ADD CONSTRAINT fk_cronologia_sale
     FOREIGN KEY (sale_id) REFERENCES personal_seleccion (personal_seleccion_id);
+ALTER TABLE alineacion ADD CONSTRAINT fk_alineacion_partido
+    FOREIGN KEY (partido_id) REFERENCES partido (partido_id);
+ALTER TABLE alineacion ADD CONSTRAINT fk_alineacion_jugador
+    FOREIGN KEY (personal_seleccion_id) REFERENCES jugador (personal_seleccion_id);
+ALTER TABLE arbitro ADD CONSTRAINT fk_arbitro_pais
+    FOREIGN KEY (pais_id) REFERENCES pais (pais_id);
+ALTER TABLE arbitraje ADD CONSTRAINT fk_arbitraje_partido
+    FOREIGN KEY (partido_id) REFERENCES partido (partido_id);
+ALTER TABLE arbitraje ADD CONSTRAINT fk_arbitraje_arbitro
+    FOREIGN KEY (arbitro_id) REFERENCES arbitro (arbitro_id);
+ALTER TABLE arbitraje ADD CONSTRAINT fk_arbitraje_rol
+    FOREIGN KEY (rol_id) REFERENCES rol (rol_id);
+ALTER TABLE bloque ADD CONSTRAINT fk_bloque_estadio
+    FOREIGN KEY (estadio_id) REFERENCES estadio (estadio_id);
+ALTER TABLE asiento ADD CONSTRAINT fk_asiento_bloque
+    FOREIGN KEY (bloque_id) REFERENCES bloque (bloque_id);
+ALTER TABLE bloque_categoria ADD CONSTRAINT fk_bloque_categoria_bloque
+    FOREIGN KEY (bloque_id) REFERENCES bloque (bloque_id);
+ALTER TABLE bloque_categoria ADD CONSTRAINT fk_bloque_categoria_partido_venta
+    FOREIGN KEY (partido_venta_id) REFERENCES partido_venta (partido_venta_id);
+ALTER TABLE bloque_categoria ADD CONSTRAINT fk_bloque_categoria_categoria
+    FOREIGN KEY (categoria_id) REFERENCES categoria (categoria_id);
+ALTER TABLE lista_precio ADD CONSTRAINT fk_lista_precio_producto
+    FOREIGN KEY (producto_id) REFERENCES producto (producto_id) ON DELETE CASCADE;
+ALTER TABLE lista_precio ADD CONSTRAINT fk_lista_precio_partido_venta
+    FOREIGN KEY (partido_venta_id) REFERENCES partido_venta (partido_venta_id);
+ALTER TABLE lista_precio ADD CONSTRAINT fk_lista_precio_categoria
+    FOREIGN KEY (categoria_id) REFERENCES categoria (categoria_id);
+ALTER TABLE lista_precio ADD CONSTRAINT fk_lista_precio_fase_venta
+    FOREIGN KEY (fase_venta_id) REFERENCES fase_venta (fase_venta_id);
+ALTER TABLE hospitalidad ADD CONSTRAINT fk_hospitalidad_producto
+    FOREIGN KEY (producto_id) REFERENCES producto (producto_id) ON DELETE CASCADE;
+ALTER TABLE hospitalidad ADD CONSTRAINT fk_hospitalidad_nivel
+    FOREIGN KEY (nivel_id) REFERENCES nivel (nivel_id);
+ALTER TABLE hospitalidad ADD CONSTRAINT fk_hospitalidad_paquete
+    FOREIGN KEY (paquete_id) REFERENCES paquete (paquete_id);
+ALTER TABLE hospitalidad_partido ADD CONSTRAINT fk_hospitalidad_partido_hospitalidad
+    FOREIGN KEY (producto_id) REFERENCES hospitalidad (producto_id);
+ALTER TABLE hospitalidad_partido ADD CONSTRAINT fk_hospitalidad_partido_partido_venta
+    FOREIGN KEY (partido_venta_id) REFERENCES partido_venta (partido_venta_id);
+ALTER TABLE orden ADD CONSTRAINT fk_orden_cuenta
+    FOREIGN KEY (cuenta_id) REFERENCES cuenta (cuenta_id);
+ALTER TABLE detalle_orden ADD CONSTRAINT fk_detalle_orden_orden
+    FOREIGN KEY (orden_id) REFERENCES orden (orden_id);
+ALTER TABLE detalle_orden ADD CONSTRAINT fk_detalle_orden_producto
+    FOREIGN KEY (producto_id) REFERENCES producto (producto_id);
+ALTER TABLE boleto ADD CONSTRAINT fk_boleto_detalle_orden
+    FOREIGN KEY (detalle_orden_id) REFERENCES detalle_orden (detalle_orden_id);
+ALTER TABLE boleto ADD CONSTRAINT fk_boleto_bloque_categoria
+    FOREIGN KEY (bloque_categoria_id) REFERENCES bloque_categoria (bloque_categoria_id);
+ALTER TABLE boleto ADD CONSTRAINT fk_boleto_asiento
+    FOREIGN KEY (asiento_id) REFERENCES asiento (asiento_id);
+ALTER TABLE movimiento ADD CONSTRAINT fk_movimiento_boleto
+    FOREIGN KEY (boleto_id) REFERENCES boleto (boleto_id);
+ALTER TABLE movimiento ADD CONSTRAINT fk_movimiento_cuenta_origen
+    FOREIGN KEY (cuenta_origen_id) REFERENCES cuenta (cuenta_id);
+ALTER TABLE movimiento ADD CONSTRAINT fk_movimiento_cuenta_destino
+    FOREIGN KEY (cuenta_destino_id) REFERENCES cuenta (cuenta_id);
 
 ALTER TABLE pais        ADD CONSTRAINT ck_pais_codigo            CHECK (codigo ~ '^[A-Z]{3}$');
 ALTER TABLE grupo       ADD CONSTRAINT ck_grupo_nombre           CHECK (nombre BETWEEN 'A' AND 'L');
@@ -253,11 +457,21 @@ ALTER TABLE partido     ADD CONSTRAINT ck_partido_selecciones    CHECK (local_id
 ALTER TABLE partido     ADD CONSTRAINT ck_partido_posesion
     CHECK (posesion_local BETWEEN 0 AND 100 AND posesion_visitante BETWEEN 0 AND 100
         AND posesion_local + posesion_visitante <= 100);
-ALTER TABLE cronologia  ADD CONSTRAINT ck_cronologia_minuto      CHECK (minuto BETWEEN 0 AND 150);
-ALTER TABLE cronologia  ADD CONSTRAINT ck_cronologia_tiempo_agregado CHECK (tiempo_agregado > 0);
-ALTER TABLE cronologia  ADD CONSTRAINT ck_cronologia_personas
-    CHECK (sale_id IS NULL OR (entra_id IS NOT NULL AND entra_id <> sale_id));
 ALTER TABLE partido     ADD CONSTRAINT ck_partido_plantilla_local
     CHECK (plantilla_local ~ '^[1-9](-[1-9]){2,4}$');
 ALTER TABLE partido     ADD CONSTRAINT ck_partido_plantilla_visitante
     CHECK (plantilla_visitante ~ '^[1-9](-[1-9]){2,4}$');
+ALTER TABLE cronologia  ADD CONSTRAINT ck_cronologia_minuto      CHECK (minuto BETWEEN 0 AND 150);
+ALTER TABLE cronologia  ADD CONSTRAINT ck_cronologia_tiempo_agregado CHECK (tiempo_agregado > 0);
+ALTER TABLE cronologia  ADD CONSTRAINT ck_cronologia_personas
+    CHECK (sale_id IS NULL OR (entra_id IS NOT NULL AND entra_id <> sale_id));
+ALTER TABLE alineacion  ADD CONSTRAINT ck_alineacion_capitan     CHECK (NOT capitan OR titular);
+ALTER TABLE asiento     ADD CONSTRAINT ck_asiento_numero         CHECK (numero > 0);
+ALTER TABLE producto    ADD CONSTRAINT ck_producto_precio        CHECK (precio > 0);
+ALTER TABLE cuenta      ADD CONSTRAINT ck_cuenta_correo          CHECK (correo LIKE '%_@_%._%');
+ALTER TABLE cuenta      ADD CONSTRAINT ck_cuenta_mayor_de_edad   CHECK (fecha_nacimiento <= DATE '2008-04-01');
+ALTER TABLE detalle_orden ADD CONSTRAINT ck_detalle_orden_cantidad CHECK (cantidad BETWEEN 1 AND 4);
+ALTER TABLE detalle_orden ADD CONSTRAINT ck_detalle_orden_precio CHECK (precio_unitario > 0);
+ALTER TABLE movimiento  ADD CONSTRAINT ck_movimiento_cuentas     CHECK (cuenta_origen_id <> cuenta_destino_id);
+ALTER TABLE movimiento  ADD CONSTRAINT ck_movimiento_monto
+    CHECK ((tipo_movimiento = 'reventa' AND monto > 0) OR (tipo_movimiento = 'transferencia' AND monto IS NULL));
