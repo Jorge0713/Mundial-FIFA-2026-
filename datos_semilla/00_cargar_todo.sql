@@ -23,16 +23,4 @@
 \i datos_semilla/22_seed_alineacion.sql
 \i datos_semilla/23_seed_arbitro.sql
 \i datos_semilla/24_seed_arbitraje.sql
-\i datos_semilla/25_seed_bloque.sql
-\i datos_semilla/26_seed_asiento.sql
-\i datos_semilla/27_seed_bloque_categoria.sql
-\i datos_semilla/28_seed_producto.sql
-\i datos_semilla/29_seed_lista_precio.sql
-\i datos_semilla/30_seed_hospitalidad.sql
-\i datos_semilla/31_seed_hospitalidad_partido.sql
-\i datos_semilla/32_seed_cuenta.sql
-\i datos_semilla/33_seed_orden.sql
-\i datos_semilla/34_seed_detalle_orden.sql
-\i datos_semilla/35_seed_boleto.sql
-\i datos_semilla/36_seed_movimiento.sql
 \i esquema/02_funciones.sql

@@ -6,8 +6,8 @@ Desarrollo de la base de datos basada en el Mundial FIFA 2026 (PostgreSQL).
 | Carpeta | Contenido |
 |---|---|
 | `esquema/` | `01_esquema.sql`: tipos, tablas, y al final todas las constraints (PK, UNIQUE, FK, CHECK). `02_funciones.sql`: funciones de consulta |
-| `datos_semilla/` | Un script de INSERT por tabla (`01_seed_pais.sql` ... `36_seed_movimiento.sql`) y `00_cargar_todo.sql` |
-| `scraper/` | `scrapear.js`: descarga los datos de la API pública de la FIFA y regenera los seeds. `simular_venta.js`: genera los datos inventados de la venta |
+| `datos_semilla/` | Un script de INSERT por tabla (`01_seed_pais.sql` ... `24_seed_arbitraje.sql`) y `00_cargar_todo.sql` |
+| `scraper/` | `scrapear.js`: descarga los datos de la API pública de la FIFA y regenera los seeds. |
 
 ## Uso
 
@@ -39,6 +39,6 @@ node scraper/scrapear.js
 - Niveles de hospitalidad, versiones, amenidades, paquetes, categorías de boleto y fases de venta (`scraper/fuentes/catalogos.json`, scrapeado con navegador): sitio oficial de hospitalidad de On Location (copia archivada), soporte oficial de boletos de la FIFA y worldcupwiki.com.
 - Estadios (`scraper/fuentes/estadios.json`, scrapeado con navegador): capacidad FIFA de la nota oficial del 10 de junio de 2026 (inside.fifa.com); nombre real y capacidad permanente de Wikipedia; dirección de Wikipedia/Wikidata y OpenStreetMap.
 
-## Datos inventados
+## Tablas de venta
 
-La FIFA no publica datos de venta, así que bloques, asientos, categorías por bloque, precios, ofertas de hospitalidad, cuentas, órdenes, boletos y movimientos los genera `scraper/simular_venta.js` con una semilla fija (siempre salen los mismos). Reglas simuladas: solo se vende en la venta de última hora; máximo 4 boletos por cuenta y partido y 40 por cuenta; los boletos de hospitalidad no se transfieren ni se revenden.
+Las tablas de venta (bloque, asiento, bloque_categoria, producto, lista_precio, hospitalidad, hospitalidad_partido, cuenta, orden, detalle_orden, boleto y movimiento) están en el esquema pero sin datos. Los catálogos de venta (nivel, amenidad, paquete, categoría y fase de venta) sí tienen datos.

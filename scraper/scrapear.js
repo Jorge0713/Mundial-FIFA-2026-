@@ -20,7 +20,6 @@ const RONDAS = [
   ['Cuartos de final', true], ['Semifinales', true], ['Partido por el tercer lugar', true], ['Final', true],
 ];
 const CATALOGOS = require('./fuentes/catalogos.json');
-const { simular } = require('./simular_venta');
 // Catálogo de eventos: todos los tipos que aparecen en las cronologías de los 104 partidos.
 // Nombre limpio y tipos (Type) de la API que le corresponden; la API repite nombres
 // ("Sorteo de campos" son 79 a 82, "Retraso" 83 y 85). "Falta" es el tiro libre.
@@ -129,11 +128,9 @@ function nombreOficial(o) {
 const ORDEN = ['pais', 'anfitrion', 'grupo', 'ronda', 'seleccion', 'ciudad_sede', 'estadio',
   'personal_seleccion', 'jugador', 'cuerpo_tecnico', 'nivel', 'amenidad', 'nivel_amenidad', 'paquete',
   'categoria', 'fase_venta', 'evento', 'rol', 'partido_venta', 'partido', 'cronologia', 'alineacion',
-  'arbitro', 'arbitraje', 'bloque', 'asiento', 'bloque_categoria', 'producto', 'lista_precio', 'hospitalidad',
-  'hospitalidad_partido', 'cuenta', 'orden', 'detalle_orden', 'boleto', 'movimiento'];
+  'arbitro', 'arbitraje'];
 // Subtipos e intermedias: su primera columna no es una secuencia propia
-const SIN_SERIAL = new Set(['jugador', 'cuerpo_tecnico', 'nivel_amenidad', 'alineacion', 'arbitraje',
-  'lista_precio', 'hospitalidad', 'hospitalidad_partido']);
+const SIN_SERIAL = new Set(['jugador', 'cuerpo_tecnico', 'nivel_amenidad', 'alineacion', 'arbitraje']);
 const archivoDe = tabla => {
   const i = ORDEN.indexOf(tabla);
   if (i < 0) throw new Error(`La tabla ${tabla} no está en ORDEN`);
@@ -150,12 +147,6 @@ function escribir(tabla, columnas, filas) {
     lineas.push(`SELECT setval(pg_get_serial_sequence('${tabla}', '${columnas[0]}'), (SELECT MAX(${columnas[0]}) FROM ${tabla}));`, '');
   fs.writeFileSync(path.join(SALIDA, archivoDe(tabla)), lineas.join('\n'));
   console.log(`${archivoDe(tabla)}: ${filas.length}`);
-}
-
-// Seed escrito a mano (asiento: INSERT ... SELECT con generate_series)
-function escribirSql(tabla, contenido, filas) {
-  fs.writeFileSync(path.join(SALIDA, archivoDe(tabla)), contenido);
-  console.log(`${archivoDe(tabla)}: ${filas}`);
 }
 
 // 00_cargar_todo.sql: esquema, seeds en orden y funciones; borra seeds de tablas que ya no existen
@@ -321,7 +312,7 @@ function escribirCarga() {
       nivelAmenidad.push([idDe(C.nivel, n.nombre), idDe(C.amenidad, a)]);
   escribir('nivel_amenidad', ['nivel_id', 'amenidad_id'], nivelAmenidad);
   // Las versiones de cada nivel (catalogos.json, nivel_version) ya no son tabla: se usan como
-  // atributo version de cada oferta de hospitalidad (ver simular_venta.js)
+  // atributo version de cada oferta de hospitalidad
   escribir('paquete', ['paquete_id', 'nombre', 'descripcion'], C.paquete.map((x, i) => [i + 1, x.nombre, x.descripcion]));
   escribir('categoria', ['categoria_id', 'nombre', 'descripcion'], C.categoria.map((x, i) => [i + 1, x.nombre, x.descripcion]));
   escribir('fase_venta', ['fase_venta_id', 'nombre', 'fecha_inicio', 'fecha_fin'],
@@ -459,24 +450,5 @@ function escribirCarga() {
   }
   escribir('arbitraje', ['partido_id', 'arbitro_id', 'rol_id'], filasArb);
 
-  // 25 a 36 Venta de boletos: datos inventados con semilla fija (scraper/simular_venta.js)
-  const v = simular({
-    estadios: est.map((s, i) => ({ id: i + 1, nombre_fifa: txt(s.Name), capacidad_fifa: DATO_ESTADIO.get(txt(s.Name)).capacidad_fifa })),
-    partidos: porNumero.map(p => ({ id: p.MatchNumber, fecha: fecha(iso(p.LocalDate)), estadio_id: estadioId.get(p.Stadium.IdStadium), ronda_id: rondaId.get(p.IdStage) })),
-    catalogos: { categorias: C.categoria.map(x => x.nombre), niveles: C.nivel.map(x => x.nombre), paquetes: C.paquete.map(x => x.nombre),
-      fases: C.fase_venta.map(x => x.nombre), versiones: C.nivel_version },
-  });
-  escribir('bloque', ['bloque_id', 'estadio_id', 'nombre', 'ingreso', 'zona', 'grada'], v.bloque);
-  escribirSql('asiento', v.asientoSql, v.totalAsientos);
-  escribir('bloque_categoria', ['bloque_categoria_id', 'bloque_id', 'partido_venta_id', 'categoria_id'], v.bloque_categoria);
-  escribir('producto', ['producto_id', 'precio'], v.producto);
-  escribir('lista_precio', ['producto_id', 'partido_venta_id', 'categoria_id', 'fase_venta_id', 'zona_delantera'], v.lista_precio);
-  escribir('hospitalidad', ['producto_id', 'nivel_id', 'paquete_id', 'version', 'nombre'], v.hospitalidad);
-  escribir('hospitalidad_partido', ['producto_id', 'partido_venta_id'], v.hospitalidad_partido);
-  escribir('cuenta', ['cuenta_id', 'correo', 'nombre', 'apellido', 'fecha_nacimiento', 'telefono', 'direccion', 'codigo_postal', 'ciudad'], v.cuenta);
-  escribir('orden', ['orden_id', 'cuenta_id', 'fecha_hora', 'folio'], v.orden);
-  escribir('detalle_orden', ['detalle_orden_id', 'orden_id', 'producto_id', 'cantidad', 'precio_unitario'], v.detalle_orden);
-  escribir('boleto', ['boleto_id', 'detalle_orden_id', 'bloque_categoria_id', 'asiento_id'], v.boleto);
-  escribir('movimiento', ['movimiento_id', 'boleto_id', 'cuenta_origen_id', 'cuenta_destino_id', 'tipo_movimiento', 'estado', 'monto', 'fecha'], v.movimiento);
   escribirCarga();
 })().catch(e => { console.error(e.message); process.exit(1); });
