@@ -193,10 +193,11 @@ CREATE TABLE arbitraje (
 
 CREATE TABLE asiento (
     asiento_id           serial,
-    bloque_categoria_id  integer    NOT NULL,
+    bloque_categoria_id  integer        NOT NULL,
     fila                 varchar(5)     NOT NULL,
-    numero               smallint       NOT NULL,
-    estado               estado_asiento NOT NULL DEFAULT 'disponible'
+    numero               integer        NOT NULL,
+    estado               estado_asiento NOT NULL DEFAULT 'disponible',
+    accesible            boolean        NOT NULL DEFAULT false
 );
 
 CREATE TABLE bloque_categoria (
@@ -333,7 +334,7 @@ ALTER TABLE rol           ADD CONSTRAINT uq_rol_nombre           UNIQUE (nombre)
 ALTER TABLE partido_venta ADD CONSTRAINT uq_partido_venta_estadio_fecha UNIQUE (estadio_id, fecha);
 ALTER TABLE partido       ADD CONSTRAINT uq_partido_partido_venta UNIQUE (partido_venta_id);
 ALTER TABLE asiento       ADD CONSTRAINT uq_asiento_lugar        UNIQUE (bloque_categoria_id, fila, numero);
-ALTER TABLE bloque_categoria ADD CONSTRAINT uq_bloque_categoria_partido_nombre UNIQUE (partido_venta_id, nombre);
+ALTER TABLE bloque_categoria ADD CONSTRAINT uq_bloque_categoria_partido_nombre_categoria UNIQUE (partido_venta_id, nombre, categoria_id);
 ALTER TABLE lista_precio  ADD CONSTRAINT uq_lista_precio_partido_categoria_fase UNIQUE (partido_venta_id, categoria_id, fase_venta_id);
 ALTER TABLE hospitalidad  ADD CONSTRAINT uq_hospitalidad_nombre  UNIQUE (nombre);
 ALTER TABLE cuenta        ADD CONSTRAINT uq_cuenta_correo        UNIQUE (correo);

@@ -8,6 +8,9 @@
 - **`cuenta`:** nueva columna `pais varchar(100)`, como atributo y no como FK.
 - **`movimiento`:** `monto` ya no admite nulos. En transferencias va en 0 y en reventas debe ser mayor que 0 (CHECK).
 - **`lista_precio`:** se quita `zona_delantera`. La zona delantera ahora es una categoría.
+- **`bloque_categoria`:** el UNIQUE pasa de (partido_venta_id, nombre) a (partido_venta_id, nombre, categoria_id). Un bloque puede tener varias categorías en el mismo partido: por ejemplo, el 101 con sus primeras filas como "Categoría 1 Delantera" y el resto como "Categoría 1". Que las filas no se repitan entre categorías queda a cargo del generador.
+- **`asiento`:** nueva columna `accesible boolean NOT NULL DEFAULT false`. Solo va en asiento; si un bloque tiene lugares accesibles se calcula. Al generar los asientos: los bloques accesibles con nombre propio (como 109A en Toronto) van completos en true; en los bloques normales con ♿ en el mapa se marcan 8 lugares de la última fila (supuesto).
+- **`asiento.numero`:** pasa de `smallint` a `integer`, para usarlo en la función de compra de boletos sin castear.
 - **Catálogo `categoria`:** pasa de 9 a 13 filas. Se agregan "Categoría 1 Delantera", "Categoría 2 Delantera", "Categoría 3 Delantera" (las Front Category de la FIFA) y "Hospitalidad" (suites y palcos).
 
 ## 28 de noviembre de 2026 (V4, observaciones del profe)
