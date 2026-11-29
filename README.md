@@ -41,4 +41,4 @@ node scraper/scrapear.js
 
 ## Tablas de venta
 
-Las tablas de venta (bloque, asiento, bloque_categoria, producto, lista_precio, hospitalidad, hospitalidad_partido, cuenta, orden, detalle_orden, boleto y movimiento) están en el esquema pero sin datos. Los catálogos de venta (nivel, amenidad, paquete, categoría y fase de venta) sí tienen datos.
+Las tablas de venta (asiento, bloque_categoria, producto, lista_precio, hospitalidad, hospitalidad_partido, cuenta, orden, detalle_orden, boleto y movimiento) están en el esquema pero sin datos. Los catálogos de venta (nivel, amenidad, paquete, categoría y fase de venta) sí tienen datos; categoría incluye las "Delantera" (Front Category 1 a 3) y "Hospitalidad". Las columnas ataque, creatividad y defensa de `alineacion` (power rankings de la FIFA) van en 0: falta encontrar la fuente.

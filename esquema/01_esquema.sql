@@ -1,4 +1,4 @@
-DROP TABLE IF EXISTS movimiento, boleto, detalle_orden, orden, cuenta,
+DROP TABLE IF EXISTS puntuacion_jugador, estadistica_partido, movimiento, boleto, detalle_orden, orden, cuenta,
     hospitalidad_partido, hospitalidad, lista_precio, producto, bloque_categoria, asiento, bloque,
     arbitraje, arbitro, alineacion, cronologia, partido, partido_venta,
     cuerpo_tecnico, jugador, personal_seleccion, estadio, ciudad_sede, anfitrion,
@@ -6,7 +6,7 @@ DROP TABLE IF EXISTS movimiento, boleto, detalle_orden, orden, cuenta,
     nivel_amenidad, nivel_version,
     nivel, amenidad, paquete, categoria, fase_venta, evento, rol CASCADE;
 DROP TYPE IF EXISTS posicion_jugador, cargo_cuerpo_tecnico, version_nivel, periodo_partido, definicion_partido,
-    tipo_movimiento, estado_movimiento;
+    tipo_movimiento, estado_movimiento, estado_asiento, metodo_pago;
 
 CREATE TYPE posicion_jugador AS ENUM ('arquero', 'defensor', 'mediocampista', 'delantero');
 CREATE TYPE cargo_cuerpo_tecnico AS ENUM ('director_tecnico', 'auxiliar_tecnico', 'entrenador_porteros', 'preparador_fisico',
@@ -18,6 +18,8 @@ CREATE TYPE periodo_partido AS ENUM ('antes_del_partido', 'primer_tiempo', 'desc
 CREATE TYPE definicion_partido AS ENUM ('tiempo_regular', 'prorroga', 'penales');
 CREATE TYPE tipo_movimiento AS ENUM ('transferencia', 'reventa');
 CREATE TYPE estado_movimiento AS ENUM ('pendiente', 'aceptada', 'rechazada');
+CREATE TYPE estado_asiento AS ENUM ('disponible', 'ocupado');
+CREATE TYPE metodo_pago AS ENUM ('visa', 'mastercard', 'apple_pay', 'google_pay');
 
 CREATE TABLE pais (
     pais_id     serial,
@@ -169,8 +171,11 @@ CREATE TABLE cronologia (
 CREATE TABLE alineacion (
     partido_id             integer NOT NULL,
     personal_seleccion_id  integer NOT NULL,
-    titular                boolean NOT NULL,
-    capitan                boolean NOT NULL
+    titular                boolean      NOT NULL,
+    capitan                boolean      NOT NULL,
+    ataque                 numeric(4,2) NOT NULL DEFAULT 0,
+    creatividad            numeric(4,2) NOT NULL DEFAULT 0,
+    defensa                numeric(4,2) NOT NULL DEFAULT 0
 );
 
 CREATE TABLE arbitro (
@@ -186,27 +191,19 @@ CREATE TABLE arbitraje (
     rol_id      integer NOT NULL
 );
 
-CREATE TABLE bloque (
-    bloque_id   serial,
-    estadio_id  integer     NOT NULL,
-    nombre      varchar(10) NOT NULL,
-    ingreso     varchar(20) NOT NULL,
-    zona        varchar(50) NOT NULL,
-    grada       varchar(20) NOT NULL
-);
-
 CREATE TABLE asiento (
-    asiento_id  serial,
-    bloque_id   integer    NOT NULL,
-    fila        varchar(5) NOT NULL,
-    numero      smallint   NOT NULL
+    asiento_id           serial,
+    bloque_categoria_id  integer    NOT NULL,
+    fila                 varchar(5)     NOT NULL,
+    numero               smallint       NOT NULL,
+    estado               estado_asiento NOT NULL DEFAULT 'disponible'
 );
 
 CREATE TABLE bloque_categoria (
     bloque_categoria_id  serial,
-    bloque_id            integer NOT NULL,
-    partido_venta_id     integer NOT NULL,
-    categoria_id         integer NOT NULL
+    partido_venta_id     integer     NOT NULL,
+    categoria_id         integer     NOT NULL,
+    nombre               varchar(10) NOT NULL
 );
 
 CREATE TABLE producto (
@@ -218,8 +215,7 @@ CREATE TABLE lista_precio (
     producto_id       integer NOT NULL,
     partido_venta_id  integer NOT NULL,
     categoria_id      integer NOT NULL,
-    fase_venta_id     integer NOT NULL,
-    zona_delantera    boolean NOT NULL
+    fase_venta_id     integer NOT NULL
 );
 
 CREATE TABLE hospitalidad (
@@ -244,14 +240,16 @@ CREATE TABLE cuenta (
     telefono          varchar(20)  NOT NULL,
     direccion         varchar(200) NOT NULL,
     codigo_postal     varchar(10)  NOT NULL,
-    ciudad            varchar(100) NOT NULL
+    ciudad            varchar(100) NOT NULL,
+    pais              varchar(100) NOT NULL
 );
 
 CREATE TABLE orden (
     orden_id    serial,
     cuenta_id   integer     NOT NULL,
     fecha_hora  timestamp   NOT NULL,
-    folio       varchar(20) NOT NULL
+    folio       varchar(20) NOT NULL,
+    metodo_pago metodo_pago NOT NULL
 );
 
 CREATE TABLE detalle_orden (
@@ -263,10 +261,9 @@ CREATE TABLE detalle_orden (
 );
 
 CREATE TABLE boleto (
-    boleto_id            serial,
-    detalle_orden_id     integer NOT NULL,
-    bloque_categoria_id  integer NOT NULL,
-    asiento_id           integer NOT NULL
+    boleto_id         serial,
+    detalle_orden_id  integer NOT NULL,
+    asiento_id        integer NOT NULL
 );
 
 CREATE TABLE movimiento (
@@ -276,7 +273,7 @@ CREATE TABLE movimiento (
     cuenta_destino_id  integer           NOT NULL,
     tipo_movimiento    tipo_movimiento   NOT NULL,
     estado             estado_movimiento NOT NULL,
-    monto              numeric(10,2),
+    monto              numeric(10,2)     NOT NULL,
     fecha              timestamp         NOT NULL
 );
 
@@ -304,7 +301,6 @@ ALTER TABLE cronologia           ADD CONSTRAINT pk_cronologia           PRIMARY 
 ALTER TABLE alineacion           ADD CONSTRAINT pk_alineacion           PRIMARY KEY (partido_id, personal_seleccion_id);
 ALTER TABLE arbitro              ADD CONSTRAINT pk_arbitro              PRIMARY KEY (arbitro_id);
 ALTER TABLE arbitraje            ADD CONSTRAINT pk_arbitraje            PRIMARY KEY (partido_id, arbitro_id);
-ALTER TABLE bloque               ADD CONSTRAINT pk_bloque               PRIMARY KEY (bloque_id);
 ALTER TABLE asiento              ADD CONSTRAINT pk_asiento              PRIMARY KEY (asiento_id);
 ALTER TABLE bloque_categoria     ADD CONSTRAINT pk_bloque_categoria     PRIMARY KEY (bloque_categoria_id);
 ALTER TABLE producto             ADD CONSTRAINT pk_producto             PRIMARY KEY (producto_id);
@@ -336,14 +332,13 @@ ALTER TABLE evento        ADD CONSTRAINT uq_evento_nombre        UNIQUE (nombre)
 ALTER TABLE rol           ADD CONSTRAINT uq_rol_nombre           UNIQUE (nombre);
 ALTER TABLE partido_venta ADD CONSTRAINT uq_partido_venta_estadio_fecha UNIQUE (estadio_id, fecha);
 ALTER TABLE partido       ADD CONSTRAINT uq_partido_partido_venta UNIQUE (partido_venta_id);
-ALTER TABLE bloque        ADD CONSTRAINT uq_bloque_estadio_nombre UNIQUE (estadio_id, nombre);
-ALTER TABLE asiento       ADD CONSTRAINT uq_asiento_lugar        UNIQUE (bloque_id, fila, numero);
-ALTER TABLE bloque_categoria ADD CONSTRAINT uq_bloque_categoria_bloque_partido UNIQUE (bloque_id, partido_venta_id);
+ALTER TABLE asiento       ADD CONSTRAINT uq_asiento_lugar        UNIQUE (bloque_categoria_id, fila, numero);
+ALTER TABLE bloque_categoria ADD CONSTRAINT uq_bloque_categoria_partido_nombre UNIQUE (partido_venta_id, nombre);
 ALTER TABLE lista_precio  ADD CONSTRAINT uq_lista_precio_partido_categoria_fase UNIQUE (partido_venta_id, categoria_id, fase_venta_id);
 ALTER TABLE hospitalidad  ADD CONSTRAINT uq_hospitalidad_nombre  UNIQUE (nombre);
 ALTER TABLE cuenta        ADD CONSTRAINT uq_cuenta_correo        UNIQUE (correo);
 ALTER TABLE orden         ADD CONSTRAINT uq_orden_folio          UNIQUE (folio);
-ALTER TABLE boleto        ADD CONSTRAINT uq_boleto_asiento_partido UNIQUE (bloque_categoria_id, asiento_id);
+ALTER TABLE boleto        ADD CONSTRAINT uq_boleto_asiento       UNIQUE (asiento_id);
 
 ALTER TABLE anfitrion ADD CONSTRAINT fk_anfitrion_pais
     FOREIGN KEY (pais_id) REFERENCES pais (pais_id);
@@ -395,12 +390,8 @@ ALTER TABLE arbitraje ADD CONSTRAINT fk_arbitraje_arbitro
     FOREIGN KEY (arbitro_id) REFERENCES arbitro (arbitro_id);
 ALTER TABLE arbitraje ADD CONSTRAINT fk_arbitraje_rol
     FOREIGN KEY (rol_id) REFERENCES rol (rol_id);
-ALTER TABLE bloque ADD CONSTRAINT fk_bloque_estadio
-    FOREIGN KEY (estadio_id) REFERENCES estadio (estadio_id);
-ALTER TABLE asiento ADD CONSTRAINT fk_asiento_bloque
-    FOREIGN KEY (bloque_id) REFERENCES bloque (bloque_id);
-ALTER TABLE bloque_categoria ADD CONSTRAINT fk_bloque_categoria_bloque
-    FOREIGN KEY (bloque_id) REFERENCES bloque (bloque_id);
+ALTER TABLE asiento ADD CONSTRAINT fk_asiento_bloque_categoria
+    FOREIGN KEY (bloque_categoria_id) REFERENCES bloque_categoria (bloque_categoria_id);
 ALTER TABLE bloque_categoria ADD CONSTRAINT fk_bloque_categoria_partido_venta
     FOREIGN KEY (partido_venta_id) REFERENCES partido_venta (partido_venta_id);
 ALTER TABLE bloque_categoria ADD CONSTRAINT fk_bloque_categoria_categoria
@@ -431,8 +422,6 @@ ALTER TABLE detalle_orden ADD CONSTRAINT fk_detalle_orden_producto
     FOREIGN KEY (producto_id) REFERENCES producto (producto_id);
 ALTER TABLE boleto ADD CONSTRAINT fk_boleto_detalle_orden
     FOREIGN KEY (detalle_orden_id) REFERENCES detalle_orden (detalle_orden_id);
-ALTER TABLE boleto ADD CONSTRAINT fk_boleto_bloque_categoria
-    FOREIGN KEY (bloque_categoria_id) REFERENCES bloque_categoria (bloque_categoria_id);
 ALTER TABLE boleto ADD CONSTRAINT fk_boleto_asiento
     FOREIGN KEY (asiento_id) REFERENCES asiento (asiento_id);
 ALTER TABLE movimiento ADD CONSTRAINT fk_movimiento_boleto
@@ -466,6 +455,8 @@ ALTER TABLE cronologia  ADD CONSTRAINT ck_cronologia_tiempo_agregado CHECK (tiem
 ALTER TABLE cronologia  ADD CONSTRAINT ck_cronologia_personas
     CHECK (sale_id IS NULL OR (entra_id IS NOT NULL AND entra_id <> sale_id));
 ALTER TABLE alineacion  ADD CONSTRAINT ck_alineacion_capitan     CHECK (NOT capitan OR titular);
+ALTER TABLE alineacion  ADD CONSTRAINT ck_alineacion_puntuacion
+    CHECK (ataque BETWEEN 0 AND 10 AND creatividad BETWEEN 0 AND 10 AND defensa BETWEEN 0 AND 10);
 ALTER TABLE asiento     ADD CONSTRAINT ck_asiento_numero         CHECK (numero > 0);
 ALTER TABLE producto    ADD CONSTRAINT ck_producto_precio        CHECK (precio > 0);
 ALTER TABLE cuenta      ADD CONSTRAINT ck_cuenta_correo          CHECK (correo LIKE '%_@_%._%');
@@ -474,4 +465,4 @@ ALTER TABLE detalle_orden ADD CONSTRAINT ck_detalle_orden_cantidad CHECK (cantid
 ALTER TABLE detalle_orden ADD CONSTRAINT ck_detalle_orden_precio CHECK (precio_unitario > 0);
 ALTER TABLE movimiento  ADD CONSTRAINT ck_movimiento_cuentas     CHECK (cuenta_origen_id <> cuenta_destino_id);
 ALTER TABLE movimiento  ADD CONSTRAINT ck_movimiento_monto
-    CHECK ((tipo_movimiento = 'reventa' AND monto > 0) OR (tipo_movimiento = 'transferencia' AND monto IS NULL));
+    CHECK ((tipo_movimiento = 'reventa' AND monto > 0) OR (tipo_movimiento = 'transferencia' AND monto = 0));

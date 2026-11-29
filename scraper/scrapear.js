@@ -389,6 +389,7 @@ function escribirCarga() {
       (p.Home && p.Home.Tactics) || null, (p.Away && p.Away.Tactics) || null,
       ...posesion.get(p.IdMatch)]));
 
+
   // 21 Cronología: cada evento de cada partido, en orden de partido y de hora del evento.
   // entra_id = quien hace la jugada (o el jugador que entra en una sustitución);
   // sale_id = el jugador que sale, solo en sustituciones. Las amonestaciones a técnicos
@@ -416,7 +417,8 @@ function escribirCarga() {
 
   // 22 Alineación: los jugadores de cada equipo en cada partido (Players de /live/football):
   // Status 1 = titular, 2 = suplente; Captain = capitán de ese partido. Se valida que cada
-  // equipo tenga 11 titulares y un solo capitán, y que el capitán sea titular.
+  // equipo tenga 11 titulares y un solo capitán, y que el capitán sea titular. Ataque, creatividad
+  // y defensa (power rankings de la FIFA) van en 0 hasta encontrar la fuente; sin nulos.
   const filasAlin = [];
   for (const p of porNumero) {
     const l = await api(`/live/football/${COMP}/${TEMP}/${p.IdStage}/${p.IdMatch}`);
@@ -428,11 +430,11 @@ function escribirCarga() {
       const lista = [...t.Players].sort((a, b) => a.Status - b.Status || a.ShirtNumber - b.ShirtNumber);
       for (const j of lista) {
         if (!personaId.has(j.IdPlayer)) throw new Error(`M${p.MatchNumber}: jugador ${j.IdPlayer} fuera de la convocatoria`);
-        filasAlin.push([p.MatchNumber, personaId.get(j.IdPlayer), j.Status === 1, !!j.Captain]);
+        filasAlin.push([p.MatchNumber, personaId.get(j.IdPlayer), j.Status === 1, !!j.Captain, 0, 0, 0]);
       }
     }
   }
-  escribir('alineacion', ['partido_id', 'personal_seleccion_id', 'titular', 'capitan'], filasAlin);
+  escribir('alineacion', ['partido_id', 'personal_seleccion_id', 'titular', 'capitan', 'ataque', 'creatividad', 'defensa'], filasAlin);
 
   // 23 Árbitro y 24 Arbitraje: los oficiales de cada partido con su rol (Officials de /live/football)
   const listaArbitros = [...arbitros.values()].sort((a, b) =>

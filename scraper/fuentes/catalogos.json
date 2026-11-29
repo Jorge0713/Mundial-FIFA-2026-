@@ -3,7 +3,7 @@
     "nivel": "Página principal del sitio oficial de hospitalidad (On Location), copia archivada del 08/02/2026: https://web.archive.org/web/20260208215204/https://fifaworldcup26.hospitality.fifa.com/ (sección 'Unrivaled lounge access'). Descripciones resumidas en español.",
     "amenidad": "Mismo sitio oficial ('premium tickets, food & beverage, entertainment') y worldcupwiki.com/fifa-world-cup-2026-hospitality, secciones 'Lounge tiers' y 'What's included'.",
     "paquete": "Sitio oficial de hospitalidad, copia archivada del 08/02/2026 (Match offerings, Private suites, Additional offerings) y worldcupwiki.com ('Path to the Final').",
-    "categoria": "Soporte oficial de boletos de la FIFA: https://gpcustomersupportfwc2026.tickets.fifa.com/hc/es/articles/30067225701789",
+    "categoria": "Soporte oficial de boletos de la FIFA: https://gpcustomersupportfwc2026.tickets.fifa.com/hc/es/articles/30067225701789 (incluye las Front Category 1, 2 y 3). Hospitalidad: mapas oficiales de los estadios (carpeta Mundial/Estadios), donde las suites y palcos no llevan color de categoría.",
     "fase_venta": "Soporte oficial de boletos de la FIFA: https://gpcustomersupportfwc2026.tickets.fifa.com/hc/es/articles/30519468735133 (fechas del periodo de registro o venta).",
     "consultado": "2026-11-23"
   },
@@ -60,14 +60,18 @@
   ],
   "categoria": [
     { "nombre": "Categoría 1", "descripcion": "Los boletos más caros, en las zonas preferentes de la grada inferior." },
+    { "nombre": "Categoría 1 Delantera", "descripcion": "Primeras filas de la categoría 1 (Front Category 1), las más cercanas al campo." },
     { "nombre": "Categoría 2", "descripcion": "Fuera de la categoría 1, en grada inferior y superior." },
+    { "nombre": "Categoría 2 Delantera", "descripcion": "Primeras filas de la categoría 2 (Front Category 2)." },
     { "nombre": "Categoría 3", "descripcion": "Fuera de las categorías 1 y 2, generalmente en grada superior." },
+    { "nombre": "Categoría 3 Delantera", "descripcion": "Primeras filas de la categoría 3 (Front Category 3)." },
     { "nombre": "Categoría 4", "descripcion": "La más económica, fuera de las categorías 1 a 3, en grada superior." },
     { "nombre": "Accesibilidad", "descripcion": "Zona para personas con discapacidad y movilidad reducida." },
     { "nombre": "Aficionados sección referente", "descripcion": "Boleto de aficionado de selección, la zona más cercana al campo." },
     { "nombre": "Aficionados sección estándar", "descripcion": "Boleto de aficionado de selección, detrás de la sección referente." },
     { "nombre": "Aficionados sección económica", "descripcion": "Boleto de aficionado de selección, detrás de la sección estándar." },
-    { "nombre": "Aficionados grada básica", "descripcion": "Boleto de aficionado asignado directamente por cada federación." }
+    { "nombre": "Aficionados grada básica", "descripcion": "Boleto de aficionado asignado directamente por cada federación." },
+    { "nombre": "Hospitalidad", "descripcion": "Suites y palcos de los paquetes de hospitalidad; en los mapas de la FIFA son las zonas sin color de categoría." }
   ],
   "fase_venta": [
     { "nombre": "Sorteo preferente de Visa", "fecha_inicio": "2025-09-10", "fecha_fin": "2025-09-19" },
