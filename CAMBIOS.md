@@ -2,6 +2,7 @@
 
 ## 30 de noviembre de 2026
 
+- **Power rankings en `alineacion`:** ataque, creatividad y defensa ya tienen los datos de la FIFA (FIFA Data Hub, `/v1/powerranking/match/{IdIFES}.json`), truncados a 2 decimales como en la página. 2,679 de las 5,323 filas tienen puntuación: los jugadores de campo que jugaron en los 104 partidos. Los arqueros (la FIFA les da otras métricas) y los suplentes que no entraron siguen en 0. Nueva validación: cada equipo de cada partido tiene power rankings (59 reglas).
 - **Venta con procedimientos almacenados:** nuevo `esquema/03_venta.sql` con `comprar`, `transferir`, `revender`, `responder_movimiento` y la función `dueno_boleto`, más 3 índices `ix_` (asientos disponibles, boletos por detalle y movimientos por boleto). Toda compra y todo movimiento pasa por ellos, que validan las reglas que las constraints no cubren.
 - **Venta simulada:** se vende el 80 % de cada estadio en cada partido (ya no la asistencia), en todas las fases menos la de aficionados de federaciones, con los 3 tipos de boleto y la hospitalidad. Nuevo `scraper/venta.js` + `fuentes/venta.json`; el plan va en `32_seed_plan_venta_01..11.sql` y `34_genera_venta.sql` lo compra. Datos: 2,059,523 órdenes, 5,463,175 boletos y 489,470 movimientos. El script de asientos pasa a `33_genera_asiento.sql` y la carga completa tarda cerca de 1 h 45 min.
 - **Validaciones:** 7 reglas nuevas de venta (58 en total).
