@@ -91,7 +91,7 @@ BEGIN
     INSERT INTO orden (orden_id, cuenta_id, fecha_hora, folio, metodo_pago)
     VALUES (p_orden_id, p_cuenta_id, p_fecha_hora, 'FWC26-' || lpad(p_orden_id::text, 8, '0'), p_metodo_pago);
 
-    INSERT INTO detalle_orden (orden_id, producto_id, cantidad, precio_unitario)
+    INSERT INTO detalle_orden (orden_id, producto_id, cantidad, precio)
     VALUES (p_orden_id, p_producto_id, p_cantidad, v_precio)
     RETURNING detalle_orden_id INTO v_detalle;
 

@@ -28,7 +28,7 @@ En [01_esquema.sql](esquema/01_esquema.sql), la tabla `producto` funciona como u
 - `lista_precio`: representa el precio de un boleto por `tipo_boleto` (enum con los nombres de la FIFA: `partido_individual` = Boleto para un partido individual, `estadio` = Boleto de estadio, `equipo` = Boleto específico para un equipo), `categoria_id` y `fase_venta_id`. Los partidos que cubre van en la tabla asociativa `lista_precio_partido` (`producto_id`, `partido_venta_id`): uno para el individual, varios para los abonos.
 - `hospitalidad`: representa un producto de hospitalidad identificado por `nivel_id`, `paquete_id`, `version` (`estandar` o `plus`) y un `nombre` único.
 
-De la misma forma, como un paquete de hospitalidad puede incluir desde uno hasta nueve partidos, la tabla intermedia `hospitalidad_partido` (`producto_id`, `partido_venta_id`) registra exactamente a qué partidos da acceso cada producto. Al momento de la compra, `detalle_orden` apunta a `producto(producto_id)` y conserva el costo pagado en `precio_unitario`.
+De la misma forma, como un paquete de hospitalidad puede incluir desde uno hasta nueve partidos, la tabla intermedia `hospitalidad_partido` (`producto_id`, `partido_venta_id`) registra exactamente a qué partidos da acceso cada producto. Al momento de la compra, `detalle_orden` apunta a `producto(producto_id)` y conserva el costo pagado en `precio`.
 
 ```text
 +--------------------+
@@ -247,4 +247,4 @@ Ejemplos de los productos de mayor precio en el catálogo generado:
 
 - **Asientos de hospitalidad en los mapas**: los lugares reservados para hospitalidad corresponden a los bloques de `bloque_categoria` etiquetados con la categoría `Hospitalidad` (las suites y palcos sin color de categoría en los mapas oficiales de los estadios).
 - **Fase de venta de los boletos**: la venta simulada usa las 4 fases generales (no la de aficionados de federaciones). Cada orden se compra con el precio de la fase en la que cae su fecha, siempre con un asiento exacto, por medio del procedimiento `comprar` (`esquema/03_venta.sql`).
-- **Precio histórico en la orden**: la columna `precio_unitario` de `detalle_orden` guarda el precio vigente del producto al momento de la compra, por lo que las órdenes registradas conservan su monto original independientemente de otras fases o de movimientos posteriores de transferencia o reventa.
+- **Precio histórico en la orden**: la columna `precio` de `detalle_orden` guarda el precio vigente del producto al momento de la compra, por lo que las órdenes registradas conservan su monto original independientemente de otras fases o de movimientos posteriores de transferencia o reventa.

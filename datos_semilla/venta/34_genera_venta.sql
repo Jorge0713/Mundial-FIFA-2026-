@@ -32,7 +32,7 @@ SELECT x.boleto_id,
        random() AS b1, random() AS b2, random() AS b3, random() AS b4, random() AS b5
 FROM (
     SELECT e.boleto_id, e.r, o.fecha_hora AS compra, pv.fecha + p.hora_inicio AS inicio, o.cuenta_id AS comprador,
-           d.precio_unitario / (SELECT count(*) FROM lista_precio_partido lpp WHERE lpp.producto_id = d.producto_id) AS precio
+           d.precio / (SELECT count(*) FROM lista_precio_partido lpp WHERE lpp.producto_id = d.producto_id) AS precio
     FROM elegido e
     JOIN boleto b ON b.boleto_id = e.boleto_id
     JOIN detalle_orden d ON d.detalle_orden_id = b.detalle_orden_id
