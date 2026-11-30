@@ -9,6 +9,8 @@
   - Bloques con dos categorías: mitad y mitad, la más cara al frente.
   - Delantera: las 5 primeras filas de los bloques de Categoría 1, 2 y 3 con 15 filas o más.
   - Accesibles: 8 asientos de la última fila.
+- **Cuentas:** 2,000,000 de compradores generados, que no son personas reales: 25 % México, 25 % Canadá y 50 % Estados Unidos. Van en 10 archivos de 200,000 (`26_seed_cuenta_01.sql` … `_10.sql`). Los asientos pasan a `27_genera_asiento.sql`.
+- **Boletos (para después):** el profe pidió no vender todos los asientos. Los vendidos por partido serán `partido.asistencia` (6,810,966 en total).
 - **Formato de fila:** uno solo para todos los estadios, numérico (1, 2, 3…) o letras (A … Z, AA, BB…), según `formato_fila`.
 - **`estadistica_partido`:** sale del esquema por ahora; se decide el lunes con el profe. La posesión regresa a `partido` (`posesion_local`, `posesion_visitante`). El trabajo hecho quedó respaldado fuera del repo, en `Mundial/respaldo_estadistica_partido`.
 - **`asiento`:** nueva columna `estado`, enum `estado_asiento` (`disponible`, `ocupado`), `NOT NULL DEFAULT 'disponible'`. Pasa a `ocupado` cuando se vende.

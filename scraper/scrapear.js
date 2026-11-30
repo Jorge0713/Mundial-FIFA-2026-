@@ -24,6 +24,9 @@ const CATALOGOS = require('./fuentes/catalogos.json');
 const BLOQUES = require('./fuentes/bloques.json');
 const FILAS = require('./fuentes/filas.json');
 const { planEstadio, etiquetaFila } = require('./asientos');
+// Cuentas de compradores generadas (2 millones, en varios archivos porque no caben en uno para GitHub)
+const CUENTAS = require('./fuentes/cuentas.json');
+const { generarCuentas } = require('./cuentas');
 // Catálogo de eventos: todos los tipos que aparecen en las cronologías de los 104 partidos.
 // Nombre limpio y tipos (Type) de la API que le corresponden; la API repite nombres
 // ("Sorteo de campos" son 79 a 82, "Retraso" 83 y 85). "Falta" es el tiro libre.
@@ -132,7 +135,7 @@ function nombreOficial(o) {
 const ORDEN = ['pais', 'anfitrion', 'grupo', 'ronda', 'seleccion', 'ciudad_sede', 'estadio',
   'personal_seleccion', 'jugador', 'cuerpo_tecnico', 'nivel', 'amenidad', 'nivel_amenidad', 'paquete',
   'categoria', 'fase_venta', 'evento', 'rol', 'partido_venta', 'partido', 'cronologia', 'alineacion',
-  'arbitro', 'arbitraje', 'bloque_categoria'];
+  'arbitro', 'arbitraje', 'bloque_categoria', 'cuenta'];
 // Subtipos e intermedias: su primera columna no es una secuencia propia
 const SIN_SERIAL = new Set(['jugador', 'cuerpo_tecnico', 'nivel_amenidad', 'alineacion', 'arbitraje']);
 const archivoDe = tabla => {
@@ -140,6 +143,24 @@ const archivoDe = tabla => {
   if (i < 0) throw new Error(`La tabla ${tabla} no está en ORDEN`);
   return `${String(i + 1).padStart(2, '0')}_seed_${tabla}.sql`;
 };
+// Tablas que se reparten en varios archivos: NN_seed_tabla_01.sql, _02...
+const PARTES = { cuenta: Math.ceil(CUENTAS.total / CUENTAS.por_archivo) };
+const archivosDe = tabla => PARTES[tabla]
+  ? Array.from({ length: PARTES[tabla] }, (_, k) => archivoDe(tabla).replace('.sql', `_${String(k + 1).padStart(2, '0')}.sql`))
+  : [archivoDe(tabla)];
+
+function escribirPartes(tabla, columnas, filas, porArchivo) {
+  const archivos = archivosDe(tabla);
+  if (archivos.length * porArchivo < filas.length) throw new Error(`${tabla}: no caben ${filas.length} filas en ${archivos.length} archivos`);
+  archivos.forEach((archivo, k) => {
+    const parte = filas.slice(k * porArchivo, (k + 1) * porArchivo);
+    const lineas = [`INSERT INTO ${tabla} (${columnas.join(', ')}) VALUES`, parte.map(r => `    (${r.map(sql).join(', ')})`).join(',\n') + ';', ''];
+    if (k === archivos.length - 1)
+      lineas.push(`SELECT setval(pg_get_serial_sequence('${tabla}', '${columnas[0]}'), (SELECT MAX(${columnas[0]}) FROM ${tabla}));`, '');
+    fs.writeFileSync(path.join(SALIDA, archivo), lineas.join('\n'));
+    console.log(`${archivo}: ${parte.length}`);
+  });
+}
 
 function escribir(tabla, columnas, filas) {
   const lineas = [
@@ -188,10 +209,10 @@ function escribirAsientos(planes, categoriaId) {
 
 // 00_cargar_todo.sql: esquema, seeds en orden y funciones; borra seeds de tablas que ya no existen
 function escribirCarga() {
-  const vigentes = new Set(ORDEN.map(archivoDe));
+  const vigentes = new Set(ORDEN.flatMap(archivosDe));
   for (const f of fs.readdirSync(SALIDA))
     if ((/^\d\d_seed_.+\.sql$/.test(f) && !vigentes.has(f)) || (/^\d\d_genera_asiento\.sql$/.test(f) && f !== ARCHIVO_ASIENTOS)) { fs.unlinkSync(path.join(SALIDA, f)); console.log(`borrado: ${f}`); }
-  const lineas = ['\\i esquema/01_esquema.sql', ...ORDEN.map(t => `\\i datos_semilla/${archivoDe(t)}`), `\\i datos_semilla/${ARCHIVO_ASIENTOS}`, '\\i esquema/02_funciones.sql', ''];
+  const lineas = ['\\i esquema/01_esquema.sql', ...ORDEN.flatMap(archivosDe).map(a => `\\i datos_semilla/${a}`), `\\i datos_semilla/${ARCHIVO_ASIENTOS}`, '\\i esquema/02_funciones.sql', ''];
   fs.writeFileSync(path.join(SALIDA, '00_cargar_todo.sql'), lineas.join('\n'));
 }
 
@@ -507,6 +528,14 @@ function escribirCarga() {
       filasBC.push([filasBC.length + 1, p.MatchNumber, categoriaId.get(parte.categoria), parte.nombre]);
   escribir('bloque_categoria', ['bloque_categoria_id', 'partido_venta_id', 'categoria_id', 'nombre'], filasBC);
   escribirAsientos(planes, categoriaId);
+
+  // 26 Cuenta: compradores generados (no reales); 25 % México, 25 % Canadá, 50 % Estados Unidos
+  const cuentas = generarCuentas(CUENTAS);
+  const correos = new Set(cuentas.map(c => c[1]));
+  if (correos.size !== cuentas.length) throw new Error('Correos de cuenta repetidos');
+  if (cuentas.some(c => c[4] > '2008-04-01')) throw new Error('Cuenta menor de edad');
+  escribirPartes('cuenta', ['cuenta_id', 'correo', 'nombre', 'apellido', 'fecha_nacimiento', 'telefono', 'direccion',
+    'codigo_postal', 'ciudad', 'pais'], cuentas, CUENTAS.por_archivo);
 
   escribirCarga();
 })().catch(e => { console.error(e.message); process.exit(1); });
