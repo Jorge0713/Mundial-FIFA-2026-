@@ -5,8 +5,8 @@ Desarrollo de la base de datos basada en el Mundial FIFA 2026 (PostgreSQL).
 
 | Carpeta | Contenido |
 |---|---|
-| `esquema/` | `01_esquema.sql`: tipos, tablas, y al final todas las constraints (PK, UNIQUE, FK, CHECK). `02_funciones.sql`: funciones de consulta |
-| `datos_semilla/` | `00_cargar_todo.sql` (carga todo en orden) y dos subcarpetas: `partidos/` (seeds de selecciones, partidos, cronología y árbitros) y `venta/` (seeds de catálogos de boletos, bloques, cuentas y generación de asientos). |
+| `esquema/` | `01_esquema.sql`: tipos, tablas, y al final todas las constraints (PK, UNIQUE, FK, CHECK). `02_funciones.sql`: funciones de consulta. `03_venta.sql`: procedimientos almacenados de la venta (`comprar`, `transferir`, `revender`, `responder_movimiento`) |
+| `datos_semilla/` | `00_cargar_todo.sql` (carga todo en orden) y dos subcarpetas: `partidos/` (seeds de selecciones, partidos, cronología y árbitros) y `venta/` (seeds de catálogos de boletos, bloques, cuentas, precios, generación de asientos y la venta simulada). |
 | `scraper/` | `scrapear.js`: descarga los datos de la API pública de la FIFA y regenera los seeds. |
 
 ## Uso
@@ -16,7 +16,9 @@ createdb -U postgres mundial
 psql -U postgres -d mundial -v ON_ERROR_STOP=1 -f datos_semilla/00_cargar_todo.sql
 ```
 
-Revisar la congruencia de los datos (51 reglas que las constraints no cubren; todas deben dar 0 violaciones, tarda unos 25 segundos):
+La carga completa tarda cerca de 1 hora 45 minutos: casi todo es la venta, que compra cada una de las 2,059,523 órdenes con el procedimiento `comprar`.
+
+Revisar la congruencia de los datos (58 reglas que las constraints no cubren; todas deben dar 0 violaciones, tarda unos 2 minutos):
 
 ```bash
 psql -U postgres -d mundial -f pruebas/validaciones.sql
@@ -47,4 +49,4 @@ node scraper/scrapear.js
 
 ## Tablas de venta
 
-Bloques y asientos sí tienen datos: `bloque_categoria` (49,190 filas, los bloques de los mapas oficiales de la FIFA en cada partido) y `asiento` (6,828,969, exactos a la capacidad FIFA de cada estadio en cada partido; la carga completa tarda unos 2 minutos y ocupa unos 800 MB). `cuenta` tiene 2,183,490 compradores generados, que no son personas reales: 25 % México, 25 % Canadá y 50 % Estados Unidos, en 10 archivos de 200,000 y uno de 183,490. La carga completa tarda unos 7 minutos y la base queda de unos 1.2 GB. Precios aproximados (ver PRECIOS.md): `producto` (4,904), `lista_precio` (3,244 en 3 tipos de boleto: individual, abono de sede y abono de selección), `lista_precio_partido` (4,228), `hospitalidad` (1,660 paquetes) y `hospitalidad_partido` (3,480). Las demás tablas de venta (orden, detalle_orden, boleto y movimiento) están en el esquema pero sin datos. Los catálogos de venta (nivel, amenidad, paquete, categoría y fase de venta) sí tienen datos; categoría incluye las "Delantera" (Front Category 1 a 3) y "Hospitalidad". Las columnas ataque, creatividad y defensa de `alineacion` (power rankings de la FIFA) van en 0: falta encontrar la fuente.
+Bloques y asientos sí tienen datos: `bloque_categoria` (49,190 filas, los bloques de los mapas oficiales de la FIFA en cada partido) y `asiento` (6,828,969, exactos a la capacidad FIFA de cada estadio en cada partido; la carga completa tarda unos 2 minutos y ocupa unos 800 MB). `cuenta` tiene 2,183,490 compradores generados, que no son personas reales: 25 % México, 25 % Canadá y 50 % Estados Unidos, en 10 archivos de 200,000 y uno de 183,490. Con la venta, la base queda de unos 3 GB. Precios aproximados (ver PRECIOS.md): `producto` (4,904), `lista_precio` (3,244 en los 3 tipos de boleto de la FIFA: partido individual, estadio y equipo), `lista_precio_partido` (4,228), `hospitalidad` (1,660 paquetes) y `hospitalidad_partido` (3,480). Venta simulada: se vende el 80 % de cada estadio en cada partido, en todas las fases menos la de aficionados de federaciones, con los 3 tipos de boleto y la hospitalidad. Toda compra pasa por el procedimiento `comprar`, que valida la fase, la fecha, la edad de la cuenta y el método de pago, y asigna los asientos: `orden` y `detalle_orden` (2,059,523 cada una), `boleto` (5,463,175) y `movimiento` (489,470 transferencias y reventas, creadas con `transferir`, `revender` y `responder_movimiento`). Los catálogos de venta (nivel, amenidad, paquete, categoría y fase de venta) sí tienen datos; categoría incluye las "Delantera" (Front Category 1 a 3) y "Hospitalidad". Las columnas ataque, creatividad y defensa de `alineacion` (power rankings de la FIFA) van en 0: falta encontrar la fuente.
