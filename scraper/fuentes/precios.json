@@ -1,0 +1,39 @@
+{
+  "_fuentes": {
+    "referencias": "Precios aproximados (decisión del usuario, 30/11/2026) calibrados con los precios reales que trae investigacion/compra_boletos_notas.md: cuartos de final en Los Ángeles Cat 1 $1,775 / Cat 2 $1,220 / Cat 3 $800 (sorteo aleatorio); semifinal en Atlanta $2,650; final hasta ~$6,730 en Cat 1; grupos en Guadalajara $215; inauguración en Ciudad de México de $19,000 a $44,000 MXN; entradas desde $60. Hospitalidad (On Location): desde ~$1,350 por persona, Pitchside Lounge $4,750–$5,500, Follow My Team desde ~$6,750, Venue Series desde ~$8,275.",
+    "moneda": "Todo en dólares (USD), como cobraba la FIFA a nivel internacional; la moneda la descartó el profe.",
+    "redondeo": "Boletos a múltiplos de 5; hospitalidad a múltiplos de 25."
+  },
+  "boletos": {
+    "categoria_1_por_ronda": {
+      "Fase de grupos": 450, "Dieciseisavos de final": 700, "Octavos de final": 1000, "Cuartos de final": 1775,
+      "Semifinales": 2650, "Partido por el tercer lugar": 1100, "Final": 6730
+    },
+    "inauguracion_categoria_1": 2450,
+    "factor_categoria": { "Categoría 1": 1.0, "Categoría 2": 0.69, "Categoría 3": 0.45, "Categoría 4": 0.18 },
+    "factor_delantera": 1.25,
+    "factor_pais_sede": { "México": 0.8, "Canadá": 0.9, "Estados Unidos": 1.0 },
+    "factor_anfitrion_juega": 1.5,
+    "anfitriones": ["MEX", "CAN", "USA"],
+    "factor_fase": { "Sorteo preferente de Visa": 0.85, "Sorteo anticipado": 0.92, "Sorteo aleatorio": 1.0, "Venta de última hora": 1.2 },
+    "minimo": 60,
+    "nota": "Hay precio para las 7 categorías con asientos (1 a 4 y las 3 Delanteras) en cada partido y en las 4 fases generales. La fase de aficionados de federaciones y las 4 categorías de aficionados no llevan lista de precios: no tienen bloques en los mapas. Hospitalidad se cobra con su propio producto."
+  },
+  "hospitalidad": {
+    "partido_individual_por_nivel": { "Pitchside Lounge": 4750, "VIP": 3000, "Trophy Lounge": 2250, "Champions Club": 1650, "FIFA Pavilion": 1350 },
+    "factor_plus": 1.15,
+    "factor_ronda": {
+      "Fase de grupos": 1.0, "Dieciseisavos de final": 1.2, "Octavos de final": 1.5, "Cuartos de final": 2.2,
+      "Semifinales": 3.5, "Partido por el tercer lugar": 1.6, "Final": 6.0
+    },
+    "descuento_serie": 0.9,
+    "paquetes": {
+      "Partido individual": "un producto por partido, todos menos la final",
+      "Serie de sede": "un producto por estadio: todos sus partidos menos la final",
+      "Sigue a tu selección": "un producto por selección no anfitriona: sus 3 partidos de fase de grupos",
+      "Serie multipartido": "los 3 partidos de Estados Unidos en fase de grupos y la final",
+      "Camino a la final": "las dos semifinales y la final"
+    },
+    "sin_producto": "Suite privada y Platinum Access se venden por solicitud y a grupos, sin precio público: no se generan productos. Las suites de los mapas (bloques de categoría Hospitalidad) son los asientos donde se sientan los compradores de hospitalidad."
+  }
+}

@@ -18,7 +18,8 @@ const MODULO = {
   alineacion: 'partidos', arbitro: 'partidos', arbitraje: 'partidos',
   nivel: 'venta', amenidad: 'venta', nivel_amenidad: 'venta', paquete: 'venta',
   categoria: 'venta', fase_venta: 'venta', partido_venta: 'venta',
-  bloque_categoria: 'venta', cuenta: 'venta',
+  bloque_categoria: 'venta', cuenta: 'venta', producto: 'venta', lista_precio: 'venta', hospitalidad: 'venta',
+  hospitalidad_partido: 'venta',
 };
 
 // Datos del estadio que la API no trae (nombre real, capacidades y dirección).
@@ -38,6 +39,9 @@ const { planEstadio, etiquetaFila } = require('./asientos');
 // Cuentas de compradores generadas (2 millones, en varios archivos porque no caben en uno para GitHub)
 const CUENTAS = require('./fuentes/cuentas.json');
 const { generarCuentas } = require('./cuentas');
+// Precios aproximados: listas de precios de boletos y paquetes de hospitalidad
+const PRECIOS = require('./fuentes/precios.json');
+const { generarPrecios } = require('./precios');
 // Catálogo de eventos: todos los tipos que aparecen en las cronologías de los 104 partidos.
 // Nombre limpio y tipos (Type) de la API que le corresponden; la API repite nombres
 // ("Sorteo de campos" son 79 a 82, "Retraso" 83 y 85). "Falta" es el tiro libre.
@@ -146,9 +150,9 @@ function nombreOficial(o) {
 const ORDEN = ['pais', 'anfitrion', 'grupo', 'ronda', 'seleccion', 'ciudad_sede', 'estadio',
   'personal_seleccion', 'jugador', 'cuerpo_tecnico', 'nivel', 'amenidad', 'nivel_amenidad', 'paquete',
   'categoria', 'fase_venta', 'evento', 'rol', 'partido_venta', 'partido', 'cronologia', 'alineacion',
-  'arbitro', 'arbitraje', 'bloque_categoria', 'cuenta'];
+  'arbitro', 'arbitraje', 'bloque_categoria', 'cuenta', 'producto', 'lista_precio', 'hospitalidad', 'hospitalidad_partido'];
 // Subtipos e intermedias: su primera columna no es una secuencia propia
-const SIN_SERIAL = new Set(['jugador', 'cuerpo_tecnico', 'nivel_amenidad', 'alineacion', 'arbitraje']);
+const SIN_SERIAL = new Set(['jugador', 'cuerpo_tecnico', 'nivel_amenidad', 'alineacion', 'arbitraje', 'lista_precio', 'hospitalidad', 'hospitalidad_partido']);
 const archivoDe = tabla => {
   const i = ORDEN.indexOf(tabla);
   if (i < 0) throw new Error(`La tabla ${tabla} no está en ORDEN`);
@@ -565,6 +569,25 @@ function escribirCarga() {
   if (cuentas.some(c => c[4] > '2008-04-01')) throw new Error('Cuenta menor de edad');
   escribirPartes('cuenta', ['cuenta_id', 'correo', 'nombre', 'apellido', 'fecha_nacimiento', 'telefono', 'direccion',
     'codigo_postal', 'ciudad', 'pais'], cuentas, CUENTAS.por_archivo);
+
+  // 27 a 30 Producto, lista de precios y hospitalidad: precios aproximados (fuentes/precios.json)
+  const PAIS_SEDE = { MEX: 'México', CAN: 'Canadá', USA: 'Estados Unidos' };
+  const equipoDe = e => (e && e.IdTeam && equipos.has(e.IdTeam) ? { codigo: equipos.get(e.IdTeam).codigo, nombre: equipos.get(e.IdTeam).nombre } : null);
+  const partidosVenta = porNumero.map(p => ({
+    num: p.MatchNumber,
+    ronda: RONDAS[rondaId.get(p.IdStage) - 1][0],
+    paisSede: PAIS_SEDE[estadios.get(p.Stadium.IdStadium).IdCountry],
+    estadio: txt(estadios.get(p.Stadium.IdStadium).Name),
+    local: equipoDe(p.Home), visitante: equipoDe(p.Away),
+  }));
+  const mapaNombres = lista => new Map(lista.map((x, i) => [x.nombre, i + 1]));
+  const precios = generarPrecios(PRECIOS, partidosVenta,
+    { categoria: categoriaId, fase: mapaNombres(C.fase_venta), nivel: mapaNombres(C.nivel), paquete: mapaNombres(C.paquete) },
+    Object.fromEntries(Object.entries(C.nivel_version).filter(([k]) => !k.startsWith('_'))));
+  escribir('producto', ['producto_id', 'precio'], precios.productos);
+  escribir('lista_precio', ['producto_id', 'partido_venta_id', 'categoria_id', 'fase_venta_id'], precios.listas);
+  escribir('hospitalidad', ['producto_id', 'nivel_id', 'paquete_id', 'version', 'nombre'], precios.hospitalidades);
+  escribir('hospitalidad_partido', ['producto_id', 'partido_venta_id'], precios.hospPartido);
 
   escribirCarga();
 })().catch(e => { console.error(e.message); process.exit(1); });
