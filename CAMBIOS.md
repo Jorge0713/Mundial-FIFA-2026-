@@ -2,9 +2,10 @@
 
 ## 30 de noviembre de 2026
 
+- **Validaciones:** nuevo `pruebas/validaciones.sql` con 51 reglas que las constraints no cubren (subtipos, partidos, alineación, cronología, arbitraje, asientos, precios y venta). Cada regla cuenta sus violaciones; todas deben dar 0. Las reglas se armaron con ayuda de Antigravity.
 - **Se quitan las 4 categorías de aficionados de selección** del catálogo `categoria` (queda con 8) **y el boleto condicional** (era solo para esos aficionados). No tenían bloques en los mapas.
 - **Tipos de boleto:** nuevo enum `tipo_boleto` (`individual`, `abono_sede`, `abono_seleccion`) en `lista_precio`, que deja de tener `partido_venta_id`. Los partidos de cada lista de precios van en la nueva tabla asociativa `lista_precio_partido` (`producto_id`, `partido_venta_id`), como `hospitalidad_partido`. Se quita el UNIQUE (partido, categoría, fase) de `lista_precio`.
-- **Datos:** `lista_precio` pasa a 3,296 (2,912 individuales, 96 abonos de sede y 288 abonos de selección), `lista_precio_partido` tiene 4,280 y `producto` 4,956. Los seeds de hospitalidad pasan a 30 y 31, y el script de asientos a `32_genera_asiento.sql`.
+- **Datos:** `lista_precio` pasa a 3,244 (2,860 individuales, 96 abonos de sede y 288 abonos de selección), `lista_precio_partido` tiene 4,228 y `producto` 4,904. Solo hay precio para las categorías con bloques en cada partido (Toronto no tiene Categoría 2 Delantera ni Boston Categoría 3 Delantera). Los seeds de hospitalidad pasan a 30 y 31, y el script de asientos a `32_genera_asiento.sql`.
 
 ## 29 de noviembre de 2026 (el esquema se ajusta al modelo relacional corregido)
 
