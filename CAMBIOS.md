@@ -11,6 +11,7 @@
   - Accesibles: 8 asientos de la última fila.
 - **Cuentas:** 2,183,490 compradores generados, que no son personas reales: 25 % México, 25 % Canadá y 50 % Estados Unidos. Van en 10 archivos de 200,000 y uno de 183,490 (`26_seed_cuenta_01.sql` … `_11.sql`); el último lote se agregó al final sin cambiar las cuentas anteriores. Los asientos pasan a `27_genera_asiento.sql`.
 - **Boletos (para después):** el profe pidió no vender todos los asientos. Los vendidos por partido serán `partido.asistencia` (6,810,966 en total).
+- **Precios (aproximados, en USD):** `producto` (4,572), `lista_precio` (2,912: cada partido, las 7 categorías con asientos y las 4 fases generales) y `hospitalidad` (1,660 paquetes en 5 niveles, 2 versiones y 5 paquetes), con `hospitalidad_partido` (3,480). Las reglas están en `scraper/fuentes/precios.json` y se explican en `PRECIOS.md`. El script de asientos pasa a `31_genera_asiento.sql`.
 - **Formato de fila:** uno solo para todos los estadios, numérico (1, 2, 3…) o letras (A … Z, AA, BB…), según `formato_fila`.
 - **`estadistica_partido`:** sale del esquema por ahora; se decide el lunes con el profe. La posesión regresa a `partido` (`posesion_local`, `posesion_visitante`). El trabajo hecho quedó respaldado fuera del repo, en `Mundial/respaldo_estadistica_partido`.
 - **`asiento`:** nueva columna `estado`, enum `estado_asiento` (`disponible`, `ocupado`), `NOT NULL DEFAULT 'disponible'`. Pasa a `ocupado` cuando se vende.
