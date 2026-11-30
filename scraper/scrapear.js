@@ -9,6 +9,17 @@ const API = 'https://api.fifa.com/api/v3';
 const COMP = 17, TEMP = 285023; // Copa Mundial de la FIFA 2026
 const CACHE = path.join(__dirname, '.cache');
 const SALIDA = path.join(__dirname, '..', 'datos_semilla');
+// Mapa de tabla a módulo (subcarpeta dentro de datos_semilla/)
+const MODULO = {
+  pais: 'partidos', anfitrion: 'partidos', grupo: 'partidos', ronda: 'partidos',
+  seleccion: 'partidos', ciudad_sede: 'partidos', estadio: 'partidos',
+  personal_seleccion: 'partidos', jugador: 'partidos', cuerpo_tecnico: 'partidos',
+  evento: 'partidos', rol: 'partidos', partido: 'partidos', cronologia: 'partidos',
+  alineacion: 'partidos', arbitro: 'partidos', arbitraje: 'partidos',
+  nivel: 'venta', amenidad: 'venta', nivel_amenidad: 'venta', paquete: 'venta',
+  categoria: 'venta', fase_venta: 'venta', partido_venta: 'venta',
+  bloque_categoria: 'venta', cuenta: 'venta',
+};
 
 // Datos del estadio que la API no trae (nombre real, capacidades y dirección).
 // Se scrapearon con el navegador; fuentes y fecha dentro del archivo.
@@ -141,7 +152,8 @@ const SIN_SERIAL = new Set(['jugador', 'cuerpo_tecnico', 'nivel_amenidad', 'alin
 const archivoDe = tabla => {
   const i = ORDEN.indexOf(tabla);
   if (i < 0) throw new Error(`La tabla ${tabla} no está en ORDEN`);
-  return `${String(i + 1).padStart(2, '0')}_seed_${tabla}.sql`;
+  if (!MODULO[tabla]) throw new Error(`La tabla ${tabla} no tiene módulo en MODULO`);
+  return path.join(MODULO[tabla], `${String(i + 1).padStart(2, '0')}_seed_${tabla}.sql`);
 };
 // Tablas que se reparten en varios archivos: NN_seed_tabla_01.sql, _02...
 const PARTES = { cuenta: Math.ceil(CUENTAS.total / CUENTAS.por_archivo) };
@@ -175,7 +187,7 @@ function escribir(tabla, columnas, filas) {
 }
 
 // Script que genera los asientos de cada bloque_categoria con generate_series (son millones, no van en un INSERT)
-const ARCHIVO_ASIENTOS = `${String(ORDEN.length + 1).padStart(2, '0')}_genera_asiento.sql`;
+const ARCHIVO_ASIENTOS = path.join('venta', `${String(ORDEN.length + 1).padStart(2, '0')}_genera_asiento.sql`);
 function escribirAsientos(planes, categoriaId) {
   const valores = [];
   for (const [estadio, partes] of planes)
@@ -209,15 +221,32 @@ function escribirAsientos(planes, categoriaId) {
 
 // 00_cargar_todo.sql: esquema, seeds en orden y funciones; borra seeds de tablas que ya no existen
 function escribirCarga() {
-  const vigentes = new Set(ORDEN.flatMap(archivosDe));
-  for (const f of fs.readdirSync(SALIDA))
-    if ((/^\d\d_seed_.+\.sql$/.test(f) && !vigentes.has(f)) || (/^\d\d_genera_asiento\.sql$/.test(f) && f !== ARCHIVO_ASIENTOS)) { fs.unlinkSync(path.join(SALIDA, f)); console.log(`borrado: ${f}`); }
-  const lineas = ['\\i esquema/01_esquema.sql', ...ORDEN.flatMap(archivosDe).map(a => `\\i datos_semilla/${a}`), `\\i datos_semilla/${ARCHIVO_ASIENTOS}`, '\\i esquema/02_funciones.sql', ''];
+  // Crea las subcarpetas de módulos si no existen
+  for (const mod of ['partidos', 'venta']) fs.mkdirSync(path.join(SALIDA, mod), { recursive: true });
+  // Vigentes: rutas relativas a SALIDA (ej. "partidos/01_seed_pais.sql")
+  const vigentes = new Set(ORDEN.flatMap(archivosDe).concat([ARCHIVO_ASIENTOS]));
+  // Limpia seeds huérfanos en la raíz y en las subcarpetas
+  for (const dir of [SALIDA, path.join(SALIDA, 'partidos'), path.join(SALIDA, 'venta')]) {
+    if (!fs.existsSync(dir)) continue;
+    const sub = dir === SALIDA ? '' : path.basename(dir) + path.sep;
+    for (const f of fs.readdirSync(dir)) {
+      const rel = sub + f;
+      if ((/^\d\d_seed_.+\.sql$/.test(f) && !vigentes.has(rel)) ||
+          (/^\d\d_genera_asiento\.sql$/.test(f) && rel !== ARCHIVO_ASIENTOS))
+        { fs.unlinkSync(path.join(dir, f)); console.log(`borrado: ${rel}`); }
+    }
+  }
+  // Genera \i con la ruta completa desde la raíz del proyecto (separador / para psql)
+  const rutas = ORDEN.flatMap(archivosDe).concat([ARCHIVO_ASIENTOS])
+    .map(a => `\\i datos_semilla/${a.split(path.sep).join('/')}`);
+  const lineas = ['\\i esquema/01_esquema.sql', ...rutas, '\\i esquema/02_funciones.sql', ''];
   fs.writeFileSync(path.join(SALIDA, '00_cargar_todo.sql'), lineas.join('\n'));
 }
 
 (async () => {
   fs.mkdirSync(SALIDA, { recursive: true });
+  // Crea las subcarpetas de módulos al inicio
+  for (const mod of ['partidos', 'venta']) fs.mkdirSync(path.join(SALIDA, mod), { recursive: true });
   const partidos = (await api(`/calendar/matches?idCompetition=${COMP}&idSeason=${TEMP}&count=200`)).Results;
   const paises = (await api('/countries?count=300')).Results;
 
