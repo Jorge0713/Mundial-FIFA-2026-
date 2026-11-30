@@ -6,7 +6,7 @@ Desarrollo de la base de datos basada en el Mundial FIFA 2026 (PostgreSQL).
 | Carpeta | Contenido |
 |---|---|
 | `esquema/` | `01_esquema.sql`: tipos, tablas, y al final todas las constraints (PK, UNIQUE, FK, CHECK). `02_funciones.sql`: funciones de consulta |
-| `datos_semilla/` | Un script de INSERT por tabla (`01_seed_pais.sql` ... `25_seed_bloque_categoria.sql`; `cuenta` va repartida en `26_seed_cuenta_01.sql` … `_11.sql`), `27_genera_asiento.sql` (genera los asientos con `generate_series`) y `00_cargar_todo.sql` |
+| `datos_semilla/` | `00_cargar_todo.sql` (carga todo en orden) y dos subcarpetas: `partidos/` (seeds de selecciones, partidos, cronología y árbitros) y `venta/` (seeds de catálogos de boletos, bloques, cuentas y generación de asientos). |
 | `scraper/` | `scrapear.js`: descarga los datos de la API pública de la FIFA y regenera los seeds. |
 
 ## Uso
