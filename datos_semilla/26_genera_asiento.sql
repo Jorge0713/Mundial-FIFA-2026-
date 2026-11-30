@@ -7514,7 +7514,7 @@ INSERT INTO plantilla_asiento VALUES
 
 INSERT INTO asiento (asiento_id, bloque_categoria_id, fila, numero, accesible)
 SELECT row_number() OVER (ORDER BY bc.bloque_categoria_id, f.f, n.n), bc.bloque_categoria_id,
-    f.f::varchar(5), n.n,
+    CASE WHEN f.f <= 26 THEN chr(64 + f.f) ELSE repeat(chr(38 + f.f), 2) END, n.n,
     (p.todo_desde > 0 AND f.f >= p.todo_desde) OR (p.ultima_fila AND f.f = p.filas_bloque AND n.n <= 8)
 FROM bloque_categoria bc
 JOIN partido_venta pv ON pv.partido_venta_id = bc.partido_venta_id
