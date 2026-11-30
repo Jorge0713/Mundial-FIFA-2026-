@@ -22,12 +22,17 @@ function generarCuentas(C) {
   const desde = Date.parse(C.nacimiento_desde + 'T00:00:00Z'), hasta = Date.parse(C.nacimiento_hasta + 'T00:00:00Z');
   const dias = Math.floor((hasta - desde) / 86400000);
 
-  // cuántas de cada país (la última absorbe el redondeo)
-  let asignadas = 0;
-  const cupos = C.paises.map((p, i) => {
-    const n = i === C.paises.length - 1 ? C.total - asignadas : Math.round(C.total * p.parte);
-    asignadas += n;
-    return { p, n };
+  // cuántas de cada país en cada lote (la última absorbe el redondeo); los lotes van uno tras otro,
+  // así agregar un lote al final no cambia las cuentas que ya existían
+  const lotes = C.lotes || [C.total];
+  if (lotes.reduce((s, n) => s + n, 0) !== C.total) throw new Error('cuentas.json: los lotes no suman el total');
+  const cupos = lotes.flatMap(totalLote => {
+    let asignadas = 0;
+    return C.paises.map((p, i) => {
+      const n = i === C.paises.length - 1 ? totalLote - asignadas : Math.round(totalLote * p.parte);
+      asignadas += n;
+      return { p, n };
+    });
   });
 
   const filas = [];

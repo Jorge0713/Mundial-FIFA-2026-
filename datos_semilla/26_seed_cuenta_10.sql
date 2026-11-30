@@ -199999,5 +199999,3 @@ INSERT INTO cuenta (cuenta_id, correo, nombre, apellido, fecha_nacimiento, telef
     (1999998, 'sophia.rodriguez1999998@hotmail.com', 'Sophia', 'Rodriguez', '1982-11-19', '+1 312 582 6685', '653 Peachtree St', '60601', 'Chicago', 'Estados Unidos'),
     (1999999, 'linda.roberts1999999@gmail.com', 'Linda', 'Roberts', '1992-09-01', '+1 215 264 6410', '7632 Highland Ave', '19103', 'Philadelphia', 'Estados Unidos'),
     (2000000, 'brandon.torres2000000@yahoo.com', 'Brandon', 'Torres', '1998-02-19', '+1 313 303 0739', '9749 Oak St', '48226', 'Detroit', 'Estados Unidos');
-
-SELECT setval(pg_get_serial_sequence('cuenta', 'cuenta_id'), (SELECT MAX(cuenta_id) FROM cuenta));
