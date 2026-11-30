@@ -1,5 +1,5 @@
-// Productos con precio aproximado (fuentes/precios.json): listas de precios de boletos (4 tipos: individual,
-// abono de sede, abono de selección y condicional) por categoría y fase, con sus partidos en lista_precio_partido,
+// Productos con precio aproximado (fuentes/precios.json): listas de precios de boletos (3 tipos: individual,
+// abono de sede y abono de selección) por categoría y fase, con sus partidos en lista_precio_partido,
 // y paquetes de hospitalidad. Lo usa scrapear.js.
 
 const redondea = (v, paso) => Math.round(v / paso) * paso;
@@ -43,9 +43,6 @@ function generarPrecios(P, partidos, ids, versiones) {
   const T = B.tipos;
   // Individual: cada partido x las 7 categorías con asientos x las 4 fases generales
   for (const p of partidos) agregarLista('individual', [p], Object.keys(factorCat), Object.keys(B.factor_fase));
-  // Condicional: cada partido de eliminatoria (vale solo si la selección del aficionado llega)
-  for (const p of partidos.filter(p => p.ronda !== 'Fase de grupos'))
-    agregarLista('condicional', [p], T.condicional.categorias, T.condicional.fases, T.condicional.factor);
   // Abono de sede: partidos de grupos del estadio menos el debut de cada anfitrión, más su primera eliminatoria
   const gruposDe = partidos.filter(p => p.ronda === 'Fase de grupos');
   const debuts = new Set(B.anfitriones.map(c => gruposDe.find(p => [p.local, p.visitante].some(e => e && e.codigo === c))?.num));

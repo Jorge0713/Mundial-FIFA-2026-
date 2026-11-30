@@ -25,7 +25,7 @@ Para mantener cifras limpias, los boletos se redondean a múltiplos de **5 USD**
 
 En [01_esquema.sql](esquema/01_esquema.sql), la tabla `producto` funciona como un **supertipo** que concentra el identificador (`producto_id`) y el `precio` (`numeric(10,2)`, siempre mayor a 0). De ella heredan mediante relación 1 a 1 (`producto_id` como `PRIMARY KEY` y `FOREIGN KEY` con `ON DELETE CASCADE`) dos **subtipos** excluyentes:
 
-- `lista_precio`: representa el precio de un boleto por `tipo_boleto` (enum: `individual`, `abono_sede`, `abono_seleccion`, `condicional`), `categoria_id` y `fase_venta_id`. Los partidos que cubre van en la tabla asociativa `lista_precio_partido` (`producto_id`, `partido_venta_id`): uno para el individual y el condicional, varios para los abonos.
+- `lista_precio`: representa el precio de un boleto por `tipo_boleto` (enum: `individual`, `abono_sede`, `abono_seleccion`), `categoria_id` y `fase_venta_id`. Los partidos que cubre van en la tabla asociativa `lista_precio_partido` (`producto_id`, `partido_venta_id`): uno para el individual, varios para los abonos.
 - `hospitalidad`: representa un producto de hospitalidad identificado por `nivel_id`, `paquete_id`, `version` (`estandar` o `plus`) y un `nombre` único.
 
 De la misma forma, como un paquete de hospitalidad puede incluir desde uno hasta nueve partidos, la tabla intermedia `hospitalidad_partido` (`producto_id`, `partido_venta_id`) registra exactamente a qué partidos da acceso cada producto. Al momento de la compra, `detalle_orden` apunta a `producto(producto_id)` y conserva el costo pagado en `precio_unitario`.
@@ -129,23 +129,21 @@ El `factor_delantera` es **1.25** y aplica únicamente a las categorías 1, 2 y 
 
 ### Tipos de boleto
 
-La FIFA vendía 4 tipos de boleto (`investigacion/compra_boletos_notas.md`, sección 3.1). Cada uno es un valor del enum `tipo_boleto` y sus reglas están en `boletos.tipos` de [precios.json](scraper/fuentes/precios.json). Un abono cuesta la suma de los precios de sus partidos en esa categoría y fase (la FIFA los vendía al precio de cada partido); el condicional cuesta lo mismo que el partido.
+Se modelan 3 tipos de boleto (`investigacion/compra_boletos_notas.md`, sección 3.1). Cada uno es un valor del enum `tipo_boleto` y sus reglas están en `boletos.tipos` de [precios.json](scraper/fuentes/precios.json). Un abono cuesta la suma de los precios de sus partidos en esa categoría y fase (la FIFA los vendía al precio de cada partido). El boleto condicional de la FIFA (para aficionados de una selección en eliminatorias) se descartó junto con las categorías de aficionados.
 
 | Tipo | Partidos que cubre | Categorías | Fases | Productos | Desde (USD) | Hasta (USD) |
 |---|---|---|---|---:|---:|---:|
 | `individual` | 1 partido (los 104) | Las 7 con asientos | Las 4 generales | 2,912 | 60 | 10,095 |
-| `condicional` | 1 partido de eliminatoria (los 32); solo vale si la selección del aficionado llega | 1 a 4 | Anticipado y aleatorio | 256 | 95 | 6,730 |
 | `abono_sede` | Partidos de grupos del estadio menos el debut de cada anfitrión, más su primera eliminatoria (Guadalajara no tiene) | 1 a 3 | Visa y anticipado | 96 | 625 | 3,040 |
 | `abono_seleccion` | Los 3 partidos de grupos de una selección (las 48) | 1 a 3 | Visa y anticipado | 288 | 450 | 2,795 |
 
-En total son **3,552 listas de precios** y **4,536 filas en `lista_precio_partido`**. La selección del boleto condicional no se guarda en `lista_precio`.
+En total son **3,296 listas de precios** y **4,280 filas en `lista_precio_partido`**.
 
 ### Cobertura en `lista_precio`
 
-De las 12 categorías y 5 fases registradas en [catalogos.json](scraper/fuentes/catalogos.json), los boletos individuales cubren el cruce de **104 partidos x 7 categorías con asientos x 4 fases generales = 2,912 filas**.
+De las 8 categorías y 5 fases registradas en [catalogos.json](scraper/fuentes/catalogos.json), los boletos individuales cubren el cruce de **104 partidos x 7 categorías con asientos x 4 fases generales = 2,912 filas**.
 
-- **Categorías sin `lista_precio`**:
-  - Las 4 categorías de aficionados (`Aficionados sección referente`, `Aficionados sección estándar`, `Aficionados sección económica` y `Aficionados grada básica`), ya que no cuentan con bloques asignados en los mapas oficiales de los estadios.
+- **Categoría sin `lista_precio`**:
   - La categoría `Hospitalidad`, porque sus lugares se comercializan a través de productos propios en la tabla `hospitalidad`.
 - **Fase sin `lista_precio`**:
   - `Aficionados de federaciones clasificadas de última hora` (2026-04-01 a 2026-04-21), debido a que corresponde a asignaciones gestionadas por federaciones nacionales y no a las zonas de venta general.
@@ -239,10 +237,10 @@ Ejemplos de los productos de mayor precio en el catálogo generado:
 
 | Tabla | Filas generadas | Precio mínimo (USD) | Precio máximo (USD) |
 |---|---:|---:|---:|
-| `lista_precio` | 3,552 | 60 | 10,095 |
-| `lista_precio_partido` | 4,536 | — | — |
+| `lista_precio` | 3,296 | 60 | 10,095 |
+| `lista_precio_partido` | 4,280 | — | — |
 | `hospitalidad` | 1,660 | 1,075 | 63,900 |
-| `producto` | 5,212 | 60 | 63,900 |
+| `producto` | 4,956 | 60 | 63,900 |
 | `hospitalidad_partido` | 3,480 | — | — |
 
 ## 6. Notas de operación en el modelo
