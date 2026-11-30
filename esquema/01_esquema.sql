@@ -266,7 +266,7 @@ CREATE TABLE detalle_orden (
     orden_id          integer       NOT NULL,
     producto_id       integer       NOT NULL,
     cantidad          smallint      NOT NULL,
-    precio_unitario   numeric(10,2) NOT NULL
+    precio            numeric(10,2) NOT NULL
 );
 
 CREATE TABLE boleto (
@@ -474,7 +474,7 @@ ALTER TABLE producto    ADD CONSTRAINT ck_producto_precio        CHECK (precio >
 ALTER TABLE cuenta      ADD CONSTRAINT ck_cuenta_correo          CHECK (correo LIKE '%_@_%._%');
 ALTER TABLE cuenta      ADD CONSTRAINT ck_cuenta_mayor_de_edad   CHECK (fecha_nacimiento <= DATE '2008-04-01');
 ALTER TABLE detalle_orden ADD CONSTRAINT ck_detalle_orden_cantidad CHECK (cantidad BETWEEN 1 AND 4);
-ALTER TABLE detalle_orden ADD CONSTRAINT ck_detalle_orden_precio CHECK (precio_unitario > 0);
+ALTER TABLE detalle_orden ADD CONSTRAINT ck_detalle_orden_precio CHECK (precio > 0);
 ALTER TABLE movimiento  ADD CONSTRAINT ck_movimiento_cuentas     CHECK (cuenta_origen_id <> cuenta_destino_id);
 ALTER TABLE movimiento  ADD CONSTRAINT ck_movimiento_monto
     CHECK ((tipo_movimiento = 'reventa' AND monto > 0) OR (tipo_movimiento = 'transferencia' AND monto = 0));

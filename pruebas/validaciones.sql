@@ -577,7 +577,7 @@ INSERT INTO validacion SELECT 'Venta', 'Precio cobrado = precio del producto, co
     LEFT JOIN bloque_categoria bc ON bc.bloque_categoria_id = a.bloque_categoria_id
     LEFT JOIN partido p ON p.partido_venta_id = bc.partido_venta_id
     LEFT JOIN partido_venta pv ON pv.partido_venta_id = bc.partido_venta_id
-    WHERE d.precio_unitario <> pr.precio
+    WHERE d.precio <> pr.precio
        OR (fv.fase_venta_id IS NOT NULL AND o.fecha_hora::date NOT BETWEEN fv.fecha_inicio AND fv.fecha_fin)
        OR (pv.partido_venta_id IS NOT NULL AND o.fecha_hora >= pv.fecha + p.hora_inicio)
 ) v;
