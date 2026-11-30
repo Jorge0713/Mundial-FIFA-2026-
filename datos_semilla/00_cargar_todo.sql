@@ -37,7 +37,8 @@
 \i datos_semilla/venta/26_seed_cuenta_11.sql
 \i datos_semilla/venta/27_seed_producto.sql
 \i datos_semilla/venta/28_seed_lista_precio.sql
-\i datos_semilla/venta/29_seed_hospitalidad.sql
-\i datos_semilla/venta/30_seed_hospitalidad_partido.sql
-\i datos_semilla/venta/31_genera_asiento.sql
+\i datos_semilla/venta/29_seed_lista_precio_partido.sql
+\i datos_semilla/venta/30_seed_hospitalidad.sql
+\i datos_semilla/venta/31_seed_hospitalidad_partido.sql
+\i datos_semilla/venta/32_genera_asiento.sql
 \i esquema/02_funciones.sql
