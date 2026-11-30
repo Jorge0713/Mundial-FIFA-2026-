@@ -2,6 +2,10 @@
 
 ## 30 de noviembre de 2026
 
+- **Venta con procedimientos almacenados:** nuevo `esquema/03_venta.sql` con `comprar`, `transferir`, `revender`, `responder_movimiento` y la función `dueno_boleto`, más 3 índices `ix_` (asientos disponibles, boletos por detalle y movimientos por boleto). Toda compra y todo movimiento pasa por ellos, que validan las reglas que las constraints no cubren.
+- **Venta simulada:** se vende el 80 % de cada estadio en cada partido (ya no la asistencia), en todas las fases menos la de aficionados de federaciones, con los 3 tipos de boleto y la hospitalidad. Nuevo `scraper/venta.js` + `fuentes/venta.json`; el plan va en `32_seed_plan_venta_01..11.sql` y `34_genera_venta.sql` lo compra. Datos: 2,059,523 órdenes, 5,463,175 boletos y 489,470 movimientos. El script de asientos pasa a `33_genera_asiento.sql` y la carga completa tarda cerca de 1 h 45 min.
+- **Validaciones:** 7 reglas nuevas de venta (58 en total).
+- **Nombres de la FIFA en `tipo_boleto`:** `individual` pasa a `partido_individual` (Boleto para un partido individual), `abono_sede` a `estadio` (Boleto de estadio) y `abono_seleccion` a `equipo` (Boleto específico para un equipo).
 - **Validaciones:** nuevo `pruebas/validaciones.sql` con 51 reglas que las constraints no cubren (subtipos, partidos, alineación, cronología, arbitraje, asientos, precios y venta). Cada regla cuenta sus violaciones; todas deben dar 0. Las reglas se armaron con ayuda de Antigravity.
 - **Se quitan las 4 categorías de aficionados de selección** del catálogo `categoria` (queda con 8) **y el boleto condicional** (era solo para esos aficionados). No tenían bloques en los mapas.
 - **Tipos de boleto:** nuevo enum `tipo_boleto` (`individual`, `abono_sede`, `abono_seleccion`) en `lista_precio`, que deja de tener `partido_venta_id`. Los partidos de cada lista de precios van en la nueva tabla asociativa `lista_precio_partido` (`producto_id`, `partido_venta_id`), como `hospitalidad_partido`. Se quita el UNIQUE (partido, categoría, fase) de `lista_precio`.

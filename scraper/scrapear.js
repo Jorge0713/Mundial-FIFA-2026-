@@ -19,7 +19,7 @@ const MODULO = {
   nivel: 'venta', amenidad: 'venta', nivel_amenidad: 'venta', paquete: 'venta',
   categoria: 'venta', fase_venta: 'venta', partido_venta: 'venta',
   bloque_categoria: 'venta', cuenta: 'venta', producto: 'venta', lista_precio: 'venta', lista_precio_partido: 'venta', hospitalidad: 'venta',
-  hospitalidad_partido: 'venta',
+  hospitalidad_partido: 'venta', plan_venta: 'venta',
 };
 
 // Datos del estadio que la API no trae (nombre real, capacidades y dirección).
@@ -42,6 +42,9 @@ const { generarCuentas } = require('./cuentas');
 // Precios aproximados: listas de precios de boletos y paquetes de hospitalidad
 const PRECIOS = require('./fuentes/precios.json');
 const { generarPrecios } = require('./precios');
+// Venta simulada: plan de órdenes (las compra el procedimiento comprar en la base)
+const VENTA = require('./fuentes/venta.json');
+const { generarVenta, scriptVenta } = require('./venta');
 // Catálogo de eventos: todos los tipos que aparecen en las cronologías de los 104 partidos.
 // Nombre limpio y tipos (Type) de la API que le corresponden; la API repite nombres
 // ("Sorteo de campos" son 79 a 82, "Retraso" 83 y 85). "Falta" es el tiro libre.
@@ -150,9 +153,9 @@ function nombreOficial(o) {
 const ORDEN = ['pais', 'anfitrion', 'grupo', 'ronda', 'seleccion', 'ciudad_sede', 'estadio',
   'personal_seleccion', 'jugador', 'cuerpo_tecnico', 'nivel', 'amenidad', 'nivel_amenidad', 'paquete',
   'categoria', 'fase_venta', 'evento', 'rol', 'partido_venta', 'partido', 'cronologia', 'alineacion',
-  'arbitro', 'arbitraje', 'bloque_categoria', 'cuenta', 'producto', 'lista_precio', 'lista_precio_partido', 'hospitalidad', 'hospitalidad_partido'];
+  'arbitro', 'arbitraje', 'bloque_categoria', 'cuenta', 'producto', 'lista_precio', 'lista_precio_partido', 'hospitalidad', 'hospitalidad_partido', 'plan_venta'];
 // Subtipos e intermedias: su primera columna no es una secuencia propia
-const SIN_SERIAL = new Set(['jugador', 'cuerpo_tecnico', 'nivel_amenidad', 'alineacion', 'arbitraje', 'lista_precio', 'lista_precio_partido', 'hospitalidad', 'hospitalidad_partido']);
+const SIN_SERIAL = new Set(['jugador', 'cuerpo_tecnico', 'nivel_amenidad', 'alineacion', 'arbitraje', 'lista_precio', 'lista_precio_partido', 'hospitalidad', 'hospitalidad_partido', 'plan_venta']);
 const archivoDe = tabla => {
   const i = ORDEN.indexOf(tabla);
   if (i < 0) throw new Error(`La tabla ${tabla} no está en ORDEN`);
@@ -165,13 +168,14 @@ const archivosDe = tabla => PARTES[tabla]
   ? Array.from({ length: PARTES[tabla] }, (_, k) => archivoDe(tabla).replace('.sql', `_${String(k + 1).padStart(2, '0')}.sql`))
   : [archivoDe(tabla)];
 
-function escribirPartes(tabla, columnas, filas, porArchivo) {
+function escribirPartes(tabla, columnas, filas, porArchivo, cabecera = '') {
   const archivos = archivosDe(tabla);
   if (archivos.length * porArchivo < filas.length) throw new Error(`${tabla}: no caben ${filas.length} filas en ${archivos.length} archivos`);
   archivos.forEach((archivo, k) => {
     const parte = filas.slice(k * porArchivo, (k + 1) * porArchivo);
     const lineas = [`INSERT INTO ${tabla} (${columnas.join(', ')}) VALUES`, parte.map(r => `    (${r.map(sql).join(', ')})`).join(',\n') + ';', ''];
-    if (k === archivos.length - 1)
+    if (k === 0 && cabecera) lineas.unshift(cabecera, '');
+    if (k === archivos.length - 1 && !SIN_SERIAL.has(tabla))
       lineas.push(`SELECT setval(pg_get_serial_sequence('${tabla}', '${columnas[0]}'), (SELECT MAX(${columnas[0]}) FROM ${tabla}));`, '');
     fs.writeFileSync(path.join(SALIDA, archivo), lineas.join('\n'));
     console.log(`${archivo}: ${parte.length}`);
@@ -192,6 +196,8 @@ function escribir(tabla, columnas, filas) {
 
 // Script que genera los asientos de cada bloque_categoria con generate_series (son millones, no van en un INSERT)
 const ARCHIVO_ASIENTOS = path.join('venta', `${String(ORDEN.length + 1).padStart(2, '0')}_genera_asiento.sql`);
+// Script que ejecuta la venta con los procedimientos de esquema/03_venta.sql (va después de los asientos)
+const ARCHIVO_VENTA = path.join('venta', `${String(ORDEN.length + 2).padStart(2, '0')}_genera_venta.sql`);
 function escribirAsientos(planes, categoriaId) {
   const valores = [];
   for (const [estadio, partes] of planes)
@@ -228,7 +234,7 @@ function escribirCarga() {
   // Crea las subcarpetas de módulos si no existen
   for (const mod of ['partidos', 'venta']) fs.mkdirSync(path.join(SALIDA, mod), { recursive: true });
   // Vigentes: rutas relativas a SALIDA (ej. "partidos/01_seed_pais.sql")
-  const vigentes = new Set(ORDEN.flatMap(archivosDe).concat([ARCHIVO_ASIENTOS]));
+  const vigentes = new Set(ORDEN.flatMap(archivosDe).concat([ARCHIVO_ASIENTOS, ARCHIVO_VENTA]));
   // Limpia seeds huérfanos en la raíz y en las subcarpetas
   for (const dir of [SALIDA, path.join(SALIDA, 'partidos'), path.join(SALIDA, 'venta')]) {
     if (!fs.existsSync(dir)) continue;
@@ -236,14 +242,16 @@ function escribirCarga() {
     for (const f of fs.readdirSync(dir)) {
       const rel = sub + f;
       if ((/^\d\d_seed_.+\.sql$/.test(f) && !vigentes.has(rel)) ||
-          (/^\d\d_genera_asiento\.sql$/.test(f) && rel !== ARCHIVO_ASIENTOS))
+          (/^\d\d_genera_asiento\.sql$/.test(f) && rel !== ARCHIVO_ASIENTOS) ||
+          (/^\d\d_genera_venta\.sql$/.test(f) && rel !== ARCHIVO_VENTA))
         { fs.unlinkSync(path.join(dir, f)); console.log(`borrado: ${rel}`); }
     }
   }
   // Genera \i con la ruta completa desde la raíz del proyecto (separador / para psql)
   const rutas = ORDEN.flatMap(archivosDe).concat([ARCHIVO_ASIENTOS])
     .map(a => `\\i datos_semilla/${a.split(path.sep).join('/')}`);
-  const lineas = ['\\i esquema/01_esquema.sql', ...rutas, '\\i esquema/02_funciones.sql', ''];
+  const lineas = ['\\i esquema/01_esquema.sql', ...rutas, '\\i esquema/03_venta.sql',
+    `\\i datos_semilla/${ARCHIVO_VENTA.split(path.sep).join('/')}`, '\\i esquema/02_funciones.sql', ''];
   fs.writeFileSync(path.join(SALIDA, '00_cargar_todo.sql'), lineas.join('\n'));
 }
 
@@ -590,6 +598,23 @@ function escribirCarga() {
   escribir('lista_precio_partido', ['producto_id', 'partido_venta_id'], precios.listaPartido);
   escribir('hospitalidad', ['producto_id', 'nivel_id', 'paquete_id', 'version', 'nombre'], precios.hospitalidades);
   escribir('hospitalidad_partido', ['producto_id', 'partido_venta_id'], precios.hospPartido);
+
+  // 32 Plan de venta (80 % de cada estadio) y script que lo compra con los procedimientos almacenados
+  const asientosDe = x => (x.hasta - x.desde + 1) * x.porFila + Math.max(0, Math.min(x.hasta, x.extraHasta) - x.desde + 1);
+  const partidosPlan = porNumero.map(p => {
+    const asientos = new Map();
+    for (const x of planes.get(estadioId.get(p.Stadium.IdStadium))) asientos.set(x.categoria, (asientos.get(x.categoria) || 0) + asientosDe(x));
+    return { num: p.MatchNumber, inicio: iso(p.LocalDate).getTime(), asientos };
+  });
+  const venta = generarVenta(VENTA, partidosPlan, precios,
+    { categoria: new Map([...categoriaId].map(([n, i]) => [i, n])), paquete: new Map(C.paquete.map((x, i) => [i + 1, x.nombre])) },
+    C.fase_venta, cuentas);
+  PARTES.plan_venta = Math.ceil(venta.ordenes.length / VENTA.ordenes_por_archivo);
+  escribirPartes('plan_venta', ['plan_venta_id', 'cuenta_id', 'producto_id', 'cantidad', 'fecha_hora', 'metodo_pago'], venta.ordenes,
+    VENTA.ordenes_por_archivo,
+    'CREATE TEMP TABLE plan_venta (plan_venta_id integer PRIMARY KEY, cuenta_id integer, producto_id integer, cantidad smallint, fecha_hora timestamp, metodo_pago metodo_pago);');
+  fs.writeFileSync(path.join(SALIDA, ARCHIVO_VENTA), scriptVenta(VENTA, cuentas.length));
+  console.log(`${ARCHIVO_VENTA}: ${venta.ordenes.length} órdenes, ${venta.boletos} boletos`);
 
   escribirCarga();
 })().catch(e => { console.error(e.message); process.exit(1); });

@@ -25,7 +25,7 @@ Para mantener cifras limpias, los boletos se redondean a múltiplos de **5 USD**
 
 En [01_esquema.sql](esquema/01_esquema.sql), la tabla `producto` funciona como un **supertipo** que concentra el identificador (`producto_id`) y el `precio` (`numeric(10,2)`, siempre mayor a 0). De ella heredan mediante relación 1 a 1 (`producto_id` como `PRIMARY KEY` y `FOREIGN KEY` con `ON DELETE CASCADE`) dos **subtipos** excluyentes:
 
-- `lista_precio`: representa el precio de un boleto por `tipo_boleto` (enum: `individual`, `abono_sede`, `abono_seleccion`), `categoria_id` y `fase_venta_id`. Los partidos que cubre van en la tabla asociativa `lista_precio_partido` (`producto_id`, `partido_venta_id`): uno para el individual, varios para los abonos.
+- `lista_precio`: representa el precio de un boleto por `tipo_boleto` (enum con los nombres de la FIFA: `partido_individual` = Boleto para un partido individual, `estadio` = Boleto de estadio, `equipo` = Boleto específico para un equipo), `categoria_id` y `fase_venta_id`. Los partidos que cubre van en la tabla asociativa `lista_precio_partido` (`producto_id`, `partido_venta_id`): uno para el individual, varios para los abonos.
 - `hospitalidad`: representa un producto de hospitalidad identificado por `nivel_id`, `paquete_id`, `version` (`estandar` o `plus`) y un `nombre` único.
 
 De la misma forma, como un paquete de hospitalidad puede incluir desde uno hasta nueve partidos, la tabla intermedia `hospitalidad_partido` (`producto_id`, `partido_venta_id`) registra exactamente a qué partidos da acceso cada producto. Al momento de la compra, `detalle_orden` apunta a `producto(producto_id)` y conserva el costo pagado en `precio_unitario`.
@@ -133,9 +133,9 @@ Se modelan 3 tipos de boleto (`investigacion/compra_boletos_notas.md`, sección 
 
 | Tipo | Partidos que cubre | Categorías | Fases | Productos | Desde (USD) | Hasta (USD) |
 |---|---|---|---|---:|---:|---:|
-| `individual` | 1 partido (los 104) | Las que tienen bloques en ese partido (de las 7 con asientos) | Las 4 generales | 2,860 | 60 | 10,095 |
-| `abono_sede` | Partidos de grupos del estadio menos el debut de cada anfitrión, más su primera eliminatoria (Guadalajara no tiene) | 1 a 3 | Visa y anticipado | 96 | 625 | 3,040 |
-| `abono_seleccion` | Los 3 partidos de grupos de una selección (las 48) | 1 a 3 | Visa y anticipado | 288 | 450 | 2,795 |
+| `partido_individual` | 1 partido (los 104) | Las que tienen bloques en ese partido (de las 7 con asientos) | Las 4 generales | 2,860 | 60 | 10,095 |
+| `estadio` | Partidos de grupos del estadio menos el debut de cada anfitrión, más su primera eliminatoria (Guadalajara no tiene) | 1 a 3 | Visa y anticipado | 96 | 625 | 3,040 |
+| `equipo` | Los 3 partidos de grupos de una selección (las 48) | 1 a 3 | Visa y anticipado | 288 | 450 | 2,795 |
 
 En total son **3,244 listas de precios** y **4,228 filas en `lista_precio_partido`**.
 
@@ -246,5 +246,5 @@ Ejemplos de los productos de mayor precio en el catálogo generado:
 ## 6. Notas de operación en el modelo
 
 - **Asientos de hospitalidad en los mapas**: los lugares reservados para hospitalidad corresponden a los bloques de `bloque_categoria` etiquetados con la categoría `Hospitalidad` (las suites y palcos sin color de categoría en los mapas oficiales de los estadios).
-- **Fase de venta de los boletos**: aunque `lista_precio` almacena tarifas para las 4 fases generales, dentro del alcance de la simulación del proyecto la compra de un boleto se realiza en la fase **Venta de última hora** (cuando ya se conocen las selecciones participantes y se asigna un asiento exacto).
+- **Fase de venta de los boletos**: la venta simulada usa las 4 fases generales (no la de aficionados de federaciones). Cada orden se compra con el precio de la fase en la que cae su fecha, siempre con un asiento exacto, por medio del procedimiento `comprar` (`esquema/03_venta.sql`).
 - **Precio histórico en la orden**: la columna `precio_unitario` de `detalle_orden` guarda el precio vigente del producto al momento de la compra, por lo que las órdenes registradas conservan su monto original independientemente de otras fases o de movimientos posteriores de transferencia o reventa.
