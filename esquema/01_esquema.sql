@@ -176,7 +176,9 @@ CREATE TABLE alineacion (
     capitan                boolean      NOT NULL,
     ataque                 numeric(4,2) NOT NULL DEFAULT 0,
     creatividad            numeric(4,2) NOT NULL DEFAULT 0,
-    defensa                numeric(4,2) NOT NULL DEFAULT 0
+    defensa                numeric(4,2) NOT NULL DEFAULT 0,
+    defensa_porteria       numeric(4,2) NOT NULL DEFAULT 0,
+    con_posesion           numeric(4,2) NOT NULL DEFAULT 0
 );
 
 CREATE TABLE arbitro (
@@ -465,7 +467,8 @@ ALTER TABLE cronologia  ADD CONSTRAINT ck_cronologia_personas
     CHECK (sale_id IS NULL OR (entra_id IS NOT NULL AND entra_id <> sale_id));
 ALTER TABLE alineacion  ADD CONSTRAINT ck_alineacion_capitan     CHECK (NOT capitan OR titular);
 ALTER TABLE alineacion  ADD CONSTRAINT ck_alineacion_puntuacion
-    CHECK (ataque BETWEEN 0 AND 10 AND creatividad BETWEEN 0 AND 10 AND defensa BETWEEN 0 AND 10);
+    CHECK (ataque BETWEEN 0 AND 10 AND creatividad BETWEEN 0 AND 10 AND defensa BETWEEN 0 AND 10
+       AND defensa_porteria BETWEEN 0 AND 10 AND con_posesion BETWEEN 0 AND 10);
 ALTER TABLE asiento     ADD CONSTRAINT ck_asiento_numero         CHECK (numero > 0);
 ALTER TABLE producto    ADD CONSTRAINT ck_producto_precio        CHECK (precio > 0);
 ALTER TABLE cuenta      ADD CONSTRAINT ck_cuenta_correo          CHECK (correo LIKE '%_@_%._%');

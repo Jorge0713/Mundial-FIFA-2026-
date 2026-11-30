@@ -518,19 +518,25 @@ function escribirCarga() {
   // Status 1 = titular, 2 = suplente; Captain = capitán de ese partido. Se valida que cada
   // equipo tenga 11 titulares y un solo capitán, y que el capitán sea titular. Ataque, creatividad
   // y defensa: power rankings de la FIFA (Data Hub /v1/powerranking/match/{IdIFES}.json,
-  // outfieldPlayers), truncados a 2 decimales como en la página; 0 para quien no tiene puntuación.
+  // outfieldPlayers), truncados a 2 decimales como en la página. Defensa de la portería y con la
+  // posesión del balón: las dos métricas de los arqueros (goalkeepers). 0 para quien no tiene puntuación.
   const filasAlin = [];
   const dosDecimales = x => Math.trunc(Math.round(x * 1e6) / 1e4) / 100;
-  let conPuntuacion = 0;
+  let conPuntuacion = 0, arquerosConPuntuacion = 0;
   for (const p of porNumero) {
     const l = await api(`/live/football/${COMP}/${TEMP}/${p.IdStage}/${p.IdMatch}`);
     const ranking = await fdh(`/v1/powerranking/match/${p.Properties.IdIFES}.json`);
     const puntuacion = new Map();
-    for (const r of ranking.outfieldPlayers || []) {
-      const v = [r.attackingScore, r.creativityScore, r.defensiveScore].map(dosDecimales);
+    const agregar = (r, v) => {
       if (v.some(x => !(x >= 0 && x <= 10))) throw new Error(`M${p.MatchNumber}: power ranking fuera de 0-10 del jugador ${r.playerId}`);
+      if (puntuacion.has(String(r.playerId))) throw new Error(`M${p.MatchNumber}: el jugador ${r.playerId} viene dos veces en el power ranking`);
       puntuacion.set(String(r.playerId), v);
-    }
+    };
+    for (const r of ranking.outfieldPlayers || [])
+      agregar(r, [r.attackingScore, r.creativityScore, r.defensiveScore, 0, 0].map(dosDecimales));
+    for (const r of ranking.goalkeepers || [])
+      agregar(r, [0, 0, 0, r.defendingTheGoalScore, r.inPossessionScore].map(dosDecimales));
+    arquerosConPuntuacion += (ranking.goalkeepers || []).length;
     const alineados = new Set([l.HomeTeam, l.AwayTeam].flatMap(t => t.Players.map(j => String(j.IdPlayer))));
     for (const id of puntuacion.keys())
       if (!alineados.has(id)) throw new Error(`M${p.MatchNumber}: el jugador ${id} tiene power ranking y no está en la alineación`);
@@ -543,12 +549,12 @@ function escribirCarga() {
       const lista = [...t.Players].sort((a, b) => a.Status - b.Status || a.ShirtNumber - b.ShirtNumber);
       for (const j of lista) {
         if (!personaId.has(j.IdPlayer)) throw new Error(`M${p.MatchNumber}: jugador ${j.IdPlayer} fuera de la convocatoria`);
-        filasAlin.push([p.MatchNumber, personaId.get(j.IdPlayer), j.Status === 1, !!j.Captain, ...(puntuacion.get(String(j.IdPlayer)) || [0, 0, 0])]);
+        filasAlin.push([p.MatchNumber, personaId.get(j.IdPlayer), j.Status === 1, !!j.Captain, ...(puntuacion.get(String(j.IdPlayer)) || [0, 0, 0, 0, 0])]);
       }
     }
   }
-  console.log(`alineacion: ${conPuntuacion} jugadores con power ranking`);
-  escribir('alineacion', ['partido_id', 'personal_seleccion_id', 'titular', 'capitan', 'ataque', 'creatividad', 'defensa'], filasAlin);
+  console.log(`alineacion: ${conPuntuacion} jugadores con power ranking (${arquerosConPuntuacion} arqueros)`);
+  escribir('alineacion', ['partido_id', 'personal_seleccion_id', 'titular', 'capitan', 'ataque', 'creatividad', 'defensa', 'defensa_porteria', 'con_posesion'], filasAlin);
 
   // 23 Árbitro y 24 Arbitraje: los oficiales de cada partido con su rol (Officials de /live/football)
   const listaArbitros = [...arbitros.values()].sort((a, b) =>

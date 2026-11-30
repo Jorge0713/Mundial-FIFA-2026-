@@ -181,7 +181,7 @@ INSERT INTO validacion SELECT 'Alineación', 'La formación suma 10 jugadores de
         OR count(*) FILTER (WHERE a.titular AND j.posicion = 'arquero') < 1
 ) v;
 
-INSERT INTO validacion SELECT 'Alineación', 'Cada equipo de cada partido jugado tiene power rankings (ataque, creatividad y defensa)', count(*) FROM (
+INSERT INTO validacion SELECT 'Alineación', 'Cada equipo de cada partido jugado tiene power rankings (10 jugadores de campo y un arquero por lo menos)', count(*) FROM (
     SELECT p.partido_id, x.seleccion_id
     FROM partido p
     CROSS JOIN LATERAL (VALUES (p.local_id), (p.visitante_id)) x(seleccion_id)
@@ -190,6 +190,15 @@ INSERT INTO validacion SELECT 'Alineación', 'Cada equipo de cada partido jugado
     WHERE x.seleccion_id IS NOT NULL
     GROUP BY p.partido_id, x.seleccion_id
     HAVING count(*) FILTER (WHERE a.ataque > 0 AND a.creatividad > 0 AND a.defensa > 0) < 10
+        OR count(*) FILTER (WHERE a.defensa_porteria > 0 AND a.con_posesion > 0) < 1
+) v;
+
+INSERT INTO validacion SELECT 'Alineación', 'Ataque, creatividad y defensa solo de jugadores de campo; defensa de la portería y con la posesión solo de arqueros', count(*) FROM (
+    SELECT a.partido_id, a.personal_seleccion_id
+    FROM alineacion a
+    JOIN jugador j ON j.personal_seleccion_id = a.personal_seleccion_id
+    WHERE (j.posicion = 'arquero' AND (a.ataque > 0 OR a.creatividad > 0 OR a.defensa > 0))
+       OR (j.posicion <> 'arquero' AND (a.defensa_porteria > 0 OR a.con_posesion > 0))
 ) v;
 
 INSERT INTO validacion SELECT 'Cronología', 'Las personas de la cronología son de las selecciones del partido', count(*) FROM (
