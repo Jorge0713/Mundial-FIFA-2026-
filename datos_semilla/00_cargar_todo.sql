@@ -34,5 +34,6 @@
 \i datos_semilla/26_seed_cuenta_08.sql
 \i datos_semilla/26_seed_cuenta_09.sql
 \i datos_semilla/26_seed_cuenta_10.sql
+\i datos_semilla/26_seed_cuenta_11.sql
 \i datos_semilla/27_genera_asiento.sql
 \i esquema/02_funciones.sql
