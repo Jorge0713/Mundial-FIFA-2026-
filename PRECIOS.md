@@ -133,15 +133,15 @@ Se modelan 3 tipos de boleto (`investigacion/compra_boletos_notas.md`, sección 
 
 | Tipo | Partidos que cubre | Categorías | Fases | Productos | Desde (USD) | Hasta (USD) |
 |---|---|---|---|---:|---:|---:|
-| `individual` | 1 partido (los 104) | Las 7 con asientos | Las 4 generales | 2,912 | 60 | 10,095 |
+| `individual` | 1 partido (los 104) | Las que tienen bloques en ese partido (de las 7 con asientos) | Las 4 generales | 2,860 | 60 | 10,095 |
 | `abono_sede` | Partidos de grupos del estadio menos el debut de cada anfitrión, más su primera eliminatoria (Guadalajara no tiene) | 1 a 3 | Visa y anticipado | 96 | 625 | 3,040 |
 | `abono_seleccion` | Los 3 partidos de grupos de una selección (las 48) | 1 a 3 | Visa y anticipado | 288 | 450 | 2,795 |
 
-En total son **3,296 listas de precios** y **4,280 filas en `lista_precio_partido`**.
+En total son **3,244 listas de precios** y **4,228 filas en `lista_precio_partido`**.
 
 ### Cobertura en `lista_precio`
 
-De las 8 categorías y 5 fases registradas en [catalogos.json](scraper/fuentes/catalogos.json), los boletos individuales cubren el cruce de **104 partidos x 7 categorías con asientos x 4 fases generales = 2,912 filas**.
+De las 8 categorías y 5 fases registradas en [catalogos.json](scraper/fuentes/catalogos.json), los boletos individuales cubren cada partido x las categorías con bloques en su estadio x 4 fases generales = **2,860 filas**. Son 7 categorías en casi todos los estadios; BMO Field (Toronto) no tiene bloques de Categoría 2 Delantera ni Gillette Stadium (Boston) de Categoría 3 Delantera, así que esos partidos llevan 6.
 
 - **Categoría sin `lista_precio`**:
   - La categoría `Hospitalidad`, porque sus lugares se comercializan a través de productos propios en la tabla `hospitalidad`.
@@ -237,10 +237,10 @@ Ejemplos de los productos de mayor precio en el catálogo generado:
 
 | Tabla | Filas generadas | Precio mínimo (USD) | Precio máximo (USD) |
 |---|---:|---:|---:|
-| `lista_precio` | 3,296 | 60 | 10,095 |
-| `lista_precio_partido` | 4,280 | — | — |
+| `lista_precio` | 3,244 | 60 | 10,095 |
+| `lista_precio_partido` | 4,228 | — | — |
 | `hospitalidad` | 1,660 | 1,075 | 63,900 |
-| `producto` | 4,956 | 60 | 63,900 |
+| `producto` | 4,904 | 60 | 63,900 |
 | `hospitalidad_partido` | 3,480 | — | — |
 
 ## 6. Notas de operación en el modelo

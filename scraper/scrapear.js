@@ -579,6 +579,7 @@ function escribirCarga() {
     paisSede: PAIS_SEDE[estadios.get(p.Stadium.IdStadium).IdCountry],
     estadio: txt(estadios.get(p.Stadium.IdStadium).Name),
     local: equipoDe(p.Home), visitante: equipoDe(p.Away),
+    categorias: new Set(planes.get(estadioId.get(p.Stadium.IdStadium)).map(x => x.categoria)),
   }));
   const mapaNombres = lista => new Map(lista.map((x, i) => [x.nombre, i + 1]));
   const precios = generarPrecios(PRECIOS, partidosVenta,
