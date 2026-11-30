@@ -18,7 +18,7 @@ const MODULO = {
   alineacion: 'partidos', arbitro: 'partidos', arbitraje: 'partidos',
   nivel: 'venta', amenidad: 'venta', nivel_amenidad: 'venta', paquete: 'venta',
   categoria: 'venta', fase_venta: 'venta', partido_venta: 'venta',
-  bloque_categoria: 'venta', cuenta: 'venta', producto: 'venta', lista_precio: 'venta', hospitalidad: 'venta',
+  bloque_categoria: 'venta', cuenta: 'venta', producto: 'venta', lista_precio: 'venta', lista_precio_partido: 'venta', hospitalidad: 'venta',
   hospitalidad_partido: 'venta',
 };
 
@@ -150,9 +150,9 @@ function nombreOficial(o) {
 const ORDEN = ['pais', 'anfitrion', 'grupo', 'ronda', 'seleccion', 'ciudad_sede', 'estadio',
   'personal_seleccion', 'jugador', 'cuerpo_tecnico', 'nivel', 'amenidad', 'nivel_amenidad', 'paquete',
   'categoria', 'fase_venta', 'evento', 'rol', 'partido_venta', 'partido', 'cronologia', 'alineacion',
-  'arbitro', 'arbitraje', 'bloque_categoria', 'cuenta', 'producto', 'lista_precio', 'hospitalidad', 'hospitalidad_partido'];
+  'arbitro', 'arbitraje', 'bloque_categoria', 'cuenta', 'producto', 'lista_precio', 'lista_precio_partido', 'hospitalidad', 'hospitalidad_partido'];
 // Subtipos e intermedias: su primera columna no es una secuencia propia
-const SIN_SERIAL = new Set(['jugador', 'cuerpo_tecnico', 'nivel_amenidad', 'alineacion', 'arbitraje', 'lista_precio', 'hospitalidad', 'hospitalidad_partido']);
+const SIN_SERIAL = new Set(['jugador', 'cuerpo_tecnico', 'nivel_amenidad', 'alineacion', 'arbitraje', 'lista_precio', 'lista_precio_partido', 'hospitalidad', 'hospitalidad_partido']);
 const archivoDe = tabla => {
   const i = ORDEN.indexOf(tabla);
   if (i < 0) throw new Error(`La tabla ${tabla} no está en ORDEN`);
@@ -570,7 +570,7 @@ function escribirCarga() {
   escribirPartes('cuenta', ['cuenta_id', 'correo', 'nombre', 'apellido', 'fecha_nacimiento', 'telefono', 'direccion',
     'codigo_postal', 'ciudad', 'pais'], cuentas, CUENTAS.por_archivo);
 
-  // 27 a 30 Producto, lista de precios y hospitalidad: precios aproximados (fuentes/precios.json)
+  // 27 a 31 Producto, lista de precios (4 tipos de boleto) y hospitalidad: precios aproximados (fuentes/precios.json)
   const PAIS_SEDE = { MEX: 'México', CAN: 'Canadá', USA: 'Estados Unidos' };
   const equipoDe = e => (e && e.IdTeam && equipos.has(e.IdTeam) ? { codigo: equipos.get(e.IdTeam).codigo, nombre: equipos.get(e.IdTeam).nombre } : null);
   const partidosVenta = porNumero.map(p => ({
@@ -585,7 +585,8 @@ function escribirCarga() {
     { categoria: categoriaId, fase: mapaNombres(C.fase_venta), nivel: mapaNombres(C.nivel), paquete: mapaNombres(C.paquete) },
     Object.fromEntries(Object.entries(C.nivel_version).filter(([k]) => !k.startsWith('_'))));
   escribir('producto', ['producto_id', 'precio'], precios.productos);
-  escribir('lista_precio', ['producto_id', 'partido_venta_id', 'categoria_id', 'fase_venta_id'], precios.listas);
+  escribir('lista_precio', ['producto_id', 'tipo_boleto', 'categoria_id', 'fase_venta_id'], precios.listas);
+  escribir('lista_precio_partido', ['producto_id', 'partido_venta_id'], precios.listaPartido);
   escribir('hospitalidad', ['producto_id', 'nivel_id', 'paquete_id', 'version', 'nombre'], precios.hospitalidades);
   escribir('hospitalidad_partido', ['producto_id', 'partido_venta_id'], precios.hospPartido);
 

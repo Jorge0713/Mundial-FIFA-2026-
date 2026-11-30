@@ -17,7 +17,16 @@
     "anfitriones": ["MEX", "CAN", "USA"],
     "factor_fase": { "Sorteo preferente de Visa": 0.85, "Sorteo anticipado": 0.92, "Sorteo aleatorio": 1.0, "Venta de última hora": 1.2 },
     "minimo": 60,
-    "nota": "Hay precio para las 7 categorías con asientos (1 a 4 y las 3 Delanteras) en cada partido y en las 4 fases generales. La fase de aficionados de federaciones y las 4 categorías de aficionados no llevan lista de precios: no tienen bloques en los mapas. Hospitalidad se cobra con su propio producto."
+    "tipos": {
+      "_nota": "Tipos de boleto de la FIFA (investigacion/compra_boletos_notas.md 3.1). Individual: cada partido, las 7 categorías con asientos y las 4 fases generales. Los abonos cuestan la suma de sus partidos en esa categoría y fase (factor 1: la FIFA los vendía a precio de cada partido). El condicional cuesta lo mismo que el partido.",
+      "abono_sede": { "categorias": ["Categoría 1", "Categoría 2", "Categoría 3"], "fases": ["Sorteo preferente de Visa", "Sorteo anticipado"], "factor": 1.0,
+        "regla": "Partidos de fase de grupos del estadio menos el debut de cada anfitrión, más su primer partido de eliminatoria (Guadalajara no tiene). Se vendió antes del sorteo final, en Categorías 1 a 3." },
+      "abono_seleccion": { "categorias": ["Categoría 1", "Categoría 2", "Categoría 3"], "fases": ["Sorteo preferente de Visa", "Sorteo anticipado"], "factor": 1.0,
+        "regla": "Los 3 partidos de fase de grupos de una selección (las 48)." },
+      "condicional": { "categorias": ["Categoría 1", "Categoría 2", "Categoría 3", "Categoría 4"], "fases": ["Sorteo anticipado", "Sorteo aleatorio"], "factor": 1.0,
+        "regla": "Un partido de eliminatoria (dieciseisavos a la final); solo vale si la selección del aficionado llega a ese partido. La selección no se guarda en lista_precio." }
+    },
+    "nota": "Hay precio individual para las 7 categorías con asientos (1 a 4 y las 3 Delanteras) en cada partido y en las 4 fases generales. La fase de aficionados de federaciones y las 4 categorías de aficionados no llevan lista de precios: no tienen bloques en los mapas. Hospitalidad se cobra con su propio producto."
   },
   "hospitalidad": {
     "partido_individual_por_nivel": { "Pitchside Lounge": 4750, "VIP": 3000, "Trophy Lounge": 2250, "Champions Club": 1650, "FIFA Pavilion": 1350 },

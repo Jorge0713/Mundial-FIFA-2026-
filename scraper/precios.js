@@ -1,5 +1,6 @@
-// Productos con precio aproximado (fuentes/precios.json): listas de precios de boletos por partido,
-// categoría y fase, y paquetes de hospitalidad. Lo usa scrapear.js.
+// Productos con precio aproximado (fuentes/precios.json): listas de precios de boletos (4 tipos: individual,
+// abono de sede, abono de selección y condicional) por categoría y fase, con sus partidos en lista_precio_partido,
+// y paquetes de hospitalidad. Lo usa scrapear.js.
 
 const redondea = (v, paso) => Math.round(v / paso) * paso;
 
@@ -8,29 +9,60 @@ const redondea = (v, paso) => Math.round(v / paso) * paso;
 function generarPrecios(P, partidos, ids, versiones) {
   const B = P.boletos, H = P.hospitalidad;
   const juegaAnfitrion = p => [p.local, p.visitante].some(e => e && B.anfitriones.includes(e.codigo));
-  const productos = [], listas = [], hospitalidades = [], hospPartido = [];
+  const productos = [], listas = [], listaPartido = [], hospitalidades = [], hospPartido = [];
   const nuevoProducto = precio => {
     if (!(precio > 0)) throw new Error('Precio inválido: ' + precio);
     productos.push([productos.length + 1, precio]);
     return productos.length;
   };
 
-  // Listas de precios: cada partido x categoría con asientos x fase general
-  const categorias = [];
+  // Precio de un boleto de un partido en una categoría y fase
+  const factorCat = {};
   for (const [cat, f] of Object.entries(B.factor_categoria)) {
-    categorias.push([cat, f]);
-    if (cat !== 'Categoría 4') categorias.push([cat + ' Delantera', f * B.factor_delantera]);
+    factorCat[cat] = f;
+    if (cat !== 'Categoría 4') factorCat[cat + ' Delantera'] = f * B.factor_delantera;
   }
-  for (const p of partidos) {
+  const precioBoleto = (p, cat, fase) => {
     const base = (p.num === 1 ? B.inauguracion_categoria_1 : B.categoria_1_por_ronda[p.ronda])
       * B.factor_pais_sede[p.paisSede] * (juegaAnfitrion(p) && p.num !== 1 ? B.factor_anfitrion_juega : 1);
     if (!base) throw new Error(`M${p.num}: sin precio base para ${p.ronda}`);
-    for (const [cat, fCat] of categorias)
-      for (const [fase, fFase] of Object.entries(B.factor_fase)) {
+    if (!(cat in factorCat) || !(fase in B.factor_fase)) throw new Error(`Sin factor para ${cat} o ${fase}`);
+    return Math.max(B.minimo, redondea(base * factorCat[cat] * B.factor_fase[fase], 5));
+  };
+  // Una lista de precios por tipo, categoría y fase; un abono suma el precio de sus partidos
+  const agregarLista = (tipo, lista, cats, fases, factor = 1) => {
+    for (const cat of cats)
+      for (const fase of fases) {
         if (!ids.categoria.has(cat) || !ids.fase.has(fase)) throw new Error(`Falta ${cat} o ${fase} en el catálogo`);
-        const precio = Math.max(B.minimo, redondea(base * fCat * fFase, 5));
-        listas.push([nuevoProducto(precio), p.num, ids.categoria.get(cat), ids.fase.get(fase)]);
+        const suma = lista.reduce((s, p) => s + precioBoleto(p, cat, fase), 0);
+        const id = nuevoProducto(redondea(suma * factor, 5));
+        listas.push([id, tipo, ids.categoria.get(cat), ids.fase.get(fase)]);
+        for (const p of lista) listaPartido.push([id, p.num]);
       }
+  };
+  const T = B.tipos;
+  // Individual: cada partido x las 7 categorías con asientos x las 4 fases generales
+  for (const p of partidos) agregarLista('individual', [p], Object.keys(factorCat), Object.keys(B.factor_fase));
+  // Condicional: cada partido de eliminatoria (vale solo si la selección del aficionado llega)
+  for (const p of partidos.filter(p => p.ronda !== 'Fase de grupos'))
+    agregarLista('condicional', [p], T.condicional.categorias, T.condicional.fases, T.condicional.factor);
+  // Abono de sede: partidos de grupos del estadio menos el debut de cada anfitrión, más su primera eliminatoria
+  const gruposDe = partidos.filter(p => p.ronda === 'Fase de grupos');
+  const debuts = new Set(B.anfitriones.map(c => gruposDe.find(p => [p.local, p.visitante].some(e => e && e.codigo === c))?.num));
+  if (debuts.has(undefined) || debuts.size !== B.anfitriones.length) throw new Error('No encontré el debut de cada anfitrión');
+  const estadiosV = [...new Set(partidos.map(p => p.estadio))].sort((a, b) => a.localeCompare(b, 'es'));
+  for (const estadio of estadiosV) {
+    const lista = gruposDe.filter(p => p.estadio === estadio && !debuts.has(p.num));
+    const elim = partidos.find(p => p.estadio === estadio && p.ronda !== 'Fase de grupos');
+    if (elim) lista.push(elim);
+    agregarLista('abono_sede', lista, T.abono_sede.categorias, T.abono_sede.fases, T.abono_sede.factor);
+  }
+  // Abono de selección: los 3 partidos de grupos de cada selección
+  const selec = new Map();
+  for (const p of gruposDe) for (const e of [p.local, p.visitante]) if (e) (selec.get(e.nombre) || selec.set(e.nombre, []).get(e.nombre)).push(p);
+  for (const [nombre, lista] of [...selec].sort((a, b) => a[0].localeCompare(b[0], 'es'))) {
+    if (lista.length !== 3) throw new Error(`${nombre}: ${lista.length} partidos de grupos`);
+    agregarLista('abono_seleccion', lista, T.abono_seleccion.categorias, T.abono_seleccion.fases, T.abono_seleccion.factor);
   }
 
   // Hospitalidad: precio por persona de un partido según nivel, versión, ronda, país y si juega un anfitrión
@@ -69,7 +101,7 @@ function generarPrecios(P, partidos, ids, versiones) {
   if (semis.length !== 2) throw new Error('Se esperaban 2 semifinales');
   agregarPaquete('Camino a la final', 'Semifinales y final', [...semis, final]);
 
-  return { productos, listas, hospitalidades, hospPartido };
+  return { productos, listas, listaPartido, hospitalidades, hospPartido };
 }
 
 module.exports = { generarPrecios };

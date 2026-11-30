@@ -1,5 +1,10 @@
 # Cambios
 
+## 30 de noviembre de 2026
+
+- **Tipos de boleto:** nuevo enum `tipo_boleto` (`individual`, `abono_sede`, `abono_seleccion`, `condicional`) en `lista_precio`, que deja de tener `partido_venta_id`. Los partidos de cada lista de precios van en la nueva tabla asociativa `lista_precio_partido` (`producto_id`, `partido_venta_id`), como `hospitalidad_partido`. Se quita el UNIQUE (partido, categoría, fase) de `lista_precio`.
+- **Datos:** `lista_precio` pasa a 3,552 (2,912 individuales, 256 condicionales, 96 abonos de sede y 288 abonos de selección), `lista_precio_partido` tiene 4,536 y `producto` 5,212. Los seeds de hospitalidad pasan a 30 y 31, y el script de asientos a `32_genera_asiento.sql`.
+
 ## 29 de noviembre de 2026 (el esquema se ajusta al modelo relacional corregido)
 
 - **Bloques y asientos con datos:** `bloque_categoria` tiene 49,190 filas, los bloques de los mapas oficiales de la FIFA de cada estadio en cada uno de sus partidos (`scraper/fuentes/bloques.json`). `asiento` tiene 6,828,969, generados con `generate_series` (`26_genera_asiento.sql`). Cada partido suma exacto la capacidad FIFA de su estadio.
