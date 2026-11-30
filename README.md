@@ -18,7 +18,7 @@ psql -U postgres -d mundial -v ON_ERROR_STOP=1 -f datos_semilla/00_cargar_todo.s
 
 La carga completa tarda cerca de 1 hora 45 minutos: casi todo es la venta, que compra cada una de las 2,059,523 órdenes con el procedimiento `comprar`.
 
-Revisar la congruencia de los datos (59 reglas que las constraints no cubren; todas deben dar 0 violaciones, tarda unos 2 minutos):
+Revisar la congruencia de los datos (60 reglas que las constraints no cubren; todas deben dar 0 violaciones, tarda unos 2 minutos):
 
 ```bash
 psql -U postgres -d mundial -f pruebas/validaciones.sql
@@ -42,7 +42,7 @@ node scraper/scrapear.js
 - Tipos de evento y roles de árbitro: cronologías y árbitros de los 104 partidos en la API de la FIFA.
 - Partidos: calendario de la API de la FIFA (fecha y hora programada en hora local del estadio, asistencia, selecciones, formaciones, estadio y ronda); la hora de término es el evento "Final de partido" de cada cronología. `partido_id` es el número de partido de la FIFA (M1 a M104). Posesión del balón: FIFA Data Hub (`fdh-api.fifa.com`).
 - Árbitros: los 8 oficiales de cada partido con su rol (API de la FIFA).
-- Alineación: titulares, suplentes y capitán de cada equipo en los 104 partidos (API de la FIFA). Ataque, creatividad y defensa: power rankings de la FIFA de cada jugador de campo que jugó (FIFA Data Hub, `fdh-api.fifa.com/v1/powerranking`); los arqueros y los suplentes que no entraron van en 0.
+- Alineación: titulares, suplentes y capitán de cada equipo en los 104 partidos (API de la FIFA). Power rankings de la FIFA de cada jugador que jugó (FIFA Data Hub, `fdh-api.fifa.com/v1/powerranking`): ataque, creatividad y defensa para los jugadores de campo, y defensa de la portería y con la posesión del balón para los arqueros. Lo que no aplica, y los suplentes que no entraron, va en 0.
 - Cronología: los 9,675 eventos de las cronologías de los 104 partidos en la API de la FIFA.
 - Niveles de hospitalidad, versiones, amenidades, paquetes, categorías de boleto y fases de venta (`scraper/fuentes/catalogos.json`, scrapeado con navegador): sitio oficial de hospitalidad de On Location (copia archivada), soporte oficial de boletos de la FIFA y worldcupwiki.com.
 - Estadios (`scraper/fuentes/estadios.json`, scrapeado con navegador): capacidad FIFA de la nota oficial del 10 de junio de 2026 (inside.fifa.com); nombre real y capacidad permanente de Wikipedia; dirección de Wikipedia/Wikidata y OpenStreetMap.
