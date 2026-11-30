@@ -1,0 +1,61 @@
+{
+  "_fuentes": {
+    "descripcion": "Cuentas de compradores generadas (no son personas reales): nombres y apellidos comunes de cada país, ciudades reales con un código postal y lada reales de esa ciudad. Generador pseudoaleatorio con semilla fija, así cada corrida da las mismas cuentas (decisión del usuario, 30/11/2026: 2 millones, 25 % México, 25 % Canadá, 50 % Estados Unidos, en 10 scripts de 200,000; luego 183,490 más al final, con el mismo reparto, en un script 11, para que no quede un número cerrado).",
+    "consultado": "2026-11-30"
+  },
+  "total": 2183490,
+  "lotes": [2000000, 183490],
+  "por_archivo": 200000,
+  "semilla": 2026,
+  "nacimiento_desde": "1946-01-01",
+  "nacimiento_hasta": "2008-03-31",
+  "dominios": ["gmail.com", "hotmail.com", "outlook.com", "yahoo.com", "icloud.com", "live.com", "proton.me"],
+  "paises": [
+    {
+      "pais": "México", "parte": 0.25, "telefono": "+52",
+      "nombres": ["José", "Juan", "Luis", "Carlos", "Jorge", "Miguel", "Francisco", "Alejandro", "Fernando", "Ricardo", "Eduardo", "Roberto", "Daniel", "Sergio", "Arturo", "Javier", "Raúl", "Diego", "Emiliano", "Santiago", "Mateo", "Rafael", "Óscar", "Héctor", "Iván",
+                  "María", "Guadalupe", "Ana", "Sofía", "Fernanda", "Valeria", "Daniela", "Gabriela", "Alejandra", "Mariana", "Ximena", "Regina", "Camila", "Andrea", "Paola", "Verónica", "Leticia", "Patricia", "Claudia", "Lucía", "Diana", "Karla", "Itzel", "Renata", "Elena"],
+      "apellidos": ["Hernández", "García", "Martínez", "López", "González", "Pérez", "Rodríguez", "Sánchez", "Ramírez", "Cruz", "Flores", "Gómez", "Morales", "Vázquez", "Reyes", "Jiménez", "Torres", "Díaz", "Gutiérrez", "Ruiz", "Mendoza", "Aguilar", "Ortiz", "Moreno", "Castillo", "Romero", "Álvarez", "Méndez", "Chávez", "Rivera", "Juárez", "Ramos", "Domínguez", "Herrera", "Medina", "Castro", "Vargas", "Guzmán", "Velázquez", "Salazar", "Rojas", "Contreras", "Luna", "Ríos", "Ortega", "Delgado", "Estrada", "Cortés", "Soto", "Navarro"],
+      "dos_apellidos": true,
+      "calles": ["Av. Juárez", "Av. Insurgentes", "Calle Hidalgo", "Av. Reforma", "Calle Morelos", "Av. Revolución", "Calle 5 de Mayo", "Av. Universidad", "Calle Zaragoza", "Av. Constitución", "Calle Allende", "Av. Vallarta", "Calle Guerrero", "Av. López Mateos", "Calle Madero"],
+      "colonias": ["Centro", "Del Valle", "Roma Norte", "Americana", "Obispado", "Chapalita", "Narvarte", "Polanco", "Providencia", "Mitras Centro", "Jardines del Bosque", "Coyoacán", "Moderna", "Las Águilas", "San Ángel"],
+      "ciudades": [
+        ["Ciudad de México", "06000", "55"], ["Guadalajara", "44100", "33"], ["Monterrey", "64000", "81"], ["Puebla", "72000", "222"], ["Zapopan", "45100", "33"],
+        ["Tijuana", "22000", "664"], ["León", "37000", "477"], ["Querétaro", "76000", "442"], ["Mérida", "97000", "999"], ["San Luis Potosí", "78000", "444"],
+        ["Aguascalientes", "20000", "449"], ["Toluca", "50000", "722"], ["Chihuahua", "31000", "614"], ["Hermosillo", "83000", "662"], ["Morelia", "58000", "443"],
+        ["Veracruz", "91700", "229"], ["Xalapa", "91000", "228"], ["Cancún", "77500", "998"], ["Culiacán", "80000", "667"], ["Saltillo", "25000", "844"]
+      ]
+    },
+    {
+      "pais": "Canadá", "parte": 0.25, "telefono": "+1",
+      "nombres": ["Liam", "Noah", "William", "Benjamin", "Lucas", "Ethan", "Jacob", "Logan", "Owen", "Nathan", "Samuel", "Gabriel", "Thomas", "Alexandre", "Félix", "Olivier", "Mathis", "Ryan", "Daniel", "Matthew", "Connor", "Dylan", "Hunter", "Jack", "Marc",
+                  "Olivia", "Emma", "Charlotte", "Amelia", "Sophia", "Chloé", "Léa", "Florence", "Alice", "Zoé", "Ava", "Emily", "Abigail", "Madison", "Hannah", "Isabelle", "Camille", "Juliette", "Sarah", "Megan", "Grace", "Rose", "Élodie", "Maya", "Claire"],
+      "apellidos": ["Smith", "Brown", "Tremblay", "Martin", "Roy", "Wilson", "Macdonald", "Gagnon", "Johnson", "Taylor", "Côté", "Campbell", "Anderson", "Leblanc", "Lee", "Jones", "White", "Williams", "Miller", "Thompson", "Gauthier", "Young", "Van", "Morin", "Bouchard", "Scott", "Stewart", "Belanger", "Reid", "Pelletier", "Moore", "Lavoie", "King", "Robinson", "Levesque", "Murphy", "Fortin", "Gagné", "Wong", "Clarke", "Johnston", "Ouellet", "Kelly", "Sullivan", "Fraser", "Bergeron", "Chen", "Patel", "Singh", "Nguyen"],
+      "dos_apellidos": false,
+      "calles": ["King St W", "Queen St E", "Yonge St", "Bloor St W", "Rue Sainte-Catherine", "Boulevard Saint-Laurent", "Granville St", "Robson St", "Jasper Ave", "Portage Ave", "Bank St", "Barrington St", "Main St", "Victoria Ave", "Dundas St W"],
+      "colonias": [],
+      "ciudades": [
+        ["Toronto", "M5V 2T6", "416"], ["Montreal", "H3B 4W8", "514"], ["Vancouver", "V6B 1A1", "604"], ["Calgary", "T2P 2M5", "403"], ["Edmonton", "T5J 0N3", "780"],
+        ["Ottawa", "K1P 5J2", "613"], ["Winnipeg", "R3C 0V8", "204"], ["Quebec", "G1R 4P5", "418"], ["Hamilton", "L8P 4R5", "905"], ["Mississauga", "L5B 3C2", "905"],
+        ["Surrey", "V3T 1V8", "604"], ["Halifax", "B3J 3K5", "902"], ["Laval", "H7N 5H9", "450"], ["London", "N6A 3K7", "519"], ["Victoria", "V8W 1P6", "250"],
+        ["Saskatoon", "S7K 0J5", "306"], ["Regina", "S4P 3Y2", "306"], ["Kitchener", "N2G 4G7", "519"], ["Gatineau", "J8X 3X7", "819"], ["Burnaby", "V5H 4N2", "604"]
+      ]
+    },
+    {
+      "pais": "Estados Unidos", "parte": 0.5, "telefono": "+1",
+      "nombres": ["James", "Michael", "Robert", "John", "David", "William", "Richard", "Joseph", "Thomas", "Christopher", "Charles", "Daniel", "Matthew", "Anthony", "Mark", "Andrew", "Joshua", "Kevin", "Brian", "Tyler", "Brandon", "Justin", "Jose", "Luis", "Carlos",
+                  "Mary", "Patricia", "Jennifer", "Linda", "Elizabeth", "Barbara", "Susan", "Jessica", "Sarah", "Karen", "Lisa", "Nancy", "Ashley", "Emily", "Michelle", "Amanda", "Stephanie", "Nicole", "Megan", "Rachel", "Lauren", "Olivia", "Sophia", "Isabella", "Maria"],
+      "apellidos": ["Smith", "Johnson", "Williams", "Brown", "Jones", "Garcia", "Miller", "Davis", "Rodriguez", "Martinez", "Hernandez", "Lopez", "Gonzalez", "Wilson", "Anderson", "Thomas", "Taylor", "Moore", "Jackson", "Martin", "Lee", "Perez", "Thompson", "White", "Harris", "Sanchez", "Clark", "Ramirez", "Lewis", "Robinson", "Walker", "Young", "Allen", "King", "Wright", "Scott", "Torres", "Nguyen", "Hill", "Flores", "Green", "Adams", "Nelson", "Baker", "Hall", "Rivera", "Campbell", "Mitchell", "Carter", "Roberts"],
+      "dos_apellidos": false,
+      "calles": ["Main St", "Oak St", "Maple Ave", "Park Ave", "Elm St", "Washington Blvd", "Lake St", "Cedar Ln", "Pine St", "Sunset Blvd", "Broadway", "Market St", "Lincoln Ave", "Highland Ave", "Peachtree St"],
+      "colonias": [],
+      "ciudades": [
+        ["New York", "10001", "212"], ["Los Angeles", "90012", "213"], ["Chicago", "60601", "312"], ["Houston", "77002", "713"], ["Phoenix", "85004", "602"],
+        ["Philadelphia", "19103", "215"], ["San Antonio", "78205", "210"], ["San Diego", "92101", "619"], ["Dallas", "75201", "214"], ["Austin", "78701", "512"],
+        ["Miami", "33130", "305"], ["Atlanta", "30303", "404"], ["Boston", "02108", "617"], ["Seattle", "98101", "206"], ["Denver", "80202", "303"],
+        ["Kansas City", "64106", "816"], ["San Francisco", "94103", "415"], ["Newark", "07102", "973"], ["Orlando", "32801", "407"], ["Charlotte", "28202", "704"],
+        ["Las Vegas", "89101", "702"], ["Portland", "97204", "503"], ["Nashville", "37203", "615"], ["Detroit", "48226", "313"], ["Minneapolis", "55401", "612"]
+      ]
+    }
+  ]
+}

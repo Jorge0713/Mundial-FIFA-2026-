@@ -1,0 +1,30 @@
+{
+  "_fuentes": {
+    "filas": "Filas por anillo de cada estadio según guías de asientos (RateYourSeats, TickPick, FromThisSeat, TicketIQ, ayuda de BC Place), consultadas el 29/11/2026. Donde no hay dato (Guadalajara, Monterrey, Ciudad de México y algunos anillos) es un supuesto.",
+    "formato_fila": "numerico = filas 1, 2, 3...; letras = filas A, B ... Z y luego AA, BB, CC... Un solo formato para todos los estadios (decisión del usuario).",
+    "reglas": "Asientos: la capacidad_fifa de cada estadio se reparte exacta entre sus filas (16 plazas por suite, 1 fila). Bloques con dos categorías: filas mitad y mitad, la más cara al frente. Delantera: las 5 primeras filas de cada bloque de Categoría 1, 2 o 3 con 15 filas o más. Accesibles: 8 asientos de la última fila en bloques con símbolo de silla de ruedas; los bloques chicos accesibles de Toronto completos; accesible_fraccion de bloques.json = esa parte de las filas del fondo."
+  },
+  "formato_fila": "numerico",
+  "delantera": { "filas": 5, "minimo_filas_bloque": 15 },
+  "accesibles_ultima_fila": 8,
+  "plazas_por_suite": 16,
+  "filas_bloque_chico": 2,
+  "estadios": {
+    "Estadio Kansas City": { "anillo": { "1": 38, "2": 12, "3": 44 } },
+    "Estadio Atlanta": { "anillo": { "1": 30, "2": 12, "3": 26 } },
+    "Estadio Boston": { "anillo": { "1": 38, "2": 20, "3": 25 } },
+    "Estadio Dallas": { "anillo": { "1": 21, "2": 14, "3": 16, "4": 30 }, "club": { "1": 22, "2": 14, "3": 16 } },
+    "Estadio Guadalajara": { "anillo": { "1": 25, "2": 25 }, "anillo_por_patron": [["^T1", 1], ["^T2", 2]] },
+    "Estadio Houston": { "anillo": { "1": 36, "3": 12, "5": 20, "6": 20, "7": 15 }, "chicos": ["^H\\d+$"] },
+    "Estadio Los Angeles": { "anillo": { "1": 17, "2": 20, "3": 15, "4": 6, "5": 22 } },
+    "Estadio Ciudad de México": { "anillo": { "1": 30, "2": 5, "3": 20, "4": 20, "5": 25, "6": 20 }, "chicos": ["^\\d+[BDP]$"] },
+    "Estadio Miami": { "anillo": { "1": 32, "2": 8, "3": 30 }, "chicos": ["T$"], "anillo_por_patron": [["^72$", 1]] },
+    "Estadio Monterrey": { "anillo": { "1": 25, "2": 30 }, "anillo_por_patron": [["^CS[OP]", 1]] },
+    "Estadio Nueva York/Nueva Jersey": { "anillo": { "1": 37, "2": 20, "3": 30 } },
+    "Estadio Filadelfia": { "anillo": { "0": 19, "1": 34, "2": 30 }, "chicos": ["^(NET-\\d|232|MC2-MC3|PHLITE|SW-T-1)$"], "anillo_por_patron": [["^(C\\d|M\\d)", 0]] },
+    "Estadio de la Bahía de San Francisco": { "anillo": { "1": 37, "2": 23, "3": 8, "4": 30 } },
+    "Estadio de Seattle": { "anillo": { "1": 30, "2": 25, "3": 31 } },
+    "Estadio de Toronto": { "anillo": { "1": 20, "2": 23, "3": 2 }, "chicos": ["^(?!212A$)\\d+A$"], "chicos_todo_accesible": true },
+    "Estadio BC Place Vancouver": { "anillo": { "2": 46, "3": 6, "4": 30 } }
+  }
+}

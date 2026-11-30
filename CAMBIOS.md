@@ -1,7 +1,31 @@
 # Cambios
 
+## 30 de noviembre de 2026
+
+- **Power rankings en `alineacion`:** ataque, creatividad y defensa ya tienen los datos de la FIFA (FIFA Data Hub, `/v1/powerranking/match/{IdIFES}.json`), truncados a 2 decimales como en la página. 2,679 de las 5,323 filas tienen puntuación: los jugadores de campo que jugaron en los 104 partidos. Los suplentes que no entraron siguen en 0.
+- **Dos columnas nuevas en `alineacion` para los arqueros:** `defensa_porteria` y `con_posesion` (numeric(4,2), 0 por defecto, CHECK 0 a 10 dentro de `ck_alineacion_puntuacion`), las dos métricas que la FIFA da a los arqueros ("Defensa de la portería" y "Con la posesión del balón"). 213 arqueros con puntuación. Dos validaciones nuevas: cada equipo de cada partido tiene power rankings de 10 jugadores de campo y un arquero por lo menos, y cada métrica es solo de su tipo de jugador (60 reglas). Se actualizaron el diagrama relacional (página Modelo Relacional V4) y el diccionario de datos v2.
+- **Venta con procedimientos almacenados:** nuevo `esquema/03_venta.sql` con `comprar`, `transferir`, `revender`, `responder_movimiento` y la función `dueno_boleto`, más 3 índices `ix_` (asientos disponibles, boletos por detalle y movimientos por boleto). Toda compra y todo movimiento pasa por ellos, que validan las reglas que las constraints no cubren.
+- **Venta simulada:** se vende el 80 % de cada estadio en cada partido (ya no la asistencia), en todas las fases menos la de aficionados de federaciones, con los 3 tipos de boleto y la hospitalidad. Nuevo `scraper/venta.js` + `fuentes/venta.json`; el plan va en `32_seed_plan_venta_01..11.sql` y `34_genera_venta.sql` lo compra. Datos: 2,059,523 órdenes, 5,463,175 boletos y 489,470 movimientos. El script de asientos pasa a `33_genera_asiento.sql` y la carga completa tarda cerca de 1 h 45 min.
+- **Validaciones:** 7 reglas nuevas de venta (58 en total).
+- **Nombres de la FIFA en `tipo_boleto`:** `individual` pasa a `partido_individual` (Boleto para un partido individual), `abono_sede` a `estadio` (Boleto de estadio) y `abono_seleccion` a `equipo` (Boleto específico para un equipo).
+- **Validaciones:** nuevo `pruebas/validaciones.sql` con 51 reglas que las constraints no cubren (subtipos, partidos, alineación, cronología, arbitraje, asientos, precios y venta). Cada regla cuenta sus violaciones; todas deben dar 0. Las reglas se armaron con ayuda de Antigravity.
+- **Se quitan las 4 categorías de aficionados de selección** del catálogo `categoria` (queda con 8) **y el boleto condicional** (era solo para esos aficionados). No tenían bloques en los mapas.
+- **Tipos de boleto:** nuevo enum `tipo_boleto` (`individual`, `abono_sede`, `abono_seleccion`) en `lista_precio`, que deja de tener `partido_venta_id`. Los partidos de cada lista de precios van en la nueva tabla asociativa `lista_precio_partido` (`producto_id`, `partido_venta_id`), como `hospitalidad_partido`. Se quita el UNIQUE (partido, categoría, fase) de `lista_precio`.
+- **Datos:** `lista_precio` pasa a 3,244 (2,860 individuales, 96 abonos de sede y 288 abonos de selección), `lista_precio_partido` tiene 4,228 y `producto` 4,904. Solo hay precio para las categorías con bloques en cada partido (Toronto no tiene Categoría 2 Delantera ni Boston Categoría 3 Delantera). Los seeds de hospitalidad pasan a 30 y 31, y el script de asientos a `32_genera_asiento.sql`.
+
 ## 29 de noviembre de 2026 (el esquema se ajusta al modelo relacional corregido)
 
+- **Bloques y asientos con datos:** `bloque_categoria` tiene 49,190 filas, los bloques de los mapas oficiales de la FIFA de cada estadio en cada uno de sus partidos (`scraper/fuentes/bloques.json`). `asiento` tiene 6,828,969, generados con `generate_series` (`26_genera_asiento.sql`). Cada partido suma exacto la capacidad FIFA de su estadio.
+- **Reglas de los asientos** (`scraper/fuentes/filas.json`):
+  - Filas por anillo según las guías de asientos de cada estadio.
+  - Suites de 16 plazas.
+  - Bloques con dos categorías: mitad y mitad, la más cara al frente.
+  - Delantera: las 5 primeras filas de los bloques de Categoría 1, 2 y 3 con 15 filas o más.
+  - Accesibles: 8 asientos de la última fila.
+- **Cuentas:** 2,183,490 compradores generados, que no son personas reales: 25 % México, 25 % Canadá y 50 % Estados Unidos. Van en 10 archivos de 200,000 y uno de 183,490 (`26_seed_cuenta_01.sql` … `_11.sql`); el último lote se agregó al final sin cambiar las cuentas anteriores. Los asientos pasan a `27_genera_asiento.sql`.
+- **Boletos (para después):** el profe pidió no vender todos los asientos. Los vendidos por partido serán `partido.asistencia` (6,810,966 en total).
+- **Precios (aproximados, en USD):** `producto` (4,572), `lista_precio` (2,912: cada partido, las 7 categorías con asientos y las 4 fases generales) y `hospitalidad` (1,660 paquetes en 5 niveles, 2 versiones y 5 paquetes), con `hospitalidad_partido` (3,480). Las reglas están en `scraper/fuentes/precios.json` y se explican en `PRECIOS.md`. El script de asientos pasa a `31_genera_asiento.sql`.
+- **Formato de fila:** uno solo para todos los estadios, numérico (1, 2, 3…) o letras (A … Z, AA, BB…), según `formato_fila`.
 - **`estadistica_partido`:** sale del esquema por ahora; se decide el lunes con el profe. La posesión regresa a `partido` (`posesion_local`, `posesion_visitante`). El trabajo hecho quedó respaldado fuera del repo, en `Mundial/respaldo_estadistica_partido`.
 - **`asiento`:** nueva columna `estado`, enum `estado_asiento` (`disponible`, `ocupado`), `NOT NULL DEFAULT 'disponible'`. Pasa a `ocupado` cuando se vende.
 - **`orden`:** nueva columna `metodo_pago`, enum `metodo_pago` (`visa`, `mastercard`, `apple_pay`, `google_pay`).
@@ -11,7 +35,7 @@
 - **`bloque_categoria`:** el UNIQUE pasa de (partido_venta_id, nombre) a (partido_venta_id, nombre, categoria_id). Un bloque puede tener varias categorías en el mismo partido: por ejemplo, el 101 con sus primeras filas como "Categoría 1 Delantera" y el resto como "Categoría 1". Que las filas no se repitan entre categorías queda a cargo del generador.
 - **`asiento`:** nueva columna `accesible boolean NOT NULL DEFAULT false`. Solo va en asiento; si un bloque tiene lugares accesibles se calcula. Al generar los asientos: los bloques accesibles con nombre propio (como 109A en Toronto) van completos en true; en los bloques normales con ♿ en el mapa se marcan 8 lugares de la última fila (supuesto).
 - **`asiento.numero`:** pasa de `smallint` a `integer`, para usarlo en la función de compra de boletos sin castear.
-- **Catálogo `categoria`:** pasa de 9 a 13 filas. Se agregan "Categoría 1 Delantera", "Categoría 2 Delantera", "Categoría 3 Delantera" (las Front Category de la FIFA) y "Hospitalidad" (suites y palcos).
+- **Catálogo `categoria`:** queda en 12 filas. Se agregan "Categoría 1 Delantera", "Categoría 2 Delantera", "Categoría 3 Delantera" (las Front Category de la FIFA) y "Hospitalidad" (suites y palcos), y se quita "Accesibilidad" porque la accesibilidad va en `asiento.accesible`.
 
 ## 28 de noviembre de 2026 (V4, observaciones del profe)
 

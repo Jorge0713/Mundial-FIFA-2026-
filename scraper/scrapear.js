@@ -9,6 +9,18 @@ const API = 'https://api.fifa.com/api/v3';
 const COMP = 17, TEMP = 285023; // Copa Mundial de la FIFA 2026
 const CACHE = path.join(__dirname, '.cache');
 const SALIDA = path.join(__dirname, '..', 'datos_semilla');
+// Mapa de tabla a módulo (subcarpeta dentro de datos_semilla/)
+const MODULO = {
+  pais: 'partidos', anfitrion: 'partidos', grupo: 'partidos', ronda: 'partidos',
+  seleccion: 'partidos', ciudad_sede: 'partidos', estadio: 'partidos',
+  personal_seleccion: 'partidos', jugador: 'partidos', cuerpo_tecnico: 'partidos',
+  evento: 'partidos', rol: 'partidos', partido: 'partidos', cronologia: 'partidos',
+  alineacion: 'partidos', arbitro: 'partidos', arbitraje: 'partidos',
+  nivel: 'venta', amenidad: 'venta', nivel_amenidad: 'venta', paquete: 'venta',
+  categoria: 'venta', fase_venta: 'venta', partido_venta: 'venta',
+  bloque_categoria: 'venta', cuenta: 'venta', producto: 'venta', lista_precio: 'venta', lista_precio_partido: 'venta', hospitalidad: 'venta',
+  hospitalidad_partido: 'venta', plan_venta: 'venta',
+};
 
 // Datos del estadio que la API no trae (nombre real, capacidades y dirección).
 // Se scrapearon con el navegador; fuentes y fecha dentro del archivo.
@@ -20,6 +32,19 @@ const RONDAS = [
   ['Cuartos de final', true], ['Semifinales', true], ['Partido por el tercer lugar', true], ['Final', true],
 ];
 const CATALOGOS = require('./fuentes/catalogos.json');
+// Bloques de los mapas de la FIFA, filas por anillo y formato de fila (numerico o letras)
+const BLOQUES = require('./fuentes/bloques.json');
+const FILAS = require('./fuentes/filas.json');
+const { planEstadio, etiquetaFila } = require('./asientos');
+// Cuentas de compradores generadas (2 millones, en varios archivos porque no caben en uno para GitHub)
+const CUENTAS = require('./fuentes/cuentas.json');
+const { generarCuentas } = require('./cuentas');
+// Precios aproximados: listas de precios de boletos y paquetes de hospitalidad
+const PRECIOS = require('./fuentes/precios.json');
+const { generarPrecios } = require('./precios');
+// Venta simulada: plan de órdenes (las compra el procedimiento comprar en la base)
+const VENTA = require('./fuentes/venta.json');
+const { generarVenta, scriptVenta } = require('./venta');
 // Catálogo de eventos: todos los tipos que aparecen en las cronologías de los 104 partidos.
 // Nombre limpio y tipos (Type) de la API que le corresponden; la API repite nombres
 // ("Sorteo de campos" son 79 a 82, "Retraso" 83 y 85). "Falta" es el tiro libre.
@@ -128,14 +153,34 @@ function nombreOficial(o) {
 const ORDEN = ['pais', 'anfitrion', 'grupo', 'ronda', 'seleccion', 'ciudad_sede', 'estadio',
   'personal_seleccion', 'jugador', 'cuerpo_tecnico', 'nivel', 'amenidad', 'nivel_amenidad', 'paquete',
   'categoria', 'fase_venta', 'evento', 'rol', 'partido_venta', 'partido', 'cronologia', 'alineacion',
-  'arbitro', 'arbitraje'];
+  'arbitro', 'arbitraje', 'bloque_categoria', 'cuenta', 'producto', 'lista_precio', 'lista_precio_partido', 'hospitalidad', 'hospitalidad_partido', 'plan_venta'];
 // Subtipos e intermedias: su primera columna no es una secuencia propia
-const SIN_SERIAL = new Set(['jugador', 'cuerpo_tecnico', 'nivel_amenidad', 'alineacion', 'arbitraje']);
+const SIN_SERIAL = new Set(['jugador', 'cuerpo_tecnico', 'nivel_amenidad', 'alineacion', 'arbitraje', 'lista_precio', 'lista_precio_partido', 'hospitalidad', 'hospitalidad_partido', 'plan_venta']);
 const archivoDe = tabla => {
   const i = ORDEN.indexOf(tabla);
   if (i < 0) throw new Error(`La tabla ${tabla} no está en ORDEN`);
-  return `${String(i + 1).padStart(2, '0')}_seed_${tabla}.sql`;
+  if (!MODULO[tabla]) throw new Error(`La tabla ${tabla} no tiene módulo en MODULO`);
+  return path.join(MODULO[tabla], `${String(i + 1).padStart(2, '0')}_seed_${tabla}.sql`);
 };
+// Tablas que se reparten en varios archivos: NN_seed_tabla_01.sql, _02...
+const PARTES = { cuenta: Math.ceil(CUENTAS.total / CUENTAS.por_archivo) };
+const archivosDe = tabla => PARTES[tabla]
+  ? Array.from({ length: PARTES[tabla] }, (_, k) => archivoDe(tabla).replace('.sql', `_${String(k + 1).padStart(2, '0')}.sql`))
+  : [archivoDe(tabla)];
+
+function escribirPartes(tabla, columnas, filas, porArchivo, cabecera = '') {
+  const archivos = archivosDe(tabla);
+  if (archivos.length * porArchivo < filas.length) throw new Error(`${tabla}: no caben ${filas.length} filas en ${archivos.length} archivos`);
+  archivos.forEach((archivo, k) => {
+    const parte = filas.slice(k * porArchivo, (k + 1) * porArchivo);
+    const lineas = [`INSERT INTO ${tabla} (${columnas.join(', ')}) VALUES`, parte.map(r => `    (${r.map(sql).join(', ')})`).join(',\n') + ';', ''];
+    if (k === 0 && cabecera) lineas.unshift(cabecera, '');
+    if (k === archivos.length - 1 && !SIN_SERIAL.has(tabla))
+      lineas.push(`SELECT setval(pg_get_serial_sequence('${tabla}', '${columnas[0]}'), (SELECT MAX(${columnas[0]}) FROM ${tabla}));`, '');
+    fs.writeFileSync(path.join(SALIDA, archivo), lineas.join('\n'));
+    console.log(`${archivo}: ${parte.length}`);
+  });
+}
 
 function escribir(tabla, columnas, filas) {
   const lineas = [
@@ -149,17 +194,71 @@ function escribir(tabla, columnas, filas) {
   console.log(`${archivoDe(tabla)}: ${filas.length}`);
 }
 
+// Script que genera los asientos de cada bloque_categoria con generate_series (son millones, no van en un INSERT)
+const ARCHIVO_ASIENTOS = path.join('venta', `${String(ORDEN.length + 1).padStart(2, '0')}_genera_asiento.sql`);
+// Script que ejecuta la venta con los procedimientos de esquema/03_venta.sql (va después de los asientos)
+const ARCHIVO_VENTA = path.join('venta', `${String(ORDEN.length + 2).padStart(2, '0')}_genera_venta.sql`);
+function escribirAsientos(planes, categoriaId) {
+  const valores = [];
+  for (const [estadio, partes] of planes)
+    for (const p of partes)
+      valores.push([estadio, p.nombre, categoriaId.get(p.categoria), p.desde, p.hasta, p.porFila, p.extraHasta, p.filasBloque, p.todoDesde, p.ultima]);
+  const lineas = [
+    'CREATE TEMP TABLE plantilla_asiento (estadio_id integer, nombre varchar(10), categoria_id integer, fila_desde integer,',
+    '    fila_hasta integer, por_fila integer, extra_hasta integer, filas_bloque integer, todo_desde integer, ultima_fila boolean);',
+    '',
+    'INSERT INTO plantilla_asiento VALUES',
+    valores.map(v => `    (${v.map(sql).join(', ')})`).join(',\n') + ';',
+    '',
+    'INSERT INTO asiento (asiento_id, bloque_categoria_id, fila, numero, accesible)',
+    'SELECT row_number() OVER (ORDER BY bc.bloque_categoria_id, f.f, n.n), bc.bloque_categoria_id,',
+    `    ${etiquetaFila(FILAS.formato_fila)}, n.n,`,
+    `    (p.todo_desde > 0 AND f.f >= p.todo_desde) OR (p.ultima_fila AND f.f = p.filas_bloque AND n.n <= ${FILAS.accesibles_ultima_fila})`,
+    'FROM bloque_categoria bc',
+    'JOIN partido_venta pv ON pv.partido_venta_id = bc.partido_venta_id',
+    'JOIN plantilla_asiento p ON p.estadio_id = pv.estadio_id AND p.nombre = bc.nombre AND p.categoria_id = bc.categoria_id',
+    'CROSS JOIN LATERAL generate_series(p.fila_desde, p.fila_hasta) AS f(f)',
+    'CROSS JOIN LATERAL generate_series(1, p.por_fila + CASE WHEN f.f <= p.extra_hasta THEN 1 ELSE 0 END) AS n(n);',
+    '',
+    "SELECT setval(pg_get_serial_sequence('asiento', 'asiento_id'), (SELECT MAX(asiento_id) FROM asiento));",
+    '',
+    'DROP TABLE plantilla_asiento;',
+    '',
+  ];
+  fs.writeFileSync(path.join(SALIDA, ARCHIVO_ASIENTOS), lineas.join('\n'));
+  console.log(`${ARCHIVO_ASIENTOS}: ${valores.length} plantillas de bloque (filas ${FILAS.formato_fila})`);
+}
+
 // 00_cargar_todo.sql: esquema, seeds en orden y funciones; borra seeds de tablas que ya no existen
 function escribirCarga() {
-  const vigentes = new Set(ORDEN.map(archivoDe));
-  for (const f of fs.readdirSync(SALIDA))
-    if (/^\d\d_seed_.+\.sql$/.test(f) && !vigentes.has(f)) { fs.unlinkSync(path.join(SALIDA, f)); console.log(`borrado: ${f}`); }
-  const lineas = ['\\i esquema/01_esquema.sql', ...ORDEN.map(t => `\\i datos_semilla/${archivoDe(t)}`), '\\i esquema/02_funciones.sql', ''];
+  // Crea las subcarpetas de módulos si no existen
+  for (const mod of ['partidos', 'venta']) fs.mkdirSync(path.join(SALIDA, mod), { recursive: true });
+  // Vigentes: rutas relativas a SALIDA (ej. "partidos/01_seed_pais.sql")
+  const vigentes = new Set(ORDEN.flatMap(archivosDe).concat([ARCHIVO_ASIENTOS, ARCHIVO_VENTA]));
+  // Limpia seeds huérfanos en la raíz y en las subcarpetas
+  for (const dir of [SALIDA, path.join(SALIDA, 'partidos'), path.join(SALIDA, 'venta')]) {
+    if (!fs.existsSync(dir)) continue;
+    const sub = dir === SALIDA ? '' : path.basename(dir) + path.sep;
+    for (const f of fs.readdirSync(dir)) {
+      const rel = sub + f;
+      if ((/^\d\d_seed_.+\.sql$/.test(f) && !vigentes.has(rel)) ||
+          (/^\d\d_genera_asiento\.sql$/.test(f) && rel !== ARCHIVO_ASIENTOS) ||
+          (/^\d\d_genera_venta\.sql$/.test(f) && rel !== ARCHIVO_VENTA))
+        { fs.unlinkSync(path.join(dir, f)); console.log(`borrado: ${rel}`); }
+    }
+  }
+  // Genera \i con la ruta completa desde la raíz del proyecto (separador / para psql)
+  const rutas = ORDEN.flatMap(archivosDe).concat([ARCHIVO_ASIENTOS])
+    .map(a => `\\i datos_semilla/${a.split(path.sep).join('/')}`);
+  const lineas = ['\\i esquema/01_esquema.sql', ...rutas, '\\i esquema/03_venta.sql',
+    `\\i datos_semilla/${ARCHIVO_VENTA.split(path.sep).join('/')}`, '\\i esquema/02_funciones.sql', ''];
   fs.writeFileSync(path.join(SALIDA, '00_cargar_todo.sql'), lineas.join('\n'));
 }
 
 (async () => {
   fs.mkdirSync(SALIDA, { recursive: true });
+  // Crea las subcarpetas de módulos al inicio
+  for (const mod of ['partidos', 'venta']) fs.mkdirSync(path.join(SALIDA, mod), { recursive: true });
   const partidos = (await api(`/calendar/matches?idCompetition=${COMP}&idSeason=${TEMP}&count=200`)).Results;
   const paises = (await api('/countries?count=300')).Results;
 
@@ -418,10 +517,30 @@ function escribirCarga() {
   // 22 Alineación: los jugadores de cada equipo en cada partido (Players de /live/football):
   // Status 1 = titular, 2 = suplente; Captain = capitán de ese partido. Se valida que cada
   // equipo tenga 11 titulares y un solo capitán, y que el capitán sea titular. Ataque, creatividad
-  // y defensa (power rankings de la FIFA) van en 0 hasta encontrar la fuente; sin nulos.
+  // y defensa: power rankings de la FIFA (Data Hub /v1/powerranking/match/{IdIFES}.json,
+  // outfieldPlayers), truncados a 2 decimales como en la página. Defensa de la portería y con la
+  // posesión del balón: las dos métricas de los arqueros (goalkeepers). 0 para quien no tiene puntuación.
   const filasAlin = [];
+  const dosDecimales = x => Math.trunc(Math.round(x * 1e6) / 1e4) / 100;
+  let conPuntuacion = 0, arquerosConPuntuacion = 0;
   for (const p of porNumero) {
     const l = await api(`/live/football/${COMP}/${TEMP}/${p.IdStage}/${p.IdMatch}`);
+    const ranking = await fdh(`/v1/powerranking/match/${p.Properties.IdIFES}.json`);
+    const puntuacion = new Map();
+    const agregar = (r, v) => {
+      if (v.some(x => !(x >= 0 && x <= 10))) throw new Error(`M${p.MatchNumber}: power ranking fuera de 0-10 del jugador ${r.playerId}`);
+      if (puntuacion.has(String(r.playerId))) throw new Error(`M${p.MatchNumber}: el jugador ${r.playerId} viene dos veces en el power ranking`);
+      puntuacion.set(String(r.playerId), v);
+    };
+    for (const r of ranking.outfieldPlayers || [])
+      agregar(r, [r.attackingScore, r.creativityScore, r.defensiveScore, 0, 0].map(dosDecimales));
+    for (const r of ranking.goalkeepers || [])
+      agregar(r, [0, 0, 0, r.defendingTheGoalScore, r.inPossessionScore].map(dosDecimales));
+    arquerosConPuntuacion += (ranking.goalkeepers || []).length;
+    const alineados = new Set([l.HomeTeam, l.AwayTeam].flatMap(t => t.Players.map(j => String(j.IdPlayer))));
+    for (const id of puntuacion.keys())
+      if (!alineados.has(id)) throw new Error(`M${p.MatchNumber}: el jugador ${id} tiene power ranking y no está en la alineación`);
+    conPuntuacion += puntuacion.size;
     for (const t of [l.HomeTeam, l.AwayTeam]) {
       const titulares = t.Players.filter(j => j.Status === 1).length;
       const capitanes = t.Players.filter(j => j.Captain);
@@ -430,11 +549,12 @@ function escribirCarga() {
       const lista = [...t.Players].sort((a, b) => a.Status - b.Status || a.ShirtNumber - b.ShirtNumber);
       for (const j of lista) {
         if (!personaId.has(j.IdPlayer)) throw new Error(`M${p.MatchNumber}: jugador ${j.IdPlayer} fuera de la convocatoria`);
-        filasAlin.push([p.MatchNumber, personaId.get(j.IdPlayer), j.Status === 1, !!j.Captain, 0, 0, 0]);
+        filasAlin.push([p.MatchNumber, personaId.get(j.IdPlayer), j.Status === 1, !!j.Captain, ...(puntuacion.get(String(j.IdPlayer)) || [0, 0, 0, 0, 0])]);
       }
     }
   }
-  escribir('alineacion', ['partido_id', 'personal_seleccion_id', 'titular', 'capitan', 'ataque', 'creatividad', 'defensa'], filasAlin);
+  console.log(`alineacion: ${conPuntuacion} jugadores con power ranking (${arquerosConPuntuacion} arqueros)`);
+  escribir('alineacion', ['partido_id', 'personal_seleccion_id', 'titular', 'capitan', 'ataque', 'creatividad', 'defensa', 'defensa_porteria', 'con_posesion'], filasAlin);
 
   // 23 Árbitro y 24 Arbitraje: los oficiales de cada partido con su rol (Officials de /live/football)
   const listaArbitros = [...arbitros.values()].sort((a, b) =>
@@ -451,6 +571,71 @@ function escribirCarga() {
     filasArb.push([d.partido, arbitroId.get(d.arbitro), rolId.get(d.tipo)]);
   }
   escribir('arbitraje', ['partido_id', 'arbitro_id', 'rol_id'], filasArb);
+
+  // 25 Bloque_categoria y asientos: los bloques de cada estadio (mapas de la FIFA) en cada uno de sus
+  // partidos. Un bloque puede tener varias categorías (delantera al frente, esquinas de otra categoría).
+  // Los asientos de cada estadio suman exacto su capacidad FIFA (lo valida planEstadio).
+  const categoriaId = new Map(C.categoria.map((x, i) => [x.nombre, i + 1]));
+  const planes = new Map();
+  for (const s of est) {
+    const nombre = txt(s.Name);
+    if (!BLOQUES[nombre]) throw new Error('Sin bloques en fuentes/bloques.json: ' + nombre);
+    const plan = planEstadio(nombre, BLOQUES[nombre], FILAS, DATO_ESTADIO.get(nombre).capacidad_fifa);
+    for (const p of plan) if (!categoriaId.has(p.categoria)) throw new Error(`${nombre}: categoría ${p.categoria} no está en el catálogo`);
+    planes.set(estadioId.get(s.IdStadium), plan);
+  }
+  const filasBC = [];
+  for (const p of porNumero)
+    for (const parte of planes.get(estadioId.get(p.Stadium.IdStadium)))
+      filasBC.push([filasBC.length + 1, p.MatchNumber, categoriaId.get(parte.categoria), parte.nombre]);
+  escribir('bloque_categoria', ['bloque_categoria_id', 'partido_venta_id', 'categoria_id', 'nombre'], filasBC);
+  escribirAsientos(planes, categoriaId);
+
+  // 26 Cuenta: compradores generados (no reales); 25 % México, 25 % Canadá, 50 % Estados Unidos
+  const cuentas = generarCuentas(CUENTAS);
+  const correos = new Set(cuentas.map(c => c[1]));
+  if (correos.size !== cuentas.length) throw new Error('Correos de cuenta repetidos');
+  if (cuentas.some(c => c[4] > '2008-04-01')) throw new Error('Cuenta menor de edad');
+  escribirPartes('cuenta', ['cuenta_id', 'correo', 'nombre', 'apellido', 'fecha_nacimiento', 'telefono', 'direccion',
+    'codigo_postal', 'ciudad', 'pais'], cuentas, CUENTAS.por_archivo);
+
+  // 27 a 31 Producto, lista de precios (4 tipos de boleto) y hospitalidad: precios aproximados (fuentes/precios.json)
+  const PAIS_SEDE = { MEX: 'México', CAN: 'Canadá', USA: 'Estados Unidos' };
+  const equipoDe = e => (e && e.IdTeam && equipos.has(e.IdTeam) ? { codigo: equipos.get(e.IdTeam).codigo, nombre: equipos.get(e.IdTeam).nombre } : null);
+  const partidosVenta = porNumero.map(p => ({
+    num: p.MatchNumber,
+    ronda: RONDAS[rondaId.get(p.IdStage) - 1][0],
+    paisSede: PAIS_SEDE[estadios.get(p.Stadium.IdStadium).IdCountry],
+    estadio: txt(estadios.get(p.Stadium.IdStadium).Name),
+    local: equipoDe(p.Home), visitante: equipoDe(p.Away),
+    categorias: new Set(planes.get(estadioId.get(p.Stadium.IdStadium)).map(x => x.categoria)),
+  }));
+  const mapaNombres = lista => new Map(lista.map((x, i) => [x.nombre, i + 1]));
+  const precios = generarPrecios(PRECIOS, partidosVenta,
+    { categoria: categoriaId, fase: mapaNombres(C.fase_venta), nivel: mapaNombres(C.nivel), paquete: mapaNombres(C.paquete) },
+    Object.fromEntries(Object.entries(C.nivel_version).filter(([k]) => !k.startsWith('_'))));
+  escribir('producto', ['producto_id', 'precio'], precios.productos);
+  escribir('lista_precio', ['producto_id', 'tipo_boleto', 'categoria_id', 'fase_venta_id'], precios.listas);
+  escribir('lista_precio_partido', ['producto_id', 'partido_venta_id'], precios.listaPartido);
+  escribir('hospitalidad', ['producto_id', 'nivel_id', 'paquete_id', 'version', 'nombre'], precios.hospitalidades);
+  escribir('hospitalidad_partido', ['producto_id', 'partido_venta_id'], precios.hospPartido);
+
+  // 32 Plan de venta (80 % de cada estadio) y script que lo compra con los procedimientos almacenados
+  const asientosDe = x => (x.hasta - x.desde + 1) * x.porFila + Math.max(0, Math.min(x.hasta, x.extraHasta) - x.desde + 1);
+  const partidosPlan = porNumero.map(p => {
+    const asientos = new Map();
+    for (const x of planes.get(estadioId.get(p.Stadium.IdStadium))) asientos.set(x.categoria, (asientos.get(x.categoria) || 0) + asientosDe(x));
+    return { num: p.MatchNumber, inicio: iso(p.LocalDate).getTime(), asientos };
+  });
+  const venta = generarVenta(VENTA, partidosPlan, precios,
+    { categoria: new Map([...categoriaId].map(([n, i]) => [i, n])), paquete: new Map(C.paquete.map((x, i) => [i + 1, x.nombre])) },
+    C.fase_venta, cuentas);
+  PARTES.plan_venta = Math.ceil(venta.ordenes.length / VENTA.ordenes_por_archivo);
+  escribirPartes('plan_venta', ['plan_venta_id', 'cuenta_id', 'producto_id', 'cantidad', 'fecha_hora', 'metodo_pago'], venta.ordenes,
+    VENTA.ordenes_por_archivo,
+    'CREATE TEMP TABLE plan_venta (plan_venta_id integer PRIMARY KEY, cuenta_id integer, producto_id integer, cantidad smallint, fecha_hora timestamp, metodo_pago metodo_pago);');
+  fs.writeFileSync(path.join(SALIDA, ARCHIVO_VENTA), scriptVenta(VENTA, cuentas.length));
+  console.log(`${ARCHIVO_VENTA}: ${venta.ordenes.length} órdenes, ${venta.boletos} boletos`);
 
   escribirCarga();
 })().catch(e => { console.error(e.message); process.exit(1); });

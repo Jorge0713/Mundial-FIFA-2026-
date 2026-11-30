@@ -1,0 +1,36 @@
+{
+  "_fuentes": {
+    "decision": "Venta simulada (decisión del usuario, 30/11/2026): se vende el 80 % de cada estadio en cada partido, en todas las fases menos la de aficionados de federaciones, con los tres tipos de boleto y la hospitalidad. Toda compra pasa por el procedimiento comprar (esquema/03_venta.sql), que valida y asigna los asientos.",
+    "repartos": "Los porcentajes de abajo son supuestos para repartir la venta; no hay datos públicos de la FIFA por fase o por tipo de boleto."
+  },
+  "semilla": 2026,
+  "proporcion_vendida": 0.8,
+  "ordenes_por_archivo": 200000,
+  "hospitalidad": {
+    "desde": "2025-09-10",
+    "parte_serie_de_sede": 0.10,
+    "parte_sigue_a_tu_seleccion": 0.08
+  },
+  "abonos": {
+    "categorias": ["Categoría 1", "Categoría 2", "Categoría 3"],
+    "parte_estadio": 0.05,
+    "parte_equipo": 0.05
+  },
+  "fases_individual": {
+    "Sorteo preferente de Visa": 0.15,
+    "Sorteo anticipado": 0.15,
+    "Sorteo aleatorio": 0.45,
+    "Venta de última hora": 0.25
+  },
+  "metodo_pago": { "visa": 0.5, "mastercard": 0.3, "apple_pay": 0.1, "google_pay": 0.1 },
+  "movimientos": {
+    "_nota": "Se generan en SQL después de la venta (datos_semilla/venta/NN_genera_venta.sql) con setseed, pasando por los procedimientos transferir, revender y responder_movimiento.",
+    "parte_transferencia": 0.05,
+    "parte_reventa": 0.03,
+    "aceptada": 0.85,
+    "rechazada": 0.10,
+    "reventa_desde": 0.8,
+    "reventa_hasta": 3.0,
+    "parte_segundo_movimiento": 0.2
+  }
+}
