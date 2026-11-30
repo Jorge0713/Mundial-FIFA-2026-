@@ -24,5 +24,15 @@
 \i datos_semilla/23_seed_arbitro.sql
 \i datos_semilla/24_seed_arbitraje.sql
 \i datos_semilla/25_seed_bloque_categoria.sql
-\i datos_semilla/26_genera_asiento.sql
+\i datos_semilla/26_seed_cuenta_01.sql
+\i datos_semilla/26_seed_cuenta_02.sql
+\i datos_semilla/26_seed_cuenta_03.sql
+\i datos_semilla/26_seed_cuenta_04.sql
+\i datos_semilla/26_seed_cuenta_05.sql
+\i datos_semilla/26_seed_cuenta_06.sql
+\i datos_semilla/26_seed_cuenta_07.sql
+\i datos_semilla/26_seed_cuenta_08.sql
+\i datos_semilla/26_seed_cuenta_09.sql
+\i datos_semilla/26_seed_cuenta_10.sql
+\i datos_semilla/27_genera_asiento.sql
 \i esquema/02_funciones.sql
