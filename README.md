@@ -6,7 +6,7 @@ Desarrollo de la base de datos basada en el Mundial FIFA 2026 (PostgreSQL).
 | Carpeta | Contenido |
 |---|---|
 | `esquema/` | `01_esquema.sql`: tipos, tablas, y al final todas las constraints (PK, UNIQUE, FK, CHECK). `02_funciones.sql`: funciones de consulta |
-| `datos_semilla/` | Un script de INSERT por tabla (`01_seed_pais.sql` ... `24_seed_arbitraje.sql`) y `00_cargar_todo.sql` |
+| `datos_semilla/` | Un script de INSERT por tabla (`01_seed_pais.sql` ... `25_seed_bloque_categoria.sql`), `26_genera_asiento.sql` (genera los asientos con `generate_series`) y `00_cargar_todo.sql` |
 | `scraper/` | `scrapear.js`: descarga los datos de la API pública de la FIFA y regenera los seeds. |
 
 ## Uso
@@ -41,4 +41,4 @@ node scraper/scrapear.js
 
 ## Tablas de venta
 
-Las tablas de venta (asiento, bloque_categoria, producto, lista_precio, hospitalidad, hospitalidad_partido, cuenta, orden, detalle_orden, boleto y movimiento) están en el esquema pero sin datos. Los catálogos de venta (nivel, amenidad, paquete, categoría y fase de venta) sí tienen datos; categoría incluye las "Delantera" (Front Category 1 a 3) y "Hospitalidad". Las columnas ataque, creatividad y defensa de `alineacion` (power rankings de la FIFA) van en 0: falta encontrar la fuente.
+Bloques y asientos sí tienen datos: `bloque_categoria` (49,190 filas, los bloques de los mapas oficiales de la FIFA en cada partido) y `asiento` (6,828,969, exactos a la capacidad FIFA de cada estadio en cada partido; la carga completa tarda unos 2 minutos y ocupa unos 800 MB). Las demás tablas de venta (producto, lista_precio, hospitalidad, hospitalidad_partido, cuenta, orden, detalle_orden, boleto y movimiento) están en el esquema pero sin datos. Los catálogos de venta (nivel, amenidad, paquete, categoría y fase de venta) sí tienen datos; categoría incluye las "Delantera" (Front Category 1 a 3) y "Hospitalidad". Las columnas ataque, creatividad y defensa de `alineacion` (power rankings de la FIFA) van en 0: falta encontrar la fuente.

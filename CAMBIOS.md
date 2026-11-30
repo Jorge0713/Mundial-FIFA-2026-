@@ -2,6 +2,14 @@
 
 ## 29 de noviembre de 2026 (el esquema se ajusta al modelo relacional corregido)
 
+- **Bloques y asientos con datos:** `bloque_categoria` tiene 49,190 filas, los bloques de los mapas oficiales de la FIFA de cada estadio en cada uno de sus partidos (`scraper/fuentes/bloques.json`). `asiento` tiene 6,828,969, generados con `generate_series` (`26_genera_asiento.sql`). Cada partido suma exacto la capacidad FIFA de su estadio.
+- **Reglas de los asientos** (`scraper/fuentes/filas.json`):
+  - Filas por anillo según las guías de asientos de cada estadio.
+  - Suites de 16 plazas.
+  - Bloques con dos categorías: mitad y mitad, la más cara al frente.
+  - Delantera: las 5 primeras filas de los bloques de Categoría 1, 2 y 3 con 15 filas o más.
+  - Accesibles: 8 asientos de la última fila.
+- **Formato de fila:** uno solo para todos los estadios, numérico (1, 2, 3…) o letras (A … Z, AA, BB…), según `formato_fila`.
 - **`estadistica_partido`:** sale del esquema por ahora; se decide el lunes con el profe. La posesión regresa a `partido` (`posesion_local`, `posesion_visitante`). El trabajo hecho quedó respaldado fuera del repo, en `Mundial/respaldo_estadistica_partido`.
 - **`asiento`:** nueva columna `estado`, enum `estado_asiento` (`disponible`, `ocupado`), `NOT NULL DEFAULT 'disponible'`. Pasa a `ocupado` cuando se vende.
 - **`orden`:** nueva columna `metodo_pago`, enum `metodo_pago` (`visa`, `mastercard`, `apple_pay`, `google_pay`).
@@ -11,7 +19,7 @@
 - **`bloque_categoria`:** el UNIQUE pasa de (partido_venta_id, nombre) a (partido_venta_id, nombre, categoria_id). Un bloque puede tener varias categorías en el mismo partido: por ejemplo, el 101 con sus primeras filas como "Categoría 1 Delantera" y el resto como "Categoría 1". Que las filas no se repitan entre categorías queda a cargo del generador.
 - **`asiento`:** nueva columna `accesible boolean NOT NULL DEFAULT false`. Solo va en asiento; si un bloque tiene lugares accesibles se calcula. Al generar los asientos: los bloques accesibles con nombre propio (como 109A en Toronto) van completos en true; en los bloques normales con ♿ en el mapa se marcan 8 lugares de la última fila (supuesto).
 - **`asiento.numero`:** pasa de `smallint` a `integer`, para usarlo en la función de compra de boletos sin castear.
-- **Catálogo `categoria`:** pasa de 9 a 13 filas. Se agregan "Categoría 1 Delantera", "Categoría 2 Delantera", "Categoría 3 Delantera" (las Front Category de la FIFA) y "Hospitalidad" (suites y palcos).
+- **Catálogo `categoria`:** queda en 12 filas. Se agregan "Categoría 1 Delantera", "Categoría 2 Delantera", "Categoría 3 Delantera" (las Front Category de la FIFA) y "Hospitalidad" (suites y palcos), y se quita "Accesibilidad" porque la accesibilidad va en `asiento.accesible`.
 
 ## 28 de noviembre de 2026 (V4, observaciones del profe)
 

@@ -20,6 +20,10 @@ const RONDAS = [
   ['Cuartos de final', true], ['Semifinales', true], ['Partido por el tercer lugar', true], ['Final', true],
 ];
 const CATALOGOS = require('./fuentes/catalogos.json');
+// Bloques de los mapas de la FIFA, filas por anillo y formato de fila (numerico o letras)
+const BLOQUES = require('./fuentes/bloques.json');
+const FILAS = require('./fuentes/filas.json');
+const { planEstadio, etiquetaFila } = require('./asientos');
 // Catálogo de eventos: todos los tipos que aparecen en las cronologías de los 104 partidos.
 // Nombre limpio y tipos (Type) de la API que le corresponden; la API repite nombres
 // ("Sorteo de campos" son 79 a 82, "Retraso" 83 y 85). "Falta" es el tiro libre.
@@ -128,7 +132,7 @@ function nombreOficial(o) {
 const ORDEN = ['pais', 'anfitrion', 'grupo', 'ronda', 'seleccion', 'ciudad_sede', 'estadio',
   'personal_seleccion', 'jugador', 'cuerpo_tecnico', 'nivel', 'amenidad', 'nivel_amenidad', 'paquete',
   'categoria', 'fase_venta', 'evento', 'rol', 'partido_venta', 'partido', 'cronologia', 'alineacion',
-  'arbitro', 'arbitraje'];
+  'arbitro', 'arbitraje', 'bloque_categoria'];
 // Subtipos e intermedias: su primera columna no es una secuencia propia
 const SIN_SERIAL = new Set(['jugador', 'cuerpo_tecnico', 'nivel_amenidad', 'alineacion', 'arbitraje']);
 const archivoDe = tabla => {
@@ -149,12 +153,45 @@ function escribir(tabla, columnas, filas) {
   console.log(`${archivoDe(tabla)}: ${filas.length}`);
 }
 
+// Script que genera los asientos de cada bloque_categoria con generate_series (son millones, no van en un INSERT)
+const ARCHIVO_ASIENTOS = `${String(ORDEN.length + 1).padStart(2, '0')}_genera_asiento.sql`;
+function escribirAsientos(planes, categoriaId) {
+  const valores = [];
+  for (const [estadio, partes] of planes)
+    for (const p of partes)
+      valores.push([estadio, p.nombre, categoriaId.get(p.categoria), p.desde, p.hasta, p.porFila, p.extraHasta, p.filasBloque, p.todoDesde, p.ultima]);
+  const lineas = [
+    'CREATE TEMP TABLE plantilla_asiento (estadio_id integer, nombre varchar(10), categoria_id integer, fila_desde integer,',
+    '    fila_hasta integer, por_fila integer, extra_hasta integer, filas_bloque integer, todo_desde integer, ultima_fila boolean);',
+    '',
+    'INSERT INTO plantilla_asiento VALUES',
+    valores.map(v => `    (${v.map(sql).join(', ')})`).join(',\n') + ';',
+    '',
+    'INSERT INTO asiento (asiento_id, bloque_categoria_id, fila, numero, accesible)',
+    'SELECT row_number() OVER (ORDER BY bc.bloque_categoria_id, f.f, n.n), bc.bloque_categoria_id,',
+    `    ${etiquetaFila(FILAS.formato_fila)}, n.n,`,
+    `    (p.todo_desde > 0 AND f.f >= p.todo_desde) OR (p.ultima_fila AND f.f = p.filas_bloque AND n.n <= ${FILAS.accesibles_ultima_fila})`,
+    'FROM bloque_categoria bc',
+    'JOIN partido_venta pv ON pv.partido_venta_id = bc.partido_venta_id',
+    'JOIN plantilla_asiento p ON p.estadio_id = pv.estadio_id AND p.nombre = bc.nombre AND p.categoria_id = bc.categoria_id',
+    'CROSS JOIN LATERAL generate_series(p.fila_desde, p.fila_hasta) AS f(f)',
+    'CROSS JOIN LATERAL generate_series(1, p.por_fila + CASE WHEN f.f <= p.extra_hasta THEN 1 ELSE 0 END) AS n(n);',
+    '',
+    "SELECT setval(pg_get_serial_sequence('asiento', 'asiento_id'), (SELECT MAX(asiento_id) FROM asiento));",
+    '',
+    'DROP TABLE plantilla_asiento;',
+    '',
+  ];
+  fs.writeFileSync(path.join(SALIDA, ARCHIVO_ASIENTOS), lineas.join('\n'));
+  console.log(`${ARCHIVO_ASIENTOS}: ${valores.length} plantillas de bloque (filas ${FILAS.formato_fila})`);
+}
+
 // 00_cargar_todo.sql: esquema, seeds en orden y funciones; borra seeds de tablas que ya no existen
 function escribirCarga() {
   const vigentes = new Set(ORDEN.map(archivoDe));
   for (const f of fs.readdirSync(SALIDA))
-    if (/^\d\d_seed_.+\.sql$/.test(f) && !vigentes.has(f)) { fs.unlinkSync(path.join(SALIDA, f)); console.log(`borrado: ${f}`); }
-  const lineas = ['\\i esquema/01_esquema.sql', ...ORDEN.map(t => `\\i datos_semilla/${archivoDe(t)}`), '\\i esquema/02_funciones.sql', ''];
+    if ((/^\d\d_seed_.+\.sql$/.test(f) && !vigentes.has(f)) || (/^\d\d_genera_asiento\.sql$/.test(f) && f !== ARCHIVO_ASIENTOS)) { fs.unlinkSync(path.join(SALIDA, f)); console.log(`borrado: ${f}`); }
+  const lineas = ['\\i esquema/01_esquema.sql', ...ORDEN.map(t => `\\i datos_semilla/${archivoDe(t)}`), `\\i datos_semilla/${ARCHIVO_ASIENTOS}`, '\\i esquema/02_funciones.sql', ''];
   fs.writeFileSync(path.join(SALIDA, '00_cargar_todo.sql'), lineas.join('\n'));
 }
 
@@ -451,6 +488,25 @@ function escribirCarga() {
     filasArb.push([d.partido, arbitroId.get(d.arbitro), rolId.get(d.tipo)]);
   }
   escribir('arbitraje', ['partido_id', 'arbitro_id', 'rol_id'], filasArb);
+
+  // 25 Bloque_categoria y asientos: los bloques de cada estadio (mapas de la FIFA) en cada uno de sus
+  // partidos. Un bloque puede tener varias categorías (delantera al frente, esquinas de otra categoría).
+  // Los asientos de cada estadio suman exacto su capacidad FIFA (lo valida planEstadio).
+  const categoriaId = new Map(C.categoria.map((x, i) => [x.nombre, i + 1]));
+  const planes = new Map();
+  for (const s of est) {
+    const nombre = txt(s.Name);
+    if (!BLOQUES[nombre]) throw new Error('Sin bloques en fuentes/bloques.json: ' + nombre);
+    const plan = planEstadio(nombre, BLOQUES[nombre], FILAS, DATO_ESTADIO.get(nombre).capacidad_fifa);
+    for (const p of plan) if (!categoriaId.has(p.categoria)) throw new Error(`${nombre}: categoría ${p.categoria} no está en el catálogo`);
+    planes.set(estadioId.get(s.IdStadium), plan);
+  }
+  const filasBC = [];
+  for (const p of porNumero)
+    for (const parte of planes.get(estadioId.get(p.Stadium.IdStadium)))
+      filasBC.push([filasBC.length + 1, p.MatchNumber, categoriaId.get(parte.categoria), parte.nombre]);
+  escribir('bloque_categoria', ['bloque_categoria_id', 'partido_venta_id', 'categoria_id', 'nombre'], filasBC);
+  escribirAsientos(planes, categoriaId);
 
   escribirCarga();
 })().catch(e => { console.error(e.message); process.exit(1); });

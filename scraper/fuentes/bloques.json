@@ -1,0 +1,366 @@
+{
+  "_fuentes": {
+    "mapas": "Mapas oficiales de asientos de la FIFA para el Mundial 2026 (carpeta Mundial/Estadios, archivos FWC26_*_Map.png), transcritos a mano.",
+    "formato": "categorias: bloques de cada color del mapa (dorado Categoría 1, rojo Categoría 2, azul Categoría 3, verde Categoría 4); un rango se escribe con dos puntos, 101..136 = todos los números seguidos (los nombres pueden llevar guion, como T1-01). Un bloque puede estar en dos categorías (por ejemplo una esquina verde dentro de un bloque azul). accesibles: bloques con el símbolo de silla de ruedas. hospitalidad: suites y palcos de las franjas grises, cada uno será un bloque de categoría Hospitalidad con el nombre indicado. no_vendible: franjas grises que no se venden (prensa, invitados de la FIFA, estudios). accesible_fraccion: bloques donde solo una parte de los asientos es accesible (0.25 = la cuarta parte). Las claves de hospitalidad con \"(inferido)\" son nombres inventados con sentido porque el letrero del mapa no se lee (decisión del usuario).",
+    "consultado": "2026-11-29"
+  },
+  "Estadio Kansas City": {
+    "mapa": "FWC26_Kansas_Map.png",
+    "categorias": {
+      "Categoría 1": ["101..136", "201..221", "227..246"],
+      "Categoría 2": ["301..305", "320..328", "343..346"],
+      "Categoría 3": ["306..319", "329..342"],
+      "Categoría 4": ["307", "318", "330", "341"]
+    },
+    "accesibles": ["102", "103", "104", "105", "108", "109", "111", "112", "115", "117", "121", "123", "126", "127", "129", "130", "133", "134", "135", "203", "212", "214", "221", "320", "321", "322", "323", "324", "325", "326", "327", "328"],
+    "hospitalidad": {
+      "Suites 101-136": "S101..S136",
+      "Suites 201-246": "S201..S246",
+      "Suites BS1-8": "BS1..BS8"
+    },
+    "no_vendible": ["VVIP", "MEDIA", "S1-S2-S3"],
+    "notas": "Los bloques 222 a 226 no existen: en su lugar está la franja Suites BS1-8. Las cuatro esquinas verdes (Categoría 4) no tienen número propio; se asignan al bloque azul de la esquina (307, 318, 330 y 341), que queda con Categoría 3 y Categoría 4."
+  },
+  "Estadio Atlanta": {
+    "mapa": "FWC26_Atlanta_Map.png",
+    "categorias": {
+      "Categoría 1": ["101..107", "108C..112C", "113..125", "126C..130C", "131..136", "208", "209", "C210", "C211", "C212", "213", "214", "234", "235", "C236", "C237", "C238", "239", "240"],
+      "Categoría 2": ["201..207", "215..233", "241..247", "308..315", "336..343"],
+      "Categoría 3": ["301..307", "316..335", "344..350", "342"],
+      "Categoría 4": ["309..314"]
+    },
+    "accesibles": ["105", "107", "108C", "113", "115", "119", "122", "123", "125", "126C", "128C", "130C", "131", "133", "134", "135", "136", "202", "207", "C211", "215", "220", "221", "226", "228", "234", "C238", "240", "241", "244", "246", "247", "301", "305", "308", "310", "312", "315", "318", "329", "333", "336", "338", "340"],
+    "hospitalidad": {
+      "SB S101-S111": "S101..S111",
+      "SB S123-S197": "S123..S197",
+      "SB S201-S237": "S201..S237",
+      "SB S276-S297": "S276..S297",
+      "SB GC10-GC19": "GC10..GC19",
+      "SB GC20-GC30": "GC20..GC30",
+      "SB CS1-CS10": "CS1..CS10",
+      "106 S1-S7": "106S1..106S7",
+      "114 S1-S7": "114S1..114S7",
+      "124 S1-S7": "124S1..124S7",
+      "132 S1-S7": "132S1..132S7",
+      "FL1-FL8": "FL1..FL8",
+      "FL9-FL16": "FL9..FL16",
+      "LL221-LL225": "LL221..LL225"
+    },
+    "no_vendible": [],
+    "notas": "Franja verde (Categoría 4) sobre los bloques rojos 309 a 314: se asigna a esos bloques, que quedan con Categoría 2 y 4. Pedazo azul (Categoría 3) bajo el 342: el 342 queda con Categoría 2 y 3. Los íconos de accesibilidad sobre las franjas grises se asignan al bloque 200 de junto. No hay bloques 200 en el costado izquierdo (entre 201 y 247)."
+  },
+  "Estadio Boston": {
+    "mapa": "FWC26_Boston_Map.png",
+    "categorias": {
+      "Categoría 1": ["101..143", "CL6..CL13", "CL28..CL35"],
+      "Categoría 2": ["201..205", "214..218", "223..227", "236..240", "301..318", "322..340"],
+      "Categoría 3": ["301..304", "315..317", "324..326", "337..340"],
+      "Categoría 4": ["318", "323"]
+    },
+    "accesibles": ["103", "107", "110", "112", "115", "117", "120", "124", "130", "133", "137", "139", "142", "CL7", "CL8", "CL9", "CL10", "CL11", "CL12", "CL28", "CL29", "CL30", "CL31", "CL32", "CL33", "CL34", "CL35", "215", "216", "303", "305", "309", "311", "314", "326", "327", "331", "333", "336"],
+    "hospitalidad": {
+      "Suites B9 to B31 (franja superior 1, leída por el usuario)": "B9..B31",
+      "Suites R9 to R31 (inferido)": "R9..R31",
+      "Suites B60 to B80 (inferido)": "B60..B80",
+      "Suites R60 to R80 (inferido)": "R60..R80"
+    },
+    "no_vendible": [],
+    "notas": "El anillo 300 tiene dos partes con el mismo número: la franja de abajo es roja (Categoría 2) y la de arriba puede ser azul o verde. Por eso 301-304, 315-317, 324-326 y 337-340 quedan con Categoría 2 y 3, y 318 y 323 con Categoría 2 y 4. El 322 solo es franja roja. No existen 319 a 321. Franja superior 1: Suites B9 to B31 (la leyó el usuario). Las otras tres franjas no se leen: PENDIENTE. Pistas externas: TickPick dice que las suites del lado este van del 11 al 30 y las del oeste del 61 al 80, y A View From My Seat muestra las suites B64 y R70, así que la franja superior 2 sería R9 a R31 y las de abajo B y R del 60 al 80, sin confirmar. Las suites marcadas \"(inferido)\" no se leen en el mapa: se inventaron con sentido a partir de lo que se alcanza a leer y de la numeración del estadio (decisión del usuario, 29/11/2026)."
+  },
+  "Estadio Dallas": {
+    "mapa": "FWC26_Dallas_Map.png",
+    "categorias": {
+      "Categoría 1": ["101..103", "C106..C115", "118..129", "C132..C139", "142..150", "201..205", "C206..C214", "215..230", "C231..C239", "240..250", "C307..C314", "C332..C339"],
+      "Categoría 2": ["301..305", "316..330", "341..350", "401..424", "431..454"],
+      "Categoría 3": ["401..406", "419..436", "449..460"],
+      "Categoría 4": ["401", "424", "431", "454"]
+    },
+    "accesibles": ["118", "119", "144", "145", "150", "C111", "C112", "C136", "C137", "C207", "C208", "C209", "223", "224", "228", "301", "328", "C308", "C336", "C337", "C338", "402", "408", "412", "416", "422", "433", "434", "437", "439", "447", "450"],
+    "hospitalidad": {
+      "Suite OS1": "OS1",
+      "Suites R1-R20": "R1..R20",
+      "Suites L1-L10": "L1..L10",
+      "EL01-EL06": "EL01..EL06",
+      "EL07-EL14": "EL07..EL14",
+      "Suites ST631-ST660 (inferido)": "ST631..ST660",
+      "Suites SH546-SH590 (inferido)": "SH546..SH590",
+      "Suites SV445-SV488 (inferido)": "SV445..SV488",
+      "Suites SV401-SV444 (inferido)": "SV401..SV444",
+      "Suites SH501-SH545 (inferido)": "SH501..SH545",
+      "Suites ST601-ST630 (inferido)": "ST601..ST630",
+      "Suites HF201-HF250 (inferido)": "HF201..HF250"
+    },
+    "no_vendible": [],
+    "notas": "El anillo 400 tiene dos partes: la de abajo es roja (Categoría 2) en todos; la de arriba es roja en 407-418 y 437-448 y azul en 401-406, 419-424, 431-436 y 449-454 (Categoría 2 y 3). 401, 424, 431 y 454 además tienen una esquina verde (Categoría 4). 425-430 y 455-460 son las gradas sueltas de los costados (solo Categoría 3). No existen 104, 105, 116, 117, 130, 131, 140, 141, 306, 315, 331 ni 340. El bloque que se lee C229 junto al 240 se tomó como C239. Las franjas grandes de suites se leen mal y mis lecturas se enciman: PENDIENTE que el usuario las confirme. Las suites marcadas \"(inferido)\" no se leen en el mapa: se inventaron con sentido a partir de lo que se alcanza a leer y de la numeración del estadio (decisión del usuario, 29/11/2026)."
+  },
+  "Estadio Guadalajara": {
+    "mapa": "FWC26_Guadalajara_Map.png",
+    "categorias": {
+      "Categoría 1": ["T1-01..T1-38"],
+      "Categoría 2": ["T2-01..T2-08", "T2-19..T2-32", "T2-43..T2-48"],
+      "Categoría 3": ["T2-09..T2-18", "T2-33..T2-42"],
+      "Categoría 4": ["T2-14", "T2-37"]
+    },
+    "accesibles": ["T1-05", "T1-06", "T1-07", "T1-10", "T1-11", "T1-14", "T1-15", "T1-16", "T1-24", "T1-25", "T1-26", "T1-29", "T1-30", "T1-32", "T1-33", "T1-34", "T1-35", "T1-36", "T1-37"],
+    "hospitalidad": {
+      "49": "49",
+      "50": "50",
+      "Suites PL1-1 to PL1-173": "PL1-1..PL1-173",
+      "Suites PL2-3 to PL2-162": "PL2-3..PL2-162"
+    },
+    "no_vendible": [],
+    "notas": "T1 = anillo inferior (todo Categoría 1), T2 = anillo superior. T2-14 y T2-37 son mitad azul y mitad verde (Categoría 3 y 4). Las zonas grises 49 y 50 (abajo, al centro) se tomaron como palcos de hospitalidad: CONFIRMAR con el usuario."
+  },
+  "Estadio Houston": {
+    "mapa": "FWC26_Houston_Map.png",
+    "categorias": {
+      "Categoría 1": ["101..140", "301..356", "H320", "H327", "H348", "H349", "H354", "H355"],
+      "Categoría 2": ["501..552", "604..613", "630..639"],
+      "Categoría 3": ["601..603", "614..616", "618..625", "627..629", "640..642", "644..651", "720..723", "746..749"],
+      "Categoría 4": ["617", "626", "643", "652", "717..719", "724..726", "743..745", "750..752"]
+    },
+    "accesibles": ["105", "110", "112", "117", "128", "130", "134", "136", "137", "302", "306", "316", "318", "339", "350", "501", "503", "509", "515", "517", "519", "522", "525", "526", "527", "533", "537", "539", "541", "545", "548", "551", "724", "745", "750"],
+    "hospitalidad": {
+      "Suites 201 - 239": "S201..S239",
+      "Suites 250 - 288": "S250..S288",
+      "Suites 401 - 443": "S401..S443",
+      "Suites 450 - 494": "S450..S494",
+      "Suites 861 - 883": "S861..S883",
+      "H323": "H323",
+      "H324": "H324",
+      "Founders suite": "FOUNDERS"
+    },
+    "no_vendible": [],
+    "notas": "100 y 300 son Categoría 1; 500 Categoría 2; 600 mezcla rojo, azul y verde; 700 son las gradas delgadas de los costados (azul al centro, verde en las puntas). H323 y H324 son grises (hospitalidad); las demás H (H320, H327, H348, H349, H354, H355) son doradas. Hay cuatro cajitas doradas junto a 326 y 321 con letrero ilegible que no se incluyeron. Los nombres de suites llevan S para no chocar con los bloques."
+  },
+  "Estadio Los Angeles": {
+    "mapa": "FWC26_Los-Angeles.png",
+    "categorias": {
+      "Categoría 1": ["C100", "101..106", "C107..C110", "VIP111", "VIP112", "C113..C118", "119..124", "C125..C130", "VIP131", "VIP132", "C133..C137", "200..214", "C215..C217", "VIP218..VIP220", "C221..C223", "224..241", "C242..C244", "VIP245..VIP247", "C248..C250"],
+      "Categoría 2": ["300..353", "400..457", "510..519", "535..545"],
+      "Categoría 3": ["504..509", "520..534", "546..553"],
+      "Categoría 4": ["504", "525", "526", "553"]
+    },
+    "accesibles": ["101", "105", "123", "124", "C109", "C110", "C113", "C114", "C116", "C127", "C128", "C129", "C130", "C133", "C134", "C137", "201", "204", "205", "210", "213", "224", "226", "227", "228", "230", "232", "234", "235", "237", "238", "239", "C215", "C223", "C242", "C250", "VIP220", "VIP247", "301", "307", "312", "323", "331", "335", "341", "404", "405", "406", "409", "413", "421", "424", "427", "432", "433", "434", "435", "437", "440", "443", "444", "447", "450", "453", "454", "456", "457"],
+    "hospitalidad": {
+      "Suites 2E-1 / 2E-13": "2E-1..2E-13",
+      "Suites 4E-1 / 4E-20": "4E-1..4E-20",
+      "Suites 5E-1 / 5E-20": "5E-1..5E-20",
+      "Suites 7E-1 / 7E-29": "7E-1..7E-29",
+      "Suites 2W-1 / 2W-13": "2W-1..2W-13",
+      "Suites 4W-1 / 4W-19": "4W-1..4W-19",
+      "Suites 5W-1 / 5W-19": "5W-1..5W-19",
+      "Suites 7W-1 / 7W-16": "7W-1..7W-16",
+      "4W-20": "4W-20",
+      "5W-20": "5W-20",
+      "4SE": "4SE",
+      "5SE": "5SE",
+      "Suites 2N-1 / 2N-10 (inferido)": "2N-1..2N-10",
+      "Suites 2S-1 / 2S-10 (inferido)": "2S-1..2S-10"
+    },
+    "no_vendible": [],
+    "notas": "100 y 200 son Categoría 1 (con bloques C de club y VIP); 300 y 400 son rojos completos (400 es el anillo delgado, numerado 400 a 457); 500 mezcla rojo, azul y verde. 504, 525, 526 y 553 son mitad azul y mitad verde (Categoría 3 y 4). Las franjas de suites de los costados no se leen: PENDIENTE. Las suites marcadas \"(inferido)\" no se leen en el mapa: se inventaron con sentido a partir de lo que se alcanza a leer y de la numeración del estadio (decisión del usuario, 29/11/2026)."
+  },
+  "Estadio Ciudad de México": {
+    "mapa": "FWC26_Mexico-City_Map.png",
+    "categorias": {
+      "Categoría 1": ["101..121", "122A..136A", "137..146", "101D..103D", "109D..111D", "122B..136B", "122D..127D", "131D..136D", "138D..146D", "201..257", "301..342", "304P", "305P", "312D..315D", "334D..337D", "421..468"],
+      "Categoría 2": ["501..568", "606..613", "641..649"],
+      "Categoría 3": ["602..605", "614..617", "620..625", "629..634", "637..640", "650", "656..660", "664..669"],
+      "Categoría 4": ["601", "618", "619", "635", "636", "670"]
+    },
+    "accesibles": ["122D..127D", "131D..136D", "138D..146D", "311", "312D..315D", "334D..337D", "338"],
+    "hospitalidad": {
+      "Suites A-01 to A-42": "A-01..A-42",
+      "Suites B-01 to B-40": "B-01..B-40",
+      "OL1A 1-8": "OL1A-1..OL1A-8",
+      "OL1B 1-7": "OL1B-1..OL1B-7",
+      "OL2-1 to OL2-3": "OL2-1..OL2-3",
+      "Suites OL3-1 to OL3-14": "OL3-1..OL3-14",
+      "Suites EJEC01-EJEC11": "EJEC01..EJEC11",
+      "Suites EJEC12-EJEC22": "EJEC12..EJEC22",
+      "PC01 - PC25": "PC01..PC25",
+      "SP01 to SP20": "SP01..SP20",
+      "Suites level 1000 (inferido)": "1001..1020",
+      "Suites level 2000 (inferido)": "2001..2020",
+      "Suites level 3000 (inferido)": "3001..3020",
+      "Suites N01 a N20 (inferido)": "N01..N20",
+      "Suites S01 a S20 (inferido)": "S01..S20",
+      "Palcos RN51 a RN67 (inferido de lo que se alcanza a leer)": "RN51..RN67",
+      "Palcos RS21 a RS37 (inferido de lo que se alcanza a leer)": "RS21..RS37"
+    },
+    "no_vendible": [],
+    "notas": "Las filas chicas B y D del anillo 100 son bloques propios (no se juntan con su bloque principal): 122B-136B, 122D-127D, 131D-136D (128-130 no tienen fila D), 138D-146D, 101D-103D y 109D-111D (104-108 y 112-121 no tienen fila D). En el 300 también hay bloques D: 312D-315D y 334D-337D. Los símbolos de accesibilidad están sobre las filas D. El anillo 400 solo va de 421 a 468. En el 600 no existen 626-628, 651-655 ni 661-663. 304P y 305P son doradas. Las suites sin nombre por suite y los palcos RN/RS quedan PENDIENTES. Las suites marcadas \"(inferido)\" no se leen en el mapa: se inventaron con sentido a partir de lo que se alcanza a leer y de la numeración del estadio (decisión del usuario, 29/11/2026)."
+  },
+  "Estadio Miami": {
+    "mapa": "FWC26_Miami_Map.png",
+    "categorias": {
+      "Categoría 1": ["101..107", "110", "111", "111T", "114..122", "125", "125T", "126", "129..135", "138", "139", "139T", "142..144", "72", "148..150", "153", "153T", "154", "201..256"],
+      "Categoría 2": ["311..324", "340..352"],
+      "Categoría 3": ["301..310", "325..339", "353..356"],
+      "Categoría 4": ["308", "328", "336", "356"]
+    },
+    "accesibles": ["101", "104", "107", "117", "118", "119", "129", "132", "135", "142", "143", "144", "148", "149", "150", "210", "211", "213", "225", "226", "227", "228", "236", "238", "239", "241", "251", "252", "253", "254", "321", "322", "330", "343", "344", "345", "348", "349", "350"],
+    "hospitalidad": {
+      "Suites S1 - S9": "S1..S9",
+      "72 LRB1": "72LRB1",
+      "72 LRB2": "72LRB2",
+      "Suites 201A-255A (inferido)": "201A..255A",
+      "Suites 201B-255B (inferido)": "201B..255B",
+      "Suites M12A-M50A (inferido)": "M12A..M50A",
+      "Suites M12B-M50B (inferido)": "M12B..M50B",
+      "Field suites FL1-FL8 (inferido)": "FL1..FL8"
+    },
+    "no_vendible": [],
+    "notas": "Las gradas de los costados (301-308 y 328-336) son azules con una franja verde en la orilla de 308, 328, 336 y 356 (Categoría 3 y 4). Las esquinas en diagonal: 309-310, 325-327, 337-339 y 353-355 son azules; 311-312, 324, 340 y 352 rojas. El bloque 72 (centro abajo) es dorado; 72 LRB1 y 72 LRB2 se tomaron como palcos. Las suites A/B y M quedan PENDIENTES. Las suites marcadas \"(inferido)\" no se leen en el mapa: se inventaron con sentido a partir de lo que se alcanza a leer y de la numeración del estadio (decisión del usuario, 29/11/2026)."
+  },
+  "Estadio Monterrey": {
+    "mapa": "FWC26_Monterrey_Map.png",
+    "categorias": {
+      "Categoría 1": ["101..138", "CSO-A", "CSO-B", "CSO-C", "CSO-D", "CSO-E", "CSO-F", "CSO-G", "CSP-A", "CSP-B", "CSP-C", "CSP-D", "CSP-E", "CSP-F", "CSP-G"],
+      "Categoría 2": ["203..217", "235..251"],
+      "Categoría 3": ["201", "202", "218..234", "252", "253"],
+      "Categoría 4": ["227"]
+    },
+    "accesibles": ["101", "102", "103", "105", "106", "108", "110", "112", "114", "115", "116", "117", "119", "120", "122", "123", "124", "125", "127", "129", "131", "133", "134", "135", "136"],
+    "hospitalidad": {
+      "Suites 1 - 108": "S1..S108",
+      "Suites 109 - 216": "S109..S216"
+    },
+    "no_vendible": [],
+    "notas": "100 es todo Categoría 1, con los bloques de club CSO-A a CSO-G (arriba) y CSP-A a CSP-G (abajo); las tiras chicas CSO-C/D/E y CSP-C/D/E junto a los cuadros grises son parte de esos mismos bloques. Los dos cuadros grises sin letrero (arriba y abajo, al centro) no se incluyeron. 227 es mitad azul y mitad verde (Categoría 3 y 4). No existen 139 ni 254 en adelante."
+  },
+  "Estadio Nueva York/Nueva Jersey": {
+    "mapa": "FWC26_NYNJ_Map.png",
+    "categorias": {
+      "Categoría 1": ["101", "103", "104", "106", "108", "109", "110", "111A", "111C", "112", "113", "114", "115A", "115C", "116", "117", "118", "121", "123", "124", "126", "128", "129", "131", "133", "134", "135", "137", "139", "140", "142", "143", "144", "146", "148", "149", "205A", "206A", "207A", "207C", "208..213", "215..219", "220A", "220C", "221A", "222A", "230A", "231A", "232A", "232C", "233..237", "239..244", "245A", "245C", "246A", "247A"],
+      "Categoría 2": ["201", "202A", "202B", "203A", "203B", "204", "223", "224A", "224B", "225A", "225B", "226", "227A", "227B", "228A", "228B", "229", "248", "249A", "249B", "250A", "250B", "307..320", "332..345"],
+      "Categoría 3": ["301..306", "321..331", "346..350"],
+      "Categoría 4": ["306", "321", "331", "346"]
+    },
+    "accesibles": ["103", "111C", "115C", "116", "118", "124", "128", "133", "137", "140", "149", "203A", "209", "213", "218", "224A", "225A", "228A", "234", "236", "241", "243", "249A", "250B", "314", "317", "327", "330", "339"],
+    "hospitalidad": {
+      "SB 2-01 to 2-05": "2-01..2-05",
+      "SB 3-01 to 3-30": "3-01..3-30",
+      "SB 3-50 to 3-80": "3-50..3-80",
+      "SB 5-01 to 5-39": "5-01..5-39",
+      "SB 5-50 to 5-88": "5-50..5-88",
+      "SB 6-01 to 6-39": "6-01..6-39",
+      "SB 6-50 to 6-67": "6-50..6-67",
+      "SB CM01 to CM20": "CM01..CM20",
+      "204B": "204B",
+      "205B": "205B",
+      "206B": "206B",
+      "222B": "222B",
+      "230B": "230B",
+      "245B-247B (inferido, igual que 204B-206B)": "245B..247B"
+    },
+    "no_vendible": [],
+    "notas": "Aquí las letras A, B y C solo dividen bloques (203A y 203B son mitades), no son accesibilidad. Las tiras delgadas grises con B (204B, 205B, 206B, 222B, 230B) se tomaron como hospitalidad. 306, 321, 331 y 346 son mitad azul y mitad verde (Categoría 3 y 4). No existen 214 ni 238; el anillo 100 salta números (102, 105, 107, etc.). Las suites marcadas \"(inferido)\" no se leen en el mapa: se inventaron con sentido a partir de lo que se alcanza a leer y de la numeración del estadio (decisión del usuario, 29/11/2026)."
+  },
+  "Estadio Filadelfia": {
+    "mapa": "FWC26_Philadelphia_Map.png",
+    "categorias": {
+      "Categoría 1": ["101..138", "NET-1", "MC2-MC3"],
+      "Categoría 2": ["C1..C6", "C15..C27", "C35..C40", "M7..M14", "NET-2", "NET-3", "232", "PHLITE", "SW-T-1", "201..205", "223..227", "233..237", "242..244"],
+      "Categoría 3": ["206", "207", "209..222", "228..231", "239..241"],
+      "Categoría 4": ["207", "219", "231", "239"]
+    },
+    "accesibles": ["104", "105", "106", "112", "113", "118", "119", "122", "126", "131", "136", "137", "C4", "C6", "C21", "C25", "202", "222", "223", "226", "227", "232", "235", "242", "243", "NET-2", "NET-3", "SW-T-1"],
+    "hospitalidad": {
+      "CS101 - CS160": "CS101..CS160",
+      "CS161 - CS177": "CS161..CS177",
+      "LS1 - LS42": "LS1..LS42",
+      "LS43 - LS72": "LS43..LS72",
+      "PC73 - PC86": "PC73..PC86",
+      "R7S90-R7S99": "R7S90..R7S99",
+      "Field Suite Left": "FSL",
+      "Field Suite Right": "FSR"
+    },
+    "no_vendible": [],
+    "notas": "El anillo intermedio es rojo: bloques C (club) arriba y abajo y bloques M en el costado derecho; en la esquina de arriba a la izquierda hay tiras chicas 232, NET-1 (dorada), NET-2 y NET-3; abajo a la derecha PHLITE y SW-T-1 (rojas); MC2-MC3 es una tira dorada abajo a la izquierda. 207, 219, 231 y 239 tienen la punta verde (Categoría 3 y 4). No existen C7-C14, C28-C34, 208 ni 238."
+  },
+  "Estadio de la Bahía de San Francisco": {
+    "mapa": "FWC26_San-Francisco_Map.png",
+    "categorias": {
+      "Categoría 1": ["101..146", "212..220", "236..242"],
+      "Categoría 2": ["201..211", "221..235", "243..246", "301..328"],
+      "Categoría 3": ["401..422"],
+      "Categoría 4": ["401", "422"]
+    },
+    "accesibles": ["101", "102", "104", "105", "106", "108", "111", "112", "115", "117", "119", "122", "124", "125", "127", "129", "130", "132", "134", "135", "136", "137", "138", "139", "140", "141", "142", "144", "146", "213", "214", "217", "218", "232", "235", "236", "237", "238", "240", "241", "242", "243", "246", "304", "305", "309", "310", "312", "314", "316", "318", "319", "320", "323", "324", "325", "402"],
+    "hospitalidad": {
+      "Suites OC1 - OC22": "OC1..OC22",
+      "Suites OC23 - OC34 (inferido)": "OC23..OC34",
+      "Suites OC35 - OC46 (inferido)": "OC35..OC46",
+      "Suites de costado SC1 - SC20 (inferido)": "SC1..SC20",
+      "Suites 501 (inferido)": "S501..S520",
+      "Suites 601 (inferido)": "S601..S620",
+      "Suites 701 (inferido)": "S701..S720",
+      "Suites 801 (inferido)": "S801..S820",
+      "Terrace Level (inferido)": "TL1..TL10"
+    },
+    "no_vendible": [],
+    "notas": "200 mezcla rojo (costados y esquinas) y dorado (212-220 arriba y 236-242 abajo). 300 es un anillo rojo delgado. 400 es azul con las puntas 401 y 422 en verde (Categoría 3 y 4). Casi todas las suites tienen letreros ilegibles: PENDIENTE. Las suites marcadas \"(inferido)\" no se leen en el mapa: se inventaron con sentido a partir de lo que se alcanza a leer y de la numeración del estadio (decisión del usuario, 29/11/2026)."
+  },
+  "Estadio de Seattle": {
+    "mapa": "FWC26_Seattle_Map.png",
+    "categorias": {
+      "Categoría 1": ["100..151", "203..215", "229..241"],
+      "Categoría 2": ["305..313", "321..323", "331..339", "146", "147", "149", "150", "300", "344"],
+      "Categoría 3": ["300..304", "314..320", "324..330", "340..344"],
+      "Categoría 4": ["300", "344"]
+    },
+    "accesibles": ["101", "104", "105", "107", "108", "109", "110", "112", "113", "114", "115", "116", "117", "118", "119", "120", "121", "122", "123", "124", "125", "126", "127", "128", "130", "131", "132", "134", "136", "138", "140", "141", "143", "145", "146", "147", "149", "150", "151", "203", "208", "209", "210", "215", "229", "236", "241", "300..320", "324..344"],
+    "hospitalidad": {
+      "Suites SB01-SB30 arriba (inferido)": "SB01..SB30",
+      "Suites SB31-SB60 abajo (inferido)": "SB31..SB60",
+      "Suites de esquina SC1-SC8 (inferido)": "SC1..SC8"
+    },
+    "no_vendible": [],
+    "notas": "La grada suelta del lado izquierdo repite los números 146, 147, 149 y 150 (dorados) y tiene una parte roja sin número: se tomó como parte de esos mismos bloques, que quedan con Categoría 1 y 2. Las tiras rojas sin número junto a 300 y 344 se asignaron a esos bloques (300 y 344 quedan con Categoría 2, 3 y 4). Casi todos los bloques 300 tienen símbolo de accesibilidad. Suites ilegibles: PENDIENTE. Las suites marcadas \"(inferido)\" no se leen en el mapa: se inventaron con sentido a partir de lo que se alcanza a leer y de la numeración del estadio (decisión del usuario, 29/11/2026)."
+  },
+  "Estadio de Toronto": {
+    "mapa": "FWC26_Toronto_Map.png",
+    "categorias": {
+      "Categoría 1": ["101", "102", "104..132", "100A", "105A", "106A", "109A", "110A", "124A", "132A", "203..211", "206A", "208A", "218A", "219..227"],
+      "Categoría 2": ["204..210", "219..227", "203A", "228A", "321A", "325A"],
+      "Categoría 3": ["201", "202", "212", "212A", "213..218", "213A..217A", "229..234"],
+      "Categoría 4": ["201", "212A", "218", "228", "229"]
+    },
+    "accesibles": ["100A", "105A", "106A", "109A", "110A", "124A", "132A", "115", "206A", "208A", "213A", "214A", "215A", "216A", "217A", "218A", "203A", "228A", "321A", "325A"],
+    "hospitalidad": {
+      "Suites 2-13": "S2..S13",
+      "Suites 18-30": "S18..S30",
+      "Suites 32-44": "S32..S44",
+      "Suites 3001 to 3014": "S3001..S3014",
+      "Suites 3801 to 3818": "S3801..S3818",
+      "LB-1": "LB-1",
+      "LB-2a/2b": "LB-2A..LB-2B"
+    },
+    "no_vendible": ["VVIP"],
+    "notas": "Aquí sí, los bloques con A y símbolo de silla de ruedas (100A, 105A, 106A, 109A, 110A, 124A, 132A, 206A, 208A, 213A-218A, 203A, 228A, 321A, 325A) son plataformas accesibles. Arriba, 204-210 son rojos y tienen debajo una tira dorada con los mismos números (Categoría 2 y 1); 203 y 211 solo son la tira dorada. Abajo, 219-227 son rojos con una tira dorada arriba (Categoría 2 y 1). 212A aparece dos veces (el bloque azul grande y la tira delgada junto al 112): se tomó como un solo bloque y una cuarta parte de sus asientos va como accesible (decisión del usuario). 201, 212A, 218 y 229 tienen orilla verde; 228 es todo verde.",
+    "accesible_fraccion": {
+      "212A": 0.25
+    }
+  },
+  "Estadio BC Place Vancouver": {
+    "mapa": "FWC26_Vancouver_Map.png",
+    "categorias": {
+      "Categoría 1": ["201..204", "206", "207", "209..219", "221", "222", "224..231", "233", "234", "236..246", "248", "249", "251..254", "336..346"],
+      "Categoría 2": ["406..422", "433..449"],
+      "Categoría 3": ["401..405", "423..432", "450..454"],
+      "Categoría 4": ["426..430", "452..454", "401..403"]
+    },
+    "accesibles": ["201", "206", "210", "214", "215", "218", "222", "229", "233", "237", "246", "249", "346", "407", "413", "414", "415", "421", "428", "435", "441", "442", "448", "454"],
+    "hospitalidad": {
+      "Suites 41 to 52": "S41..S52",
+      "Suite BC - Suites 01 to 09": "S01..S09",
+      "Suite BC": "BC",
+      "Suites 10 to 40 (inferido de lo que se alcanza a leer)": "S10..S40",
+      "SB54 (inferido de lo que se alcanza a leer)": "SB54"
+    },
+    "no_vendible": ["VVIP"],
+    "notas": "200 y 300 son Categoría 1 (no existen 205, 208, 220, 223, 232, 235, 247 ni 250). Las orillas verdes de las gradas de los costados (afuera de 426-430 y de 452-454 y 401-403) se asignaron a esos bloques azules (Categoría 3 y 4). Hay dos zonas en verde claro rayado (junto a 448 y junto a 248-249) que NO vienen en la leyenda: no se incluyeron, CONFIRMAR con el usuario. Las suites marcadas \"(inferido)\" no se leen en el mapa: se inventaron con sentido a partir de lo que se alcanza a leer y de la numeración del estadio (decisión del usuario, 29/11/2026)."
+  }
+}

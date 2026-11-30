@@ -23,4 +23,6 @@
 \i datos_semilla/22_seed_alineacion.sql
 \i datos_semilla/23_seed_arbitro.sql
 \i datos_semilla/24_seed_arbitraje.sql
+\i datos_semilla/25_seed_bloque_categoria.sql
+\i datos_semilla/26_genera_asiento.sql
 \i esquema/02_funciones.sql
