@@ -20,7 +20,7 @@ CREATE TYPE tipo_movimiento AS ENUM ('transferencia', 'reventa');
 CREATE TYPE estado_movimiento AS ENUM ('pendiente', 'aceptada', 'rechazada');
 CREATE TYPE estado_asiento AS ENUM ('disponible', 'ocupado');
 CREATE TYPE metodo_pago AS ENUM ('visa', 'mastercard', 'apple_pay', 'google_pay');
-CREATE TYPE tipo_boleto AS ENUM ('individual', 'abono_sede', 'abono_seleccion', 'condicional');
+CREATE TYPE tipo_boleto AS ENUM ('individual', 'abono_sede', 'abono_seleccion');
 
 CREATE TABLE pais (
     pais_id     serial,

@@ -66,10 +66,6 @@
     { "nombre": "Categoría 3", "descripcion": "Fuera de las categorías 1 y 2, generalmente en grada superior." },
     { "nombre": "Categoría 3 Delantera", "descripcion": "Primeras filas de la categoría 3 (Front Category 3)." },
     { "nombre": "Categoría 4", "descripcion": "La más económica, fuera de las categorías 1 a 3, en grada superior." },
-    { "nombre": "Aficionados sección referente", "descripcion": "Boleto de aficionado de selección, la zona más cercana al campo." },
-    { "nombre": "Aficionados sección estándar", "descripcion": "Boleto de aficionado de selección, detrás de la sección referente." },
-    { "nombre": "Aficionados sección económica", "descripcion": "Boleto de aficionado de selección, detrás de la sección estándar." },
-    { "nombre": "Aficionados grada básica", "descripcion": "Boleto de aficionado asignado directamente por cada federación." },
     { "nombre": "Hospitalidad", "descripcion": "Suites y palcos de los paquetes de hospitalidad; en los mapas de la FIFA son las zonas sin color de categoría." }
   ],
   "fase_venta": [
