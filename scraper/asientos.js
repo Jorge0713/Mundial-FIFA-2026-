@@ -32,8 +32,9 @@ function anilloDe(reglas, bloque) {
 }
 
 // Plan de un estadio: partes de bloque (nombre, categoría, filas desde/hasta) y sus asientos.
-// La suma de asientos da exacto la capacidad FIFA.
-function planEstadio(nombreEstadio, estadio, F, capacidad) {
+// La suma de asientos da exacto la capacidad FIFA. Las suites se reparten en tramos seguidos entre las
+// categorías de hospitalidad (una por nivel y versión), en el orden de la lista.
+function planEstadio(nombreEstadio, estadio, F, capacidad, categoriasHospitalidad) {
   const reglas = F.estadios[nombreEstadio];
   if (!reglas) throw new Error('Sin filas en fuentes/filas.json: ' + nombreEstadio);
   const chico = b => (reglas.chicos || []).some(p => new RegExp(p).test(b));
@@ -87,8 +88,9 @@ function planEstadio(nombreEstadio, estadio, F, capacidad) {
     else if (accesibles.has(x.b)) { if (reglas.chicos_todo_accesible && chico(x.b)) todoDesde = 1; else ultima = true; }
     return { nombre: x.b, categoria: p.categoria, desde: p.desde, hasta: p.hasta, porFila, extraHasta: x.extra, filasBloque: x.filas, todoDesde, ultima };
   });
-  for (const s of suites)
-    salida.push({ nombre: s, categoria: 'Hospitalidad', desde: 1, hasta: 1, porFila: F.plazas_por_suite, extraHasta: 0, filasBloque: 1, todoDesde: 0, ultima: false });
+  if (suites.length < categoriasHospitalidad.length) throw new Error(`${nombreEstadio}: menos suites que categorías de hospitalidad`);
+  suites.forEach((s, i) =>
+    salida.push({ nombre: s, categoria: categoriasHospitalidad[Math.floor(i * categoriasHospitalidad.length / suites.length)], desde: 1, hasta: 1, porFila: F.plazas_por_suite, extraHasta: 0, filasBloque: 1, todoDesde: 0, ultima: false }));
 
   const total = salida.reduce((s, p) => {
     let n = 0;

@@ -2,9 +2,9 @@
   "_fuentes": {
     "nivel": "Página principal del sitio oficial de hospitalidad (On Location), copia archivada del 08/02/2026: https://web.archive.org/web/20260208215204/https://fifaworldcup26.hospitality.fifa.com/ (sección 'Unrivaled lounge access'). Descripciones resumidas en español.",
     "amenidad": "Mismo sitio oficial ('premium tickets, food & beverage, entertainment') y worldcupwiki.com/fifa-world-cup-2026-hospitality, secciones 'Lounge tiers' y 'What's included'.",
-    "paquete": "Sitio oficial de hospitalidad, copia archivada del 08/02/2026 (Match offerings, Private suites, Additional offerings) y worldcupwiki.com ('Path to the Final').",
-    "categoria": "Soporte oficial de boletos de la FIFA: https://gpcustomersupportfwc2026.tickets.fifa.com/hc/es/articles/30067225701789 (incluye las Front Category 1, 2 y 3). Hospitalidad: mapas oficiales de los estadios (carpeta Mundial/Estadios), donde las suites y palcos no llevan color de categoría.",
-    "fase_venta": "Soporte oficial de boletos de la FIFA: https://gpcustomersupportfwc2026.tickets.fifa.com/hc/es/articles/30519468735133 (fechas del periodo de registro o venta).",
+    "paquete": "Sitio oficial de hospitalidad, copia archivada del 08/02/2026 (Match offerings, Private suites, Additional offerings) y worldcupwiki.com ('Path to the Final'). En la rama refactorizado (01/12/2026) el catálogo se llama tipo_paquete: la hospitalidad de un partido ya no es paquete (es un precio por partido) y se agregan los dos paquetes de boletos de la FIFA (Boleto de estadio y Boleto específico para un equipo).",
+    "categoria": "Soporte oficial de boletos de la FIFA: https://gpcustomersupportfwc2026.tickets.fifa.com/hc/es/articles/30067225701789 (incluye las Front Category 1, 2 y 3). Hospitalidad: mapas oficiales de los estadios (carpeta Mundial/Estadios), donde las suites y palcos no llevan color de categoría. En la rama refactorizado (01/12/2026) la hospitalidad son 10 categorías, una por nivel y versión (estándar y Plus), que scrapear.js arma con nivel y nivel_version; se quita la categoría Hospitalidad genérica.",
+    "fase_venta": "Soporte oficial de boletos de la FIFA: https://gpcustomersupportfwc2026.tickets.fifa.com/hc/es/articles/30519468735133 (fechas del periodo de registro o venta). La fase Venta de hospitalidad (10/09/2025 al 18/07/2026, un día antes de la final) es de la rama refactorizado: ahí van los precios de hospitalidad por partido.",
     "consultado": "2026-11-23"
   },
   "nivel": [
@@ -49,8 +49,9 @@
     "Champions Club": ["estandar", "plus"],
     "FIFA Pavilion": ["estandar", "plus"]
   },
-  "paquete": [
-    { "nombre": "Partido individual", "descripcion": "Un partido a elegir de fase de grupos o eliminatoria, excepto la final." },
+  "tipo_paquete": [
+    { "nombre": "Boleto de estadio", "descripcion": "Los partidos de fase de grupos de un estadio, menos el debut de cada anfitrión, más su primera eliminatoria; Categorías 1 a 3, en la preventa Visa y el sorteo anticipado." },
+    { "nombre": "Boleto específico para un equipo", "descripcion": "Los 3 partidos de fase de grupos de una selección; Categorías 1 a 3, en la preventa Visa y el sorteo anticipado." },
     { "nombre": "Serie de sede", "descripcion": "Todos los partidos de un mismo estadio, de 4 a 9 según la sede." },
     { "nombre": "Sigue a tu selección", "descripcion": "Los partidos de una selección no anfitriona en la primera fase, en cualquier sede." },
     { "nombre": "Serie multipartido", "descripcion": "De 4 a 5 partidos elegidos por etapas; da acceso a partidos de Estados Unidos y a la final." },
@@ -65,14 +66,14 @@
     { "nombre": "Categoría 2 Delantera", "descripcion": "Primeras filas de la categoría 2 (Front Category 2)." },
     { "nombre": "Categoría 3", "descripcion": "Fuera de las categorías 1 y 2, generalmente en grada superior." },
     { "nombre": "Categoría 3 Delantera", "descripcion": "Primeras filas de la categoría 3 (Front Category 3)." },
-    { "nombre": "Categoría 4", "descripcion": "La más económica, fuera de las categorías 1 a 3, en grada superior." },
-    { "nombre": "Hospitalidad", "descripcion": "Suites y palcos de los paquetes de hospitalidad; en los mapas de la FIFA son las zonas sin color de categoría." }
+    { "nombre": "Categoría 4", "descripcion": "La más económica, fuera de las categorías 1 a 3, en grada superior." }
   ],
   "fase_venta": [
     { "nombre": "Sorteo preferente de Visa", "fecha_inicio": "2025-09-10", "fecha_fin": "2025-09-19" },
     { "nombre": "Sorteo anticipado", "fecha_inicio": "2025-10-27", "fecha_fin": "2025-10-31" },
     { "nombre": "Sorteo aleatorio", "fecha_inicio": "2025-12-11", "fecha_fin": "2026-01-13" },
     { "nombre": "Aficionados de federaciones clasificadas de última hora", "fecha_inicio": "2026-04-01", "fecha_fin": "2026-04-21" },
-    { "nombre": "Venta de última hora", "fecha_inicio": "2026-04-01", "fecha_fin": "2026-07-19" }
+    { "nombre": "Venta de última hora", "fecha_inicio": "2026-04-01", "fecha_fin": "2026-07-19" },
+    { "nombre": "Venta de hospitalidad", "fecha_inicio": "2025-09-10", "fecha_fin": "2026-07-18" }
   ]
 }

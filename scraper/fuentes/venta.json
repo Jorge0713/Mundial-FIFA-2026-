@@ -1,30 +1,14 @@
 {
   "_fuentes": {
-    "decision": "Venta simulada. Recorte (decisión del usuario, 30/11/2026): solo 2,000 órdenes, sobre la muestra de asientos (fuentes/filas.json → muestra) y las 2,000 cuentas, sin pasar del 80 % de los asientos de cada categoría en cada partido (el profe pidió no vender todos). Hay órdenes de varias líneas (detalle_orden): varios partidos de grupos de una misma selección, en la misma fase, cada uno con su categoría y su cantidad (el ejemplo del profe: los tres partidos de México). En todas las fases menos la de aficionados de federaciones, con los tres tipos de boleto y la hospitalidad. Toda compra pasa por el procedimiento comprar (esquema/03_venta.sql), que valida y asigna los asientos.",
-    "repartos": "Los porcentajes de abajo son supuestos para repartir la venta; no hay datos públicos de la FIFA por fase o por tipo de boleto."
+    "decision": "Venta de prueba (decisión del usuario, 01/12/2026): unas 100 órdenes, las mismas en las ramas modulo_ventas y refactorizado, cada una adaptada a su modelo. Los casos explícitos de scraper/casos_venta.js cubren órdenes de 1 a 4 líneas, el mismo partido en varias categorías, boletos de equipo y de estadio, hospitalidad de un partido y en serie, paquetes combinados, cuentas con varias órdenes y movimientos (transferencias y reventas aceptadas, rechazadas y pendientes); el resto son órdenes al azar con semilla fija. Ninguna categoría de un partido pasa del 80 % de los asientos de la muestra (el profe pidió no vender todos). Catálogo de órdenes: pruebas/casos_venta.md.",
+    "repartos": "Los porcentajes del relleno son supuestos de prueba."
   },
   "semilla": 2026,
-  "ordenes": 2000,
+  "relleno": 56,
+  "relleno_dos_lineas": 0.3,
+  "relleno_hospitalidad": 0.15,
+  "fases_relleno": { "Sorteo preferente de Visa": 0.1, "Sorteo anticipado": 0.15, "Sorteo aleatorio": 0.45, "Venta de última hora": 0.3 },
   "tope_vendido": 0.8,
-  "ordenes_por_archivo": 200000,
   "hospitalidad_desde": "2025-09-10",
-  "lineas_por_orden": { "1": 0.75, "2": 0.15, "3": 0.10 },
-  "tipo_producto": { "partido_individual": 0.75, "estadio": 0.05, "equipo": 0.05, "hospitalidad": 0.15 },
-  "fases_individual": {
-    "Sorteo preferente de Visa": 0.15,
-    "Sorteo anticipado": 0.15,
-    "Sorteo aleatorio": 0.45,
-    "Venta de última hora": 0.25
-  },
-  "metodo_pago": { "visa": 0.5, "mastercard": 0.3, "apple_pay": 0.1, "google_pay": 0.1 },
-  "movimientos": {
-    "_nota": "Se generan en SQL después de la venta (datos_semilla/venta/NN_genera_venta.sql) con setseed, pasando por los procedimientos transferir, revender y responder_movimiento.",
-    "parte_transferencia": 0.05,
-    "parte_reventa": 0.03,
-    "aceptada": 0.85,
-    "rechazada": 0.10,
-    "reventa_desde": 0.8,
-    "reventa_hasta": 3.0,
-    "parte_segundo_movimiento": 0.2
-  }
+  "ordenes_por_archivo": 200000
 }

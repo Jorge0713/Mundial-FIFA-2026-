@@ -16,7 +16,7 @@ createdb -U postgres mundial
 psql -U postgres -d mundial -v ON_ERROR_STOP=1 -f datos_semilla/00_cargar_todo.sql
 ```
 
-La carga completa tarda unos segundos: desde el 30/11/2026 la venta es una muestra (2,000 cuentas, 14,747 asientos y 2,000 órdenes).
+La carga completa tarda unos segundos: la venta es una muestra (2,000 cuentas, una fila de asientos por categoría de partido y 100 órdenes de prueba; catálogo en pruebas/casos_venta.md). Rama refactorizado: el detalle de la orden apunta a precio_partido (precio de una categoría en un partido y fase) y los paquetes dejan un detalle por partido.
 
 Revisar la congruencia de los datos (61 reglas que las constraints no cubren; todas deben dar 0 violaciones):
 

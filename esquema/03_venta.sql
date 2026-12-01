@@ -1,4 +1,7 @@
 DROP PROCEDURE IF EXISTS comprar(integer, integer, smallint, timestamp, metodo_pago, integer);
+DROP PROCEDURE IF EXISTS comprar_paquete(integer, integer, integer, integer, smallint, timestamp, metodo_pago, integer);
+DROP PROCEDURE IF EXISTS agregar_detalle(integer, integer, smallint, numeric, integer);
+DROP PROCEDURE IF EXISTS abrir_orden(integer, timestamp, metodo_pago, integer);
 DROP PROCEDURE IF EXISTS transferir(integer, integer, timestamp, integer);
 DROP PROCEDURE IF EXISTS revender(integer, integer, numeric, timestamp, integer);
 DROP PROCEDURE IF EXISTS registrar_movimiento(integer, integer, tipo_movimiento, numeric, timestamp, integer);
@@ -9,10 +12,8 @@ CREATE INDEX IF NOT EXISTS ix_asiento_disponible ON asiento (bloque_categoria_id
 CREATE INDEX IF NOT EXISTS ix_boleto_detalle_orden ON boleto (detalle_orden_id);
 CREATE INDEX IF NOT EXISTS ix_movimiento_boleto ON movimiento (boleto_id);
 
-CREATE PROCEDURE comprar(
+CREATE PROCEDURE abrir_orden(
     p_cuenta_id    integer,
-    p_precio_producto_id  integer,
-    p_cantidad     smallint,
     p_fecha_hora   timestamp,
     p_metodo_pago  metodo_pago,
     INOUT p_orden_id integer DEFAULT NULL
@@ -20,20 +21,8 @@ CREATE PROCEDURE comprar(
 LANGUAGE plpgsql
 AS $$
 DECLARE
-    v_nacimiento   date;
-    v_precio       numeric(10,2);
-    v_categoria    integer;
-    v_es_lista     boolean;
-    v_fase         varchar(100);
-    v_fase_inicio  date;
-    v_fase_fin     date;
-    v_detalle      integer;
-    v_partido      record;
-    v_bloque       integer;
-    v_faltan       integer;
-    v_tomados      integer[];
-    v_asientos     integer[];
-    v_orden        record;
+    v_nacimiento  date;
+    v_orden       record;
 BEGIN
     SELECT fecha_nacimiento INTO v_nacimiento FROM cuenta WHERE cuenta_id = p_cuenta_id;
     IF NOT FOUND THEN
@@ -42,52 +31,6 @@ BEGIN
     IF age(p_fecha_hora::date, v_nacimiento) < INTERVAL '18 years' THEN
         RAISE EXCEPTION 'La cuenta % es menor de edad en %', p_cuenta_id, p_fecha_hora;
     END IF;
-    IF p_cantidad NOT BETWEEN 1 AND 4 THEN
-        RAISE EXCEPTION 'Cantidad % fuera de 1 a 4', p_cantidad;
-    END IF;
-
-    SELECT precio INTO v_precio FROM precio_producto WHERE precio_producto_id = p_precio_producto_id;
-    IF NOT FOUND THEN
-        RAISE EXCEPTION 'El producto % no existe', p_precio_producto_id;
-    END IF;
-
-    SELECT lp.categoria_id, fv.nombre, fv.fecha_inicio, fv.fecha_fin
-    INTO v_categoria, v_fase, v_fase_inicio, v_fase_fin
-    FROM oferta_boleto lp
-    JOIN fase_venta fv ON fv.fase_venta_id = lp.fase_venta_id
-    WHERE lp.precio_producto_id = p_precio_producto_id;
-    v_es_lista := FOUND;
-
-    IF v_es_lista THEN
-        IF v_fase = 'Aficionados de federaciones clasificadas de última hora' THEN
-            RAISE EXCEPTION 'No se vende en la fase %', v_fase;
-        END IF;
-        IF p_fecha_hora::date NOT BETWEEN v_fase_inicio AND v_fase_fin THEN
-            RAISE EXCEPTION 'El producto % es de la fase % (% a %), no se compra el %',
-                p_precio_producto_id, v_fase, v_fase_inicio, v_fase_fin, p_fecha_hora::date;
-        END IF;
-        IF v_fase = 'Sorteo preferente de Visa' AND p_metodo_pago <> 'visa' THEN
-            RAISE EXCEPTION 'En la fase % solo se paga con Visa', v_fase;
-        END IF;
-    ELSE
-        SELECT categoria_id INTO v_categoria FROM categoria WHERE nombre = 'Hospitalidad';
-        IF NOT EXISTS (SELECT 1 FROM hospitalidad WHERE precio_producto_id = p_precio_producto_id) THEN
-            RAISE EXCEPTION 'El producto % no es oferta de boleto ni hospitalidad', p_precio_producto_id;
-        END IF;
-    END IF;
-
-    IF EXISTS (
-        SELECT 1
-        FROM (SELECT partido_venta_id FROM oferta_boleto_partido WHERE precio_producto_id = p_precio_producto_id
-              UNION ALL
-              SELECT partido_venta_id FROM hospitalidad_partido WHERE precio_producto_id = p_precio_producto_id) x
-        JOIN partido_venta pv ON pv.partido_venta_id = x.partido_venta_id
-        JOIN partido p ON p.partido_venta_id = pv.partido_venta_id
-        WHERE p_fecha_hora >= pv.fecha + p.hora_inicio
-    ) THEN
-        RAISE EXCEPTION 'El producto % tiene un partido que ya empezó el %', p_precio_producto_id, p_fecha_hora;
-    END IF;
-
     IF p_orden_id IS NULL THEN
         p_orden_id := nextval(pg_get_serial_sequence('orden', 'orden_id'));
         INSERT INTO orden (orden_id, cuenta_id, fecha_hora, folio, metodo_pago)
@@ -100,47 +43,199 @@ BEGIN
         IF v_orden.cuenta_id <> p_cuenta_id OR v_orden.fecha_hora <> p_fecha_hora OR v_orden.metodo_pago <> p_metodo_pago THEN
             RAISE EXCEPTION 'La orden % es de la cuenta % del % con %', p_orden_id, v_orden.cuenta_id, v_orden.fecha_hora, v_orden.metodo_pago;
         END IF;
-        IF EXISTS (SELECT 1 FROM detalle_orden WHERE orden_id = p_orden_id AND precio_producto_id = p_precio_producto_id) THEN
-            RAISE EXCEPTION 'La orden % ya tiene el producto %', p_orden_id, p_precio_producto_id;
+    END IF;
+END;
+$$;
+
+CREATE PROCEDURE agregar_detalle(
+    p_orden_id           integer,
+    p_precio_partido_id  integer,
+    p_cantidad           smallint,
+    p_precio_unitario    numeric,
+    INOUT p_detalle_orden_id integer DEFAULT NULL
+)
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_categoria_partido  integer;
+    v_bloque             integer;
+    v_faltan             integer;
+    v_tomados            integer[];
+    v_asientos           integer[] := '{}';
+BEGIN
+    SELECT categoria_partido_id INTO v_categoria_partido FROM precio_partido WHERE precio_partido_id = p_precio_partido_id;
+    INSERT INTO detalle_orden (orden_id, precio_partido_id, cantidad, precio_unitario)
+    VALUES (p_orden_id, p_precio_partido_id, p_cantidad, p_precio_unitario)
+    RETURNING detalle_orden_id INTO p_detalle_orden_id;
+
+    v_faltan := p_cantidad;
+    FOR v_bloque IN
+        SELECT bloque_categoria_id FROM bloque_categoria
+        WHERE categoria_partido_id = v_categoria_partido
+        ORDER BY bloque_categoria_id
+    LOOP
+        SELECT array_agg(asiento_id) INTO v_tomados
+        FROM (SELECT asiento_id FROM asiento
+              WHERE bloque_categoria_id = v_bloque AND estado = 'disponible'
+              ORDER BY asiento_id
+              LIMIT v_faltan
+              FOR UPDATE SKIP LOCKED) s;
+        IF v_tomados IS NOT NULL THEN
+            v_asientos := v_asientos || v_tomados;
+            v_faltan := v_faltan - cardinality(v_tomados);
         END IF;
+        EXIT WHEN v_faltan = 0;
+    END LOOP;
+    IF v_faltan > 0 THEN
+        RAISE EXCEPTION 'No hay % asientos disponibles en la categoría del partido %', p_cantidad, v_categoria_partido;
     END IF;
 
-    INSERT INTO detalle_orden (orden_id, precio_producto_id, cantidad, precio_unitario)
-    VALUES (p_orden_id, p_precio_producto_id, p_cantidad, v_precio)
-    RETURNING detalle_orden_id INTO v_detalle;
+    UPDATE asiento SET estado = 'ocupado' WHERE asiento_id = ANY (v_asientos);
+    INSERT INTO boleto (detalle_orden_id, asiento_id)
+    SELECT p_detalle_orden_id, unnest(v_asientos);
+END;
+$$;
+
+CREATE PROCEDURE comprar(
+    p_cuenta_id          integer,
+    p_precio_partido_id  integer,
+    p_cantidad           smallint,
+    p_fecha_hora         timestamp,
+    p_metodo_pago        metodo_pago,
+    INOUT p_orden_id integer DEFAULT NULL
+)
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v          record;
+    v_detalle  integer;
+BEGIN
+    IF p_cantidad NOT BETWEEN 1 AND 4 THEN
+        RAISE EXCEPTION 'Cantidad % fuera de 1 a 4', p_cantidad;
+    END IF;
+    SELECT pr.precio, fv.nombre AS fase, fv.fecha_inicio, fv.fecha_fin, c.nombre AS categoria, c.hospitalidad,
+           r.nombre AS ronda, pv.fecha + p.hora_inicio AS inicio
+    INTO v
+    FROM precio_partido pr
+    JOIN fase_venta fv ON fv.fase_venta_id = pr.fase_venta_id
+    JOIN categoria_partido cp ON cp.categoria_partido_id = pr.categoria_partido_id
+    JOIN categoria c ON c.categoria_id = cp.categoria_id
+    JOIN partido_venta pv ON pv.partido_venta_id = cp.partido_venta_id
+    JOIN ronda r ON r.ronda_id = pv.ronda_id
+    JOIN partido p ON p.partido_venta_id = pv.partido_venta_id
+    WHERE pr.precio_partido_id = p_precio_partido_id;
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'El precio % no existe', p_precio_partido_id;
+    END IF;
+    IF v.fase = 'Aficionados de federaciones clasificadas de última hora' THEN
+        RAISE EXCEPTION 'No se vende en la fase %', v.fase;
+    END IF;
+    IF p_fecha_hora::date NOT BETWEEN v.fecha_inicio AND v.fecha_fin THEN
+        RAISE EXCEPTION 'El precio % es de la fase % (% a %), no se compra el %',
+            p_precio_partido_id, v.fase, v.fecha_inicio, v.fecha_fin, p_fecha_hora::date;
+    END IF;
+    IF v.fase = 'Sorteo preferente de Visa' AND p_metodo_pago <> 'visa' THEN
+        RAISE EXCEPTION 'En la fase % solo se paga con Visa', v.fase;
+    END IF;
+    IF v.hospitalidad AND v.ronda = 'Final' THEN
+        RAISE EXCEPTION 'La hospitalidad de la final solo se vende en serie (Serie multipartido o Camino a la final)';
+    END IF;
+    IF p_fecha_hora >= v.inicio THEN
+        RAISE EXCEPTION 'El partido del precio % ya empezó el %', p_precio_partido_id, p_fecha_hora;
+    END IF;
+
+    CALL abrir_orden(p_cuenta_id, p_fecha_hora, p_metodo_pago, p_orden_id);
+    IF EXISTS (SELECT 1 FROM detalle_orden d
+               WHERE d.orden_id = p_orden_id AND d.precio_partido_id = p_precio_partido_id
+                 AND NOT EXISTS (SELECT 1 FROM detalle_paquete dp WHERE dp.detalle_orden_id = d.detalle_orden_id)) THEN
+        RAISE EXCEPTION 'La orden % ya tiene el precio %', p_orden_id, p_precio_partido_id;
+    END IF;
+    CALL agregar_detalle(p_orden_id, p_precio_partido_id, p_cantidad, v.precio, v_detalle);
+END;
+$$;
+
+CREATE PROCEDURE comprar_paquete(
+    p_cuenta_id      integer,
+    p_paquete_id     integer,
+    p_categoria_id   integer,
+    p_fase_venta_id  integer,
+    p_cantidad       smallint,
+    p_fecha_hora     timestamp,
+    p_metodo_pago    metodo_pago,
+    INOUT p_orden_id integer DEFAULT NULL
+)
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_tipo       varchar(50);
+    v_descuento  numeric(4,2);
+    v_categoria  record;
+    v_fase       record;
+    v_partido    record;
+    v_detalle    integer;
+BEGIN
+    IF p_cantidad NOT BETWEEN 1 AND 4 THEN
+        RAISE EXCEPTION 'Cantidad % fuera de 1 a 4', p_cantidad;
+    END IF;
+    SELECT tp.nombre, pq.descuento INTO v_tipo, v_descuento
+    FROM paquete pq
+    JOIN tipo_paquete tp ON tp.tipo_paquete_id = pq.tipo_paquete_id
+    WHERE pq.paquete_id = p_paquete_id;
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'El paquete % no existe', p_paquete_id;
+    END IF;
+    SELECT nombre, hospitalidad INTO v_categoria FROM categoria WHERE categoria_id = p_categoria_id;
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'La categoría % no existe', p_categoria_id;
+    END IF;
+    SELECT nombre, fecha_inicio, fecha_fin INTO v_fase FROM fase_venta WHERE fase_venta_id = p_fase_venta_id;
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'La fase % no existe', p_fase_venta_id;
+    END IF;
+    IF v_tipo IN ('Boleto de estadio', 'Boleto específico para un equipo') THEN
+        IF v_categoria.nombre NOT IN ('Categoría 1', 'Categoría 2', 'Categoría 3')
+           OR v_fase.nombre NOT IN ('Sorteo preferente de Visa', 'Sorteo anticipado') THEN
+            RAISE EXCEPTION 'El % se vende en Categorías 1 a 3 en la preventa Visa o el sorteo anticipado', v_tipo;
+        END IF;
+    ELSIF NOT v_categoria.hospitalidad THEN
+        RAISE EXCEPTION 'El paquete % es de hospitalidad y la categoría % no', p_paquete_id, v_categoria.nombre;
+    END IF;
+    IF p_fecha_hora::date NOT BETWEEN v_fase.fecha_inicio AND v_fase.fecha_fin THEN
+        RAISE EXCEPTION 'La fase % es del % al %, no se compra el %', v_fase.nombre, v_fase.fecha_inicio, v_fase.fecha_fin, p_fecha_hora::date;
+    END IF;
+    IF v_fase.nombre = 'Sorteo preferente de Visa' AND p_metodo_pago <> 'visa' THEN
+        RAISE EXCEPTION 'En la fase % solo se paga con Visa', v_fase.nombre;
+    END IF;
+    IF EXISTS (
+        SELECT 1
+        FROM paquete_partido pp
+        JOIN partido_venta pv ON pv.partido_venta_id = pp.partido_venta_id
+        JOIN partido p ON p.partido_venta_id = pv.partido_venta_id
+        WHERE pp.paquete_id = p_paquete_id AND p_fecha_hora >= pv.fecha + p.hora_inicio
+    ) THEN
+        RAISE EXCEPTION 'El paquete % tiene un partido que ya empezó el %', p_paquete_id, p_fecha_hora;
+    END IF;
+
+    CALL abrir_orden(p_cuenta_id, p_fecha_hora, p_metodo_pago, p_orden_id);
+    IF EXISTS (SELECT 1 FROM detalle_paquete dp JOIN detalle_orden d ON d.detalle_orden_id = dp.detalle_orden_id
+               WHERE d.orden_id = p_orden_id AND dp.paquete_id = p_paquete_id) THEN
+        RAISE EXCEPTION 'La orden % ya tiene el paquete %', p_orden_id, p_paquete_id;
+    END IF;
 
     FOR v_partido IN
-        SELECT partido_venta_id FROM oferta_boleto_partido WHERE precio_producto_id = p_precio_producto_id
-        UNION ALL
-        SELECT partido_venta_id FROM hospitalidad_partido WHERE precio_producto_id = p_precio_producto_id
+        SELECT pq.partido_venta_id, pr.precio_partido_id, pr.precio
+        FROM paquete_partido pq
+        LEFT JOIN categoria_partido cp ON cp.partido_venta_id = pq.partido_venta_id AND cp.categoria_id = p_categoria_id
+        LEFT JOIN precio_partido pr ON pr.categoria_partido_id = cp.categoria_partido_id AND pr.fase_venta_id = p_fase_venta_id
+        WHERE pq.paquete_id = p_paquete_id
+        ORDER BY pq.partido_venta_id
     LOOP
-        v_asientos := '{}';
-        v_faltan := p_cantidad;
-        FOR v_bloque IN
-            SELECT bloque_categoria_id FROM bloque_categoria
-            WHERE partido_venta_id = v_partido.partido_venta_id AND categoria_id = v_categoria
-            ORDER BY bloque_categoria_id
-        LOOP
-            SELECT array_agg(asiento_id) INTO v_tomados
-            FROM (SELECT asiento_id FROM asiento
-                  WHERE bloque_categoria_id = v_bloque AND estado = 'disponible'
-                  ORDER BY asiento_id
-                  LIMIT v_faltan
-                  FOR UPDATE SKIP LOCKED) s;
-            IF v_tomados IS NOT NULL THEN
-                v_asientos := v_asientos || v_tomados;
-                v_faltan := v_faltan - cardinality(v_tomados);
-            END IF;
-            EXIT WHEN v_faltan = 0;
-        END LOOP;
-        IF v_faltan > 0 THEN
-            RAISE EXCEPTION 'No hay % asientos disponibles de la categoría % en el partido %',
-                p_cantidad, v_categoria, v_partido.partido_venta_id;
+        IF v_partido.precio_partido_id IS NULL THEN
+            RAISE EXCEPTION 'El partido % del paquete % no tiene precio en esa categoría y fase', v_partido.partido_venta_id, p_paquete_id;
         END IF;
-
-        UPDATE asiento SET estado = 'ocupado' WHERE asiento_id = ANY (v_asientos);
-        INSERT INTO boleto (detalle_orden_id, asiento_id)
-        SELECT v_detalle, unnest(v_asientos);
+        v_detalle := NULL;
+        CALL agregar_detalle(p_orden_id, v_partido.precio_partido_id, p_cantidad, round(v_partido.precio * (1 - v_descuento), 2), v_detalle);
+        INSERT INTO detalle_paquete (detalle_orden_id, paquete_id) VALUES (v_detalle, p_paquete_id);
     END LOOP;
 END;
 $$;
@@ -177,15 +272,15 @@ DECLARE
     v_hosp      boolean;
     v_ultimo    timestamp;
 BEGIN
-    SELECT o.fecha_hora, pv.fecha + p.hora_inicio, h.precio_producto_id IS NOT NULL
+    SELECT o.fecha_hora, pv.fecha + p.hora_inicio, c.hospitalidad
     INTO v_compra, v_inicio, v_hosp
     FROM boleto b
     JOIN detalle_orden d ON d.detalle_orden_id = b.detalle_orden_id
     JOIN orden o ON o.orden_id = d.orden_id
-    LEFT JOIN hospitalidad h ON h.precio_producto_id = d.precio_producto_id
-    JOIN asiento a ON a.asiento_id = b.asiento_id
-    JOIN bloque_categoria bc ON bc.bloque_categoria_id = a.bloque_categoria_id
-    JOIN partido_venta pv ON pv.partido_venta_id = bc.partido_venta_id
+    JOIN precio_partido pr ON pr.precio_partido_id = d.precio_partido_id
+    JOIN categoria_partido cp ON cp.categoria_partido_id = pr.categoria_partido_id
+    JOIN categoria c ON c.categoria_id = cp.categoria_id
+    JOIN partido_venta pv ON pv.partido_venta_id = cp.partido_venta_id
     JOIN partido p ON p.partido_venta_id = pv.partido_venta_id
     WHERE b.boleto_id = p_boleto_id;
     IF NOT FOUND THEN

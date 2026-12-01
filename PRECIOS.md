@@ -2,6 +2,9 @@
 
 ## 1. Introducción
 
+> **Rama refactorizado (01/12/2026).** Este documento describe las fórmulas de precio, que no cambian. El modelo sí: ya no hay `precio_producto`, `oferta_boleto`, `oferta_boleto_partido`, `hospitalidad`, `hospitalidad_partido` ni `nivel`. Cada categoría de cada partido es una fila de `categoria_partido` (de ahí cuelgan los bloques con sus asientos y los precios) y `precio_partido` guarda el precio de esa categoría en cada fase (3,900 filas: 2,860 de boletos en las 4 fases generales y 1,040 de hospitalidad en la fase Venta de hospitalidad). La hospitalidad son 10 categorías (5 niveles x estándar y Plus) con sus amenidades (`categoria_amenidad`) y sus suites. Los paquetes de la FIFA son grupos de partidos (`paquete` y `paquete_partido`, 127): Boleto de estadio y Boleto específico para un equipo sin descuento (cuestan la suma de sus partidos) y las series de hospitalidad con 10 % de descuento. Al comprar un paquete queda un `detalle_orden` por partido, ligado en `detalle_paquete`.
+
+
 Los precios cargados en la base de datos son **aproximados en dólares estadounidenses (USD)** y no corresponden a una tarifa oficial publicada íntegramente por la FIFA. Se utilizó USD porque es la moneda en la que la FIFA cobró a nivel internacional (el manejo de múltiples monedas fue descartado del modelo).
 
 Para que los montos reflejen proporciones realistas entre rondas, categorías, sedes y paquetes, las fórmulas definidas en [precios.json](scraper/fuentes/precios.json) y [precios.js](scraper/precios.js) se calibraron contra precios reales observados (documentados en `_fuentes.referencias` de [precios.json](scraper/fuentes/precios.json)):
