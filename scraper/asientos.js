@@ -99,6 +99,26 @@ function planEstadio(nombreEstadio, estadio, F, capacidad) {
   return salida;
 }
 
+// Muestra de asientos (filas.json → muestra): en cada partido solo los primeros bloques de cada categoría
+// (en el orden del plan, que es el de bloque_categoria_id) y solo sus primeras filas. Devuelve las partes
+// que llevan asientos, con la fila hasta recortada.
+function muestraPlan(plan, M) {
+  const vistos = new Map();
+  const out = [];
+  for (const p of plan) {
+    const k = (vistos.get(p.categoria) || 0) + 1;
+    vistos.set(p.categoria, k);
+    if (k <= M.bloques_por_categoria) out.push({ ...p, hasta: Math.min(p.hasta, p.desde + M.filas_por_bloque - 1) });
+  }
+  return out;
+}
+
+const asientosParte = p => {
+  let n = 0;
+  for (let f = p.desde; f <= p.hasta; f++) n += p.porFila + (f <= p.extraHasta ? 1 : 0);
+  return n;
+};
+
 // Etiqueta SQL de la fila según el formato: 1, 2, 3... o A ... Z, AA, BB...
 function etiquetaFila(formato) {
   if (formato === 'numerico') return 'f.f::varchar(5)';
@@ -106,4 +126,4 @@ function etiquetaFila(formato) {
   throw new Error('formato_fila desconocido: ' + formato);
 }
 
-module.exports = { expandir, planEstadio, etiquetaFila };
+module.exports = { expandir, planEstadio, etiquetaFila, muestraPlan, asientosParte };

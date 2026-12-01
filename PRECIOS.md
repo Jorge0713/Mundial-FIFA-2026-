@@ -23,44 +23,44 @@ Para mantener cifras limpias, los boletos se redondean a múltiplos de **5 USD**
 
 ## 2. Modelo de datos
 
-En [01_esquema.sql](esquema/01_esquema.sql), la tabla `producto` funciona como un **supertipo** que concentra el identificador (`producto_id`) y el `precio` (`numeric(10,2)`, siempre mayor a 0). De ella heredan mediante relación 1 a 1 (`producto_id` como `PRIMARY KEY` y `FOREIGN KEY` con `ON DELETE CASCADE`) dos **subtipos** excluyentes:
+En [01_esquema.sql](esquema/01_esquema.sql), la tabla `precio_producto` funciona como un **supertipo** que concentra el identificador (`precio_producto_id`) y el `precio` (`numeric(10,2)`, siempre mayor a 0). De ella heredan mediante relación 1 a 1 (`precio_producto_id` como `PRIMARY KEY` y `FOREIGN KEY` con `ON DELETE CASCADE`) dos **subtipos** excluyentes:
 
-- `lista_precio`: representa el precio de un boleto por `tipo_boleto` (enum con los nombres de la FIFA: `partido_individual` = Boleto para un partido individual, `estadio` = Boleto de estadio, `equipo` = Boleto específico para un equipo), `categoria_id` y `fase_venta_id`. Los partidos que cubre van en la tabla asociativa `lista_precio_partido` (`producto_id`, `partido_venta_id`): uno para el individual, varios para los abonos.
+- `oferta_boleto`: representa el precio de un boleto por `tipo_boleto` (enum con los nombres de la FIFA: `partido_individual` = Boleto para un partido individual, `estadio` = Boleto de estadio, `equipo` = Boleto específico para un equipo), `categoria_id` y `fase_venta_id`. Los partidos que cubre van en la tabla asociativa `oferta_boleto_partido` (`precio_producto_id`, `partido_venta_id`): uno para el individual, varios para los abonos.
 - `hospitalidad`: representa un producto de hospitalidad identificado por `nivel_id`, `paquete_id`, `version` (`estandar` o `plus`) y un `nombre` único.
 
-De la misma forma, como un paquete de hospitalidad puede incluir desde uno hasta nueve partidos, la tabla intermedia `hospitalidad_partido` (`producto_id`, `partido_venta_id`) registra exactamente a qué partidos da acceso cada producto. Al momento de la compra, `detalle_orden` apunta a `producto(producto_id)` y conserva el costo pagado en `precio`.
+De la misma forma, como un paquete de hospitalidad puede incluir desde uno hasta nueve partidos, la tabla intermedia `hospitalidad_partido` (`precio_producto_id`, `partido_venta_id`) registra exactamente a qué partidos da acceso cada producto. Al momento de la compra, `detalle_orden` apunta a `precio_producto(precio_producto_id)` y conserva el costo pagado en `precio_unitario`.
 
 ```text
-+--------------------+
-|      producto      |
-|--------------------|
-| PK producto_id     |
-|    precio          |
-+---------+----------+
-          |
-          +-------------------------------+
-          | 1:1                           | 1:1
-          v                               v
-+--------------------+          +------------------------+
-|    lista_precio    |          |      hospitalidad      |
-|--------------------|          |------------------------|
-| PK,FK producto_id  |          | PK,FK producto_id      |
-|    tipo_boleto     |          | FK nivel_id            |
-| FK categoria_id    |          | FK paquete_id          |
-| FK fase_venta_id   |          |    version             |
-+---------+----------+          |    nombre              |
-          | 1:N                 +-----------+------------+
-          v                                 | 1:N
-+------------------------+                  v
-|  lista_precio_partido  |      +------------------------+
-|------------------------|      |  hospitalidad_partido  |
-| PK,FK producto_id      |      |------------------------|
-| PK,FK partido_venta_id |      | PK,FK producto_id      |
-+------------------------+      | PK,FK partido_venta_id |
-                                +------------------------+
++--------------------------+
+|     precio_producto      |
+|--------------------------|
+| PK precio_producto_id    |
+|    precio                |
++------------+-------------+
+             |
+             +-----------------------------------+
+             | 1:1                               | 1:1
+             v                                   v
++--------------------------+       +--------------------------+
+|      oferta_boleto       |       |       hospitalidad       |
+|--------------------------|       |--------------------------|
+| PK,FK precio_producto_id |       | PK,FK precio_producto_id |
+|    tipo_boleto           |       | FK nivel_id              |
+| FK categoria_id          |       | FK paquete_id            |
+| FK fase_venta_id         |       |    version               |
++------------+-------------+       |    nombre                |
+             | 1:N                 +------------+-------------+
+             v                                  | 1:N
++--------------------------+                    v
+|  oferta_boleto_partido   |       +--------------------------+
+|--------------------------|       |   hospitalidad_partido   |
+| PK,FK precio_producto_id |       |--------------------------|
+| PK,FK partido_venta_id   |       | PK,FK precio_producto_id |
++--------------------------+       | PK,FK partido_venta_id   |
+                                   +--------------------------+
 ```
 
-## 3. Listas de precios de boletos
+## 3. Ofertas de boletos
 
 ### Fórmula de cálculo
 
@@ -137,20 +137,20 @@ Se modelan 3 tipos de boleto (`investigacion/compra_boletos_notas.md`, sección 
 | `estadio` | Partidos de grupos del estadio menos el debut de cada anfitrión, más su primera eliminatoria (Guadalajara no tiene) | 1 a 3 | Visa y anticipado | 96 | 625 | 3,040 |
 | `equipo` | Los 3 partidos de grupos de una selección (las 48) | 1 a 3 | Visa y anticipado | 288 | 450 | 2,795 |
 
-En total son **3,244 listas de precios** y **4,228 filas en `lista_precio_partido`**.
+En total son **3,244 ofertas de boleto** y **4,228 filas en `oferta_boleto_partido`**.
 
-### Cobertura en `lista_precio`
+### Cobertura en `oferta_boleto`
 
 De las 8 categorías y 5 fases registradas en [catalogos.json](scraper/fuentes/catalogos.json), los boletos individuales cubren cada partido x las categorías con bloques en su estadio x 4 fases generales = **2,860 filas**. Son 7 categorías en casi todos los estadios; BMO Field (Toronto) no tiene bloques de Categoría 2 Delantera ni Gillette Stadium (Boston) de Categoría 3 Delantera, así que esos partidos llevan 6.
 
-- **Categoría sin `lista_precio`**:
+- **Categoría sin `oferta_boleto`**:
   - La categoría `Hospitalidad`, porque sus lugares se comercializan a través de productos propios en la tabla `hospitalidad`.
-- **Fase sin `lista_precio`**:
+- **Fase sin `oferta_boleto`**:
   - `Aficionados de federaciones clasificadas de última hora` (2026-04-01 a 2026-04-21), debido a que corresponde a asignaciones gestionadas por federaciones nacionales y no a las zonas de venta general.
 
 ### Ejemplos de precios por partido (fase Sorteo aleatorio)
 
-Con factor de fase `1.00`, los precios generados en [27_seed_producto.sql](datos_semilla/venta/27_seed_producto.sql) y [28_seed_lista_precio.sql](datos_semilla/venta/28_seed_lista_precio.sql) para tres partidos representativos son:
+Con factor de fase `1.00`, los precios generados en [27_seed_precio_producto.sql](datos_semilla/venta/27_seed_precio_producto.sql) y [28_seed_oferta_boleto.sql](datos_semilla/venta/28_seed_oferta_boleto.sql) para tres partidos representativos son:
 
 | Categoría | Partido 1 (Inauguración, CDMX) | Partido 98 (Cuartos, Los Ángeles) | Partido 104 (Final, NY/NJ) |
 |---|---:|---:|---:|
@@ -188,7 +188,7 @@ De los 7 paquetes del catálogo (`paquete`), **5 generan productos** en `hospita
 
 ### Paquetes sin producto
 
-Los otros 2 paquetes del catálogo no generan filas en `producto` ni en `hospitalidad`:
+Los otros 2 paquetes del catálogo no generan filas en `precio_producto` ni en `hospitalidad`:
 
 - **Suite privada**: se contrata por grupo y bajo solicitud directa.
 - **Platinum Access**: es la oferta personalizada más exclusiva, también disponible únicamente por solicitud y sin precio público.
@@ -217,7 +217,7 @@ Cuando el paquete incluye más de un partido, se suman los precios individuales 
 
 ### Resumen por paquete y ejemplos
 
-De acuerdo con [27_seed_producto.sql](datos_semilla/venta/27_seed_producto.sql), [30_seed_hospitalidad.sql](datos_semilla/venta/30_seed_hospitalidad.sql) y [31_seed_hospitalidad_partido.sql](datos_semilla/venta/31_seed_hospitalidad_partido.sql), los resultados por paquete son:
+De acuerdo con [27_seed_precio_producto.sql](datos_semilla/venta/27_seed_precio_producto.sql), [30_seed_hospitalidad.sql](datos_semilla/venta/30_seed_hospitalidad.sql) y [31_seed_hospitalidad_partido.sql](datos_semilla/venta/31_seed_hospitalidad_partido.sql), los resultados por paquete son:
 
 | Paquete | Productos | Partidos por producto | Desde (USD) | Hasta (USD) |
 |---|---:|---:|---:|---:|
@@ -237,10 +237,10 @@ Ejemplos de los productos de mayor precio en el catálogo generado:
 
 | Tabla | Filas generadas | Precio mínimo (USD) | Precio máximo (USD) |
 |---|---:|---:|---:|
-| `lista_precio` | 3,244 | 60 | 10,095 |
-| `lista_precio_partido` | 4,228 | — | — |
+| `oferta_boleto` | 3,244 | 60 | 10,095 |
+| `oferta_boleto_partido` | 4,228 | — | — |
 | `hospitalidad` | 1,660 | 1,075 | 63,900 |
-| `producto` | 4,904 | 60 | 63,900 |
+| `precio_producto` | 4,904 | 60 | 63,900 |
 | `hospitalidad_partido` | 3,480 | — | — |
 
 ## 6. Notas de operación en el modelo

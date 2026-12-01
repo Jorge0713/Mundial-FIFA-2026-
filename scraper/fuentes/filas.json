@@ -4,6 +4,7 @@
     "formato_fila": "numerico = filas 1, 2, 3...; letras = filas A, B ... Z y luego AA, BB, CC... Un solo formato para todos los estadios (decisión del usuario).",
     "reglas": "Asientos: la capacidad_fifa de cada estadio se reparte exacta entre sus filas (16 plazas por suite, 1 fila). Bloques con dos categorías: filas mitad y mitad, la más cara al frente. Delantera: las 5 primeras filas de cada bloque de Categoría 1, 2 o 3 con 15 filas o más. Accesibles: 8 asientos de la última fila en bloques con símbolo de silla de ruedas; los bloques chicos accesibles de Toronto completos; accesible_fraccion de bloques.json = esa parte de las filas del fondo."
   },
+  "muestra": { "_nota": "Recorte (decisión del usuario, 30/11/2026): no se crean todos los asientos. En cada partido solo el primer bloque de cada categoría y solo su primera fila llevan asientos; los demás bloques siguen en bloque_categoria (el mapa completo) pero sin asientos.", "bloques_por_categoria": 1, "filas_por_bloque": 1 },
   "formato_fila": "letras",
   "delantera": { "filas": 5, "minimo_filas_bloque": 15 },
   "accesibles_ultima_fila": 8,

@@ -1,11 +1,11 @@
 {
   "_fuentes": {
-    "descripcion": "Cuentas de compradores generadas (no son personas reales): nombres y apellidos comunes de cada país, ciudades reales con un código postal y lada reales de esa ciudad. Generador pseudoaleatorio con semilla fija, así cada corrida da las mismas cuentas (decisión del usuario, 30/11/2026: 2 millones, 25 % México, 25 % Canadá, 50 % Estados Unidos, en 10 scripts de 200,000; luego 183,490 más al final, con el mismo reparto, en un script 11, para que no quede un número cerrado).",
+    "descripcion": "Cuentas de compradores generadas (no son personas reales): nombres y apellidos comunes de cada país, ciudades reales con un código postal y lada reales de esa ciudad. Generador pseudoaleatorio con semilla fija, así cada corrida da las mismas cuentas (decisión del usuario, 30/11/2026: 2 millones, 25 % México, 25 % Canadá, 50 % Estados Unidos, en 10 scripts de 200,000; luego 183,490 más al final, con el mismo reparto, en un script 11, para que no quede un número cerrado). Recorte (decisión del usuario, 30/11/2026): solo 2,000 cuentas en un archivo, con el mismo reparto por país.",
     "consultado": "2026-11-30"
   },
-  "total": 2183490,
-  "lotes": [2000000, 183490],
-  "por_archivo": 200000,
+  "total": 2000,
+  "lotes": [2000],
+  "por_archivo": 2000,
   "semilla": 2026,
   "nacimiento_desde": "1946-01-01",
   "nacimiento_hasta": "2008-03-31",

@@ -1,5 +1,5 @@
-// Productos con precio aproximado (fuentes/precios.json): listas de precios de boletos (3 tipos: individual,
-// abono de sede y abono de selección) por categoría y fase, con sus partidos en lista_precio_partido,
+// Productos con precio aproximado (fuentes/precios.json): ofertas de boletos (3 tipos: individual,
+// abono de sede y abono de selección) por categoría y fase, con sus partidos en oferta_boleto_partido,
 // y paquetes de hospitalidad. Lo usa scrapear.js.
 
 const redondea = (v, paso) => Math.round(v / paso) * paso;
@@ -29,7 +29,7 @@ function generarPrecios(P, partidos, ids, versiones) {
     if (!(cat in factorCat) || !(fase in B.factor_fase)) throw new Error(`Sin factor para ${cat} o ${fase}`);
     return Math.max(B.minimo, redondea(base * factorCat[cat] * B.factor_fase[fase], 5));
   };
-  // Una lista de precios por tipo, categoría y fase; un abono suma el precio de sus partidos
+  // Una oferta de boleto por tipo, categoría y fase; un abono suma el precio de sus partidos
   const agregarLista = (tipo, lista, cats, fases, factor = 1) => {
     if (tipo !== 'partido_individual') conBloques(lista, cats);
     for (const cat of cats)

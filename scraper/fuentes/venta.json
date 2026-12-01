@@ -1,21 +1,15 @@
 {
   "_fuentes": {
-    "decision": "Venta simulada (decisión del usuario, 30/11/2026): se vende el 80 % de cada estadio en cada partido, en todas las fases menos la de aficionados de federaciones, con los tres tipos de boleto y la hospitalidad. Toda compra pasa por el procedimiento comprar (esquema/03_venta.sql), que valida y asigna los asientos.",
+    "decision": "Venta simulada. Recorte (decisión del usuario, 30/11/2026): solo 2,000 órdenes, sobre la muestra de asientos (fuentes/filas.json → muestra) y las 2,000 cuentas, sin pasar del 80 % de los asientos de cada categoría en cada partido (el profe pidió no vender todos). Hay órdenes de varias líneas (detalle_orden): varios partidos de grupos de una misma selección, en la misma fase, cada uno con su categoría y su cantidad (el ejemplo del profe: los tres partidos de México). En todas las fases menos la de aficionados de federaciones, con los tres tipos de boleto y la hospitalidad. Toda compra pasa por el procedimiento comprar (esquema/03_venta.sql), que valida y asigna los asientos.",
     "repartos": "Los porcentajes de abajo son supuestos para repartir la venta; no hay datos públicos de la FIFA por fase o por tipo de boleto."
   },
   "semilla": 2026,
-  "proporcion_vendida": 0.8,
+  "ordenes": 2000,
+  "tope_vendido": 0.8,
   "ordenes_por_archivo": 200000,
-  "hospitalidad": {
-    "desde": "2025-09-10",
-    "parte_serie_de_sede": 0.10,
-    "parte_sigue_a_tu_seleccion": 0.08
-  },
-  "abonos": {
-    "categorias": ["Categoría 1", "Categoría 2", "Categoría 3"],
-    "parte_estadio": 0.05,
-    "parte_equipo": 0.05
-  },
+  "hospitalidad_desde": "2025-09-10",
+  "lineas_por_orden": { "1": 0.75, "2": 0.15, "3": 0.10 },
+  "tipo_producto": { "partido_individual": 0.75, "estadio": 0.05, "equipo": 0.05, "hospitalidad": 0.15 },
   "fases_individual": {
     "Sorteo preferente de Visa": 0.15,
     "Sorteo anticipado": 0.15,

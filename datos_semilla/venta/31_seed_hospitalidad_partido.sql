@@ -1,4 +1,4 @@
-INSERT INTO hospitalidad_partido (producto_id, partido_venta_id) VALUES
+INSERT INTO hospitalidad_partido (precio_producto_id, partido_venta_id) VALUES
     (3245, 1),
     (3246, 1),
     (3247, 1),

@@ -1,4 +1,4 @@
-INSERT INTO lista_precio (producto_id, tipo_boleto, categoria_id, fase_venta_id) VALUES
+INSERT INTO oferta_boleto (precio_producto_id, tipo_boleto, categoria_id, fase_venta_id) VALUES
     (1, 'partido_individual', 1, 1),
     (2, 'partido_individual', 1, 2),
     (3, 'partido_individual', 1, 3),

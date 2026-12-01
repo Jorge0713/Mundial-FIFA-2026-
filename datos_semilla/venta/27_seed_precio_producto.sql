@@ -1,4 +1,4 @@
-INSERT INTO producto (producto_id, precio) VALUES
+INSERT INTO precio_producto (precio_producto_id, precio) VALUES
     (1, 1665),
     (2, 1805),
     (3, 1960),
@@ -4904,4 +4904,4 @@ INSERT INTO producto (producto_id, precio) VALUES
     (4903, 15800),
     (4904, 18175);
 
-SELECT setval(pg_get_serial_sequence('producto', 'producto_id'), (SELECT MAX(producto_id) FROM producto));
+SELECT setval(pg_get_serial_sequence('precio_producto', 'precio_producto_id'), (SELECT MAX(precio_producto_id) FROM precio_producto));

@@ -1,8 +1,8 @@
-// Plan de la venta simulada (fuentes/venta.json): qué cuenta compra qué producto, cuántas unidades,
-// cuándo y cómo paga. No asigna asientos: eso lo hace el procedimiento comprar en la base
-// (esquema/03_venta.sql), que también valida cada compra. Se vende el 80 % de cada estadio en cada
-// partido. Generador pseudoaleatorio con semilla fija: cada corrida da el mismo plan.
-// Lo usa scrapear.js.
+// Plan de la venta simulada (fuentes/venta.json): órdenes con una o varias líneas (detalle_orden), qué
+// cuenta compra, qué productos, cuántas unidades, cuándo y cómo paga. No asigna asientos: eso lo hace el
+// procedimiento comprar en la base (esquema/03_venta.sql), que también valida cada compra. Recorte del
+// 30/11/2026: solo unas miles de órdenes y sin pasar del tope de los asientos de la muestra.
+// Generador pseudoaleatorio con semilla fija: cada corrida da el mismo plan. Lo usa scrapear.js.
 
 function generador(semilla) { // mulberry32, igual que cuentas.js
   let a = semilla >>> 0;
@@ -15,179 +15,120 @@ function generador(semilla) { // mulberry32, igual que cuentas.js
   };
 }
 
-const DIA = 86400000;
-const HOSP = 'Hospitalidad';
+const DIA = 86400000, HORA = 3600000;
+const HOSP = 'Hospitalidad', VISA = 'Sorteo preferente de Visa';
 const textoFecha = ms => new Date(ms).toISOString().slice(0, 19).replace('T', ' ');
 
-// partidos: [{ num, inicio (ms, hora local escrita como UTC), asientos: Map categoría -> asientos }]
-// precios: salida de generarPrecios; nombres: { categoria: Map id -> nombre, paquete: Map id -> nombre }
+// partidos: [{ num, inicio (ms, hora local escrita como UTC), grupos, selecciones: [código], asientos: Map categoría -> asientos }]
+// precios: salida de generarPrecios; nombres: { categoria: Map id -> nombre }
 // fases: catálogo fase_venta (id = posición + 1); cuentas: filas de generarCuentas
 function generarVenta(V, partidos, precios, nombres, fases, cuentas) {
   const azar = generador(V.semilla);
+  const elige = lista => lista[Math.floor(azar() * lista.length)];
+  const pesado = obj => {
+    const e = Object.entries(obj).filter(([k]) => !k.startsWith('_'));
+    let x = azar();
+    for (const [k, w] of e) if ((x -= w) < 0) return k;
+    return e[e.length - 1][0];
+  };
   const porNum = new Map(partidos.map(p => [p.num, p]));
 
-  // Meta por partido y categoría: 80 % de cada categoría; el redondeo se ajusta para que el partido
-  // sume exacto round(0.8 x capacidad)
-  const meta = new Map(), resto = new Map();
-  for (const p of partidos) {
-    const total = [...p.asientos.values()].reduce((s, n) => s + n, 0);
-    const objetivo = Math.round(total * V.proporcion_vendida);
-    const m = new Map([...p.asientos].map(([c, n]) => [c, Math.floor(n * V.proporcion_vendida)]));
-    let falta = objetivo - [...m.values()].reduce((s, n) => s + n, 0);
-    const orden = [...p.asientos].sort((a, b) => (b[1] * V.proporcion_vendida % 1) - (a[1] * V.proporcion_vendida % 1) || b[1] - a[1]);
-    for (let i = 0; falta > 0; i = (i + 1) % orden.length) {
-      const [c, n] = orden[i];
-      if (m.get(c) < n) { m.set(c, m.get(c) + 1); falta--; }
-    }
-    meta.set(p.num, m);
-    resto.set(p.num, new Map(m));
-  }
-  const quita = (num, cat, k) => {
-    const r = resto.get(num);
-    if (!r.has(cat) || r.get(cat) < k) throw new Error(`M${num}: no quedan ${k} lugares de ${cat}`);
-    r.set(cat, r.get(cat) - k);
+  // Tope por partido y categoría: el profe pidió no vender todos los asientos
+  const libres = new Map(partidos.map(p => [p.num, new Map([...p.asientos].map(([c, n]) => [c, Math.floor(n * V.tope_vendido)]))]));
+  const cabe = lineas => {
+    const pide = new Map();
+    for (const l of lineas) for (const num of l.partidos) { const k = num + '|' + l.cat; pide.set(k, (pide.get(k) || 0) + l.cantidad); }
+    return [...pide].every(([k, n]) => { const [num, cat] = k.split('|'); return (libres.get(+num).get(cat) || 0) >= n; });
   };
-  const libre = (nums, cat) => Math.min(...nums.map(n => resto.get(n).get(cat) ?? 0));
+  const aparta = lineas => { for (const l of lineas) for (const num of l.partidos) libres.get(num).set(l.cat, libres.get(num).get(l.cat) - l.cantidad); };
 
-  // Partidos de cada producto
   const partidosDe = new Map();
   for (const [id, num] of precios.listaPartido.concat(precios.hospPartido))
     (partidosDe.get(id) || partidosDe.set(id, []).get(id)).push(num);
-
-  // Unidades a vender por producto (cada unidad = un boleto en cada partido del producto)
-  const unidades = new Map();
-  const vende = (id, cat, u) => {
-    if (u <= 0) return;
-    for (const num of partidosDe.get(id)) quita(num, cat, u);
-    unidades.set(id, (unidades.get(id) || 0) + u);
-  };
-  // Reparte u unidades al azar entre los productos de un conjunto (niveles y versiones de hospitalidad)
-  const vendeEntre = (ids, cat, u) => {
-    const cuenta = new Map();
-    for (let k = 0; k < u; k++) { const id = ids[Math.floor(azar() * ids.length)]; cuenta.set(id, (cuenta.get(id) || 0) + 1); }
-    for (const [id, n] of cuenta) vende(id, cat, n);
-  };
-
-  // 1. Hospitalidad: conjuntos de productos con los mismos partidos y paquete
-  const conjuntos = new Map();
-  for (const [id, , paqueteId] of precios.hospitalidades) {
-    const paquete = nombres.paquete.get(paqueteId);
-    const clave = paquete + '|' + partidosDe.get(id).join(',');
-    if (!conjuntos.has(clave)) conjuntos.set(clave, { paquete, partidos: partidosDe.get(id), ids: [] });
-    conjuntos.get(clave).ids.push(id);
-  }
-  const deP = paq => [...conjuntos.values()].filter(c => c.paquete === paq);
-  const final = partidos.reduce((a, b) => (a.num > b.num ? a : b)).num;
-  const [multi] = deP('Serie multipartido'), [camino] = deP('Camino a la final');
-  if (!multi || !camino || !multi.partidos.includes(final) || !camino.partidos.includes(final)) throw new Error('Falta un paquete de la final');
-  // La final solo se vende en serie multipartido y camino a la final
-  const enFinal = resto.get(final).get(HOSP);
-  // mitad y mitad, pero la serie multipartido está limitada por las suites de sus partidos de grupos (Seattle)
-  const uMulti = Math.min(Math.floor(enFinal / 2), libre(multi.partidos, HOSP));
-  const uCamino = enFinal - uMulti;
-  if (uCamino > libre(camino.partidos, HOSP)) throw new Error('No caben los paquetes de la final en sus otros partidos');
-  vendeEntre(camino.ids, HOSP, uCamino);
-  vendeEntre(multi.ids, HOSP, uMulti);
-  for (const [paq, parte] of [['Serie de sede', V.hospitalidad.parte_serie_de_sede], ['Sigue a tu selección', V.hospitalidad.parte_sigue_a_tu_seleccion]])
-    for (const c of deP(paq)) {
-      const u = Math.min(Math.floor(parte * Math.min(...c.partidos.map(n => meta.get(n).get(HOSP)))), libre(c.partidos, HOSP));
-      vendeEntre(c.ids, HOSP, u);
-    }
-  for (const c of deP('Partido individual')) vendeEntre(c.ids, HOSP, resto.get(c.partidos[0]).get(HOSP));
-  for (const p of partidos) if (resto.get(p.num).get(HOSP)) throw new Error(`M${p.num}: quedó hospitalidad sin vender`);
-
-  // 2. Boleto de estadio y boleto de equipo (Cat 1-3, en sus dos fases)
-  const lista = new Map(precios.listas.map(([id, tipo, catId, faseId]) => [id, { tipo, cat: nombres.categoria.get(catId), fase: fases[faseId - 1].nombre }]));
-  for (const [tipo, parte] of [['estadio', V.abonos.parte_estadio], ['equipo', V.abonos.parte_equipo]]) {
-    const grupos = new Map();
-    for (const [id, x] of lista) if (x.tipo === tipo) {
-      const clave = x.cat + '|' + partidosDe.get(id).join(',');
-      (grupos.get(clave) || grupos.set(clave, []).get(clave)).push(id);
-    }
-    for (const ids of grupos.values()) {
-      const nums = partidosDe.get(ids[0]), cat = lista.get(ids[0]).cat;
-      const u = Math.min(Math.floor(parte * Math.min(...nums.map(n => meta.get(n).get(cat)))), libre(nums, cat));
-      const mitad = Math.floor(u / ids.length);
-      ids.forEach((id, i) => vende(id, cat, i === ids.length - 1 ? u - mitad * (ids.length - 1) : mitad));
-    }
-  }
-
-  // 3. Partido individual: lo que queda de cada categoría, repartido entre las fases
-  const individual = new Map();
-  for (const [id, x] of lista) if (x.tipo === 'partido_individual') individual.set(`${partidosDe.get(id)[0]}|${x.cat}|${x.fase}`, id);
-  const fasesInd = Object.entries(V.fases_individual);
-  for (const p of partidos)
-    for (const [cat, r] of resto.get(p.num)) {
-      if (cat === HOSP || r === 0) continue;
-      let asignadas = 0;
-      fasesInd.forEach(([fase, parte], i) => {
-        const id = individual.get(`${p.num}|${cat}|${fase}`);
-        if (!id) throw new Error(`M${p.num}: sin precio individual de ${cat} en ${fase}`);
-        const u = i === fasesInd.length - 1 ? r - asignadas : Math.floor(r * parte);
-        asignadas += u;
-        vende(id, cat, u);
-      });
-    }
-  for (const p of partidos) for (const [cat, r] of resto.get(p.num)) if (r) throw new Error(`M${p.num}: quedaron ${r} de ${cat}`);
-
-  // 4. Órdenes: 1 a 4 unidades del mismo producto, cuenta al azar mayor de edad en la fecha, fecha dentro
-  // de la fase (o desde el inicio de la hospitalidad) y antes del primer partido del producto
   const faseDe = new Map(fases.map(f => [f.nombre, f]));
-  const metodos = Object.entries(V.metodo_pago);
-  const metodo = () => { let x = azar(); for (const [m, w] of metodos) { if ((x -= w) < 0) return m; } return metodos[0][0]; };
+  const lista = new Map(precios.listas.map(([id, tipo, catId, faseId]) => [id, { tipo, cat: nombres.categoria.get(catId), fase: fases[faseId - 1].nombre }]));
+  const deTipo = { hospitalidad: precios.hospitalidades.map(h => h[0]) };
+  for (const [id, x] of lista) if (x.tipo !== 'partido_individual' || V.fases_individual[x.fase]) (deTipo[x.tipo] = deTipo[x.tipo] || []).push(id);
+  const individual = new Map();
+  for (const [id, x] of lista) if (x.tipo === 'partido_individual') {
+    const k = partidosDe.get(id)[0] + '|' + x.fase;
+    (individual.get(k) || individual.set(k, []).get(k)).push(id);
+  }
+  const linea = id => ({ id, cat: lista.has(id) ? lista.get(id).cat : HOSP, partidos: partidosDe.get(id), cantidad: 1 + Math.floor(azar() * 4) });
+
+  // Ventana de fechas de una orden: dentro de la fase de cada línea (la hospitalidad desde su inicio) y antes
+  // del primer partido (1 hora antes; la hospitalidad 1 día antes)
+  const ventana = lineas => {
+    let desde = -Infinity, hasta = Infinity;
+    for (const l of lineas) {
+      const primero = Math.min(...l.partidos.map(n => porNum.get(n).inicio));
+      const x = lista.get(l.id);
+      if (x) {
+        const f = faseDe.get(x.fase);
+        desde = Math.max(desde, Date.parse(f.fecha_inicio + 'T00:00:00Z'));
+        hasta = Math.min(hasta, Date.parse(f.fecha_fin + 'T23:59:59Z'), primero - HORA);
+      } else {
+        desde = Math.max(desde, Date.parse(V.hospitalidad_desde + 'T00:00:00Z'));
+        hasta = Math.min(hasta, primero - DIA);
+      }
+    }
+    return [desde, hasta];
+  };
+
+  // Orden de varias líneas: como el ejemplo del profe, varios partidos de grupos de una misma selección,
+  // en la misma fase, cada uno con su categoría y su cantidad
+  const seleccionesGrupos = new Map();
+  for (const p of partidos) if (p.grupos) for (const c of p.selecciones) (seleccionesGrupos.get(c) || seleccionesGrupos.set(c, []).get(c)).push(p.num);
+  const codigos = [...seleccionesGrupos.keys()].sort();
+  const proponer = k => {
+    if (k === 1) return [linea(elige(deTipo[pesado(V.tipo_producto)]))];
+    const nums = [...seleccionesGrupos.get(elige(codigos))];
+    for (let i = nums.length - 1; i > 0; i--) { const j = Math.floor(azar() * (i + 1)); [nums[i], nums[j]] = [nums[j], nums[i]]; }
+    const fase = pesado(V.fases_individual);
+    return nums.slice(0, k).sort((a, b) => a - b).map(n => linea(elige(individual.get(n + '|' + fase))));
+  };
+
   const nacimiento = cuentas.map(c => Date.parse(c[4] + 'T00:00:00Z'));
   const mayorEn = (i, ms) => { const d = new Date(nacimiento[i]); d.setUTCFullYear(d.getUTCFullYear() + 18); return d.getTime() <= ms; };
   const ordenes = [];
-  for (const [id, total] of [...unidades].sort((a, b) => a[0] - b[0])) {
-    const primero = Math.min(...partidosDe.get(id).map(n => porNum.get(n).inicio));
-    const x = lista.get(id);
-    let desde, hasta;
-    if (x) {
-      const f = faseDe.get(x.fase);
-      desde = Date.parse(f.fecha_inicio + 'T00:00:00Z');
-      hasta = Math.min(Date.parse(f.fecha_fin + 'T23:59:59Z'), primero - 3600000);
-    } else {
-      desde = Date.parse(V.hospitalidad.desde + 'T00:00:00Z');
-      hasta = primero - DIA;
-    }
-    if (desde >= hasta) throw new Error(`Producto ${id}: no hay fechas para venderlo`);
-    for (let quedan = total; quedan > 0;) {
-      const cantidad = Math.min(quedan, 1 + Math.floor(azar() * 4));
-      quedan -= cantidad;
-      const ms = Math.floor((desde + azar() * (hasta - desde)) / 1000) * 1000;
-      let i;
-      do i = Math.floor(azar() * cuentas.length); while (!mayorEn(i, ms));
-      ordenes.push([cuentas[i][0], id, cantidad, ms, x && x.fase === 'Sorteo preferente de Visa' ? 'visa' : metodo()]);
-    }
+  for (let intentos = 0; ordenes.length < V.ordenes; intentos++) {
+    if (intentos > V.ordenes * 50) throw new Error(`Solo caben ${ordenes.length} órdenes en los asientos de la muestra`);
+    const lineas = proponer(+pesado(V.lineas_por_orden));
+    const [desde, hasta] = ventana(lineas);
+    if (desde >= hasta || !cabe(lineas)) continue;
+    aparta(lineas);
+    const ms = Math.floor((desde + azar() * (hasta - desde)) / 1000) * 1000;
+    let i;
+    do i = Math.floor(azar() * cuentas.length); while (!mayorEn(i, ms));
+    const visa = lineas.some(l => lista.has(l.id) && lista.get(l.id).fase === VISA);
+    ordenes.push({ cuenta: cuentas[i][0], ms, metodo: visa ? 'visa' : pesado(V.metodo_pago), lineas });
   }
-  ordenes.sort((a, b) => a[3] - b[3] || a[1] - b[1] || a[0] - b[0]);
-  const boletos = [...unidades].reduce((s, [id, u]) => s + u * partidosDe.get(id).length, 0);
-  const esperado = [...meta.values()].reduce((s, m) => s + [...m.values()].reduce((a, b) => a + b, 0), 0);
-  if (boletos !== esperado) throw new Error(`El plan vende ${boletos} boletos y se esperaban ${esperado}`);
-  return {
-    ordenes: ordenes.map((o, k) => [k + 1, o[0], o[1], o[2], textoFecha(o[3]), o[4]]),
-    boletos,
-  };
+  ordenes.sort((a, b) => a.ms - b.ms || a.cuenta - b.cuenta);
+  const filas = [];
+  ordenes.forEach((o, k) => o.lineas.forEach(l => filas.push([filas.length + 1, k + 1, o.cuenta, l.id, l.cantidad, textoFecha(o.ms), o.metodo])));
+  const boletos = ordenes.reduce((s, o) => s + o.lineas.reduce((a, l) => a + l.cantidad * l.partidos.length, 0), 0);
+  const asientos = partidos.reduce((s, p) => s + [...p.asientos.values()].reduce((a, b) => a + b, 0), 0);
+  return { filas, ordenes: ordenes.length, boletos, asientos };
 }
 
-// Script que ejecuta la venta: compra cada orden del plan con el procedimiento comprar y después genera
+// Script que ejecuta la venta: compra cada línea del plan con el procedimiento comprar (las líneas de una
+// misma orden del plan van a la misma orden de la base) y después genera
 // las transferencias y reventas (al azar con setseed) con transferir, revender y responder_movimiento
 function scriptVenta(V, totalCuentas) {
   const M = V.movimientos;
   const parte = M.parte_transferencia + M.parte_reventa;
   return `DO $$
 DECLARE
-    r  record;
-    o  integer;
-    n  integer := 0;
+    r       record;
+    o       integer;
+    actual  integer;
 BEGIN
     FOR r IN SELECT * FROM plan_venta ORDER BY plan_venta_id LOOP
-        CALL comprar(r.cuenta_id, r.producto_id, r.cantidad, r.fecha_hora, r.metodo_pago, o);
-        n := n + 1;
-        IF n % 100000 = 0 THEN
-            COMMIT;
-            RAISE NOTICE 'Órdenes compradas: %', n;
+        IF actual IS DISTINCT FROM r.orden THEN
+            o := NULL;
+            actual := r.orden;
         END IF;
+        CALL comprar(r.cuenta_id, r.precio_producto_id, r.cantidad, r.fecha_hora, r.metodo_pago, o);
     END LOOP;
 END;
 $$;
@@ -209,7 +150,7 @@ SELECT x.boleto_id,
        random() AS b1, random() AS b2, random() AS b3, random() AS b4, random() AS b5
 FROM (
     SELECT e.boleto_id, e.r, o.fecha_hora AS compra, pv.fecha + p.hora_inicio AS inicio, o.cuenta_id AS comprador,
-           d.precio / (SELECT count(*) FROM lista_precio_partido lpp WHERE lpp.producto_id = d.producto_id) AS precio
+           d.precio_unitario / (SELECT count(*) FROM oferta_boleto_partido lpp WHERE lpp.precio_producto_id = d.precio_producto_id) AS precio
     FROM elegido e
     JOIN boleto b ON b.boleto_id = e.boleto_id
     JOIN detalle_orden d ON d.detalle_orden_id = b.detalle_orden_id
@@ -218,7 +159,7 @@ FROM (
     JOIN bloque_categoria bc ON bc.bloque_categoria_id = a.bloque_categoria_id
     JOIN partido_venta pv ON pv.partido_venta_id = bc.partido_venta_id
     JOIN partido p ON p.partido_venta_id = pv.partido_venta_id
-    WHERE NOT EXISTS (SELECT 1 FROM hospitalidad h WHERE h.producto_id = d.producto_id)
+    WHERE NOT EXISTS (SELECT 1 FROM hospitalidad h WHERE h.precio_producto_id = d.precio_producto_id)
     ORDER BY e.boleto_id
 ) x;
 
