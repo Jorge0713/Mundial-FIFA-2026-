@@ -1,4 +1,4 @@
-INSERT INTO oferta_boleto_partido (precio_producto_id, partido_venta_id) VALUES
+INSERT INTO oferta_boleto_partido (oferta_precio_id, partido_venta_id) VALUES
     (1, 1),
     (2, 1),
     (3, 1),

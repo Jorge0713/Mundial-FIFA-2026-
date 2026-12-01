@@ -74,8 +74,9 @@ function generarPrecios(P, partidos, ids, versiones) {
     for (const [nivel, vers] of Object.entries(versiones)) {
       if (!ids.nivel.has(nivel)) throw new Error('Nivel no está en el catálogo: ' + nivel);
       for (const version of vers) {
-        const suma = lista.reduce((s, p) => s + precioPartido(nivel, version, p), 0);
-        const precio = redondea(lista.length > 1 ? suma * H.descuento_serie : suma, 25);
+        // Cada partido a su precio de partido individual (redondeado a 25); la serie, la suma con el descuento
+        const suma = lista.reduce((s, p) => s + redondea(precioPartido(nivel, version, p), 25), 0);
+        const precio = lista.length > 1 ? Math.round(suma * H.descuento_serie * 100) / 100 : suma;
         const id = nuevoProducto(precio);
         hospitalidades.push([id, ids.nivel.get(nivel), ids.paquete.get(paquete), version, `${nivel} ${nombreVersion[version]} · ${paquete} · ${etiqueta}`]);
         for (const p of lista) hospPartido.push([id, p.num]);

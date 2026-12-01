@@ -25,10 +25,10 @@
 \i datos_semilla/partidos/24_seed_arbitraje.sql
 \i datos_semilla/venta/25_seed_bloque_categoria.sql
 \i datos_semilla/venta/26_seed_cuenta_01.sql
-\i datos_semilla/venta/27_seed_precio_producto.sql
+\i datos_semilla/venta/27_seed_oferta_precio.sql
 \i datos_semilla/venta/28_seed_oferta_boleto.sql
 \i datos_semilla/venta/29_seed_oferta_boleto_partido.sql
-\i datos_semilla/venta/30_seed_hospitalidad.sql
+\i datos_semilla/venta/30_seed_oferta_hospitalidad.sql
 \i datos_semilla/venta/31_seed_hospitalidad_partido.sql
 \i datos_semilla/venta/32_seed_plan_venta_01.sql
 \i datos_semilla/venta/33_genera_asiento.sql

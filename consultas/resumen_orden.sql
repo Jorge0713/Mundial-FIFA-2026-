@@ -3,15 +3,15 @@ WITH linea AS (
            c.nombre || ' ' || c.apellido AS comprador,
            d.detalle_orden_id, d.cantidad, d.precio_unitario,
            coalesce(h.nombre, initcap(replace(lp.tipo_boleto::text, '_', ' '))) AS producto,
-           (SELECT count(*) FROM (SELECT partido_venta_id FROM oferta_boleto_partido x WHERE x.precio_producto_id = d.precio_producto_id
+           (SELECT count(*) FROM (SELECT partido_venta_id FROM oferta_boleto_partido x WHERE x.oferta_precio_id = d.oferta_precio_id
                                   UNION ALL
-                                  SELECT partido_venta_id FROM hospitalidad_partido x WHERE x.precio_producto_id = d.precio_producto_id) n) AS partidos
+                                  SELECT partido_venta_id FROM hospitalidad_partido x WHERE x.oferta_precio_id = d.oferta_precio_id) n) AS partidos
     FROM orden o
     JOIN cuenta c ON c.cuenta_id = o.cuenta_id
     JOIN detalle_orden d ON d.orden_id = o.orden_id
-    LEFT JOIN oferta_boleto lp ON lp.precio_producto_id = d.precio_producto_id
-    LEFT JOIN hospitalidad h ON h.precio_producto_id = d.precio_producto_id
-    WHERE o.folio = 'FWC26-00000912'
+    LEFT JOIN oferta_boleto lp ON lp.oferta_precio_id = d.oferta_precio_id
+    LEFT JOIN oferta_hospitalidad h ON h.oferta_precio_id = d.oferta_precio_id
+    WHERE o.folio = 'FWC26-00000025'
 )
 SELECT l.folio, l.fecha_hora, l.comprador, l.metodo_pago,
        'M' || pv.partido_venta_id AS partido, pv.fecha, e.nombre_fifa AS estadio,

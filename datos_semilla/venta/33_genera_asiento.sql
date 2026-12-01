@@ -129,16 +129,35 @@ INSERT INTO plantilla_asiento VALUES
     (16, '306', 7, 16, 16, 19, 3, 30, 0, false),
     (16, '2-01', 8, 1, 1, 16, 0, 1, 0, false);
 
-INSERT INTO asiento (asiento_id, bloque_categoria_id, fila, numero, accesible)
-SELECT row_number() OVER (ORDER BY bc.bloque_categoria_id, f.f, n.n), bc.bloque_categoria_id,
+CREATE TEMP TABLE oferta_inicial AS
+SELECT obp.partido_venta_id, ob.categoria_id, ob.oferta_precio_id
+FROM oferta_boleto ob
+JOIN oferta_boleto_partido obp ON obp.oferta_precio_id = ob.oferta_precio_id
+JOIN fase_venta fv ON fv.fase_venta_id = ob.fase_venta_id
+WHERE ob.tipo_boleto = 'partido_individual' AND fv.nombre = 'Venta de última hora'
+UNION ALL
+SELECT * FROM (
+    SELECT DISTINCT ON (hp.partido_venta_id) hp.partido_venta_id, c.categoria_id, oh.oferta_precio_id
+    FROM oferta_hospitalidad oh
+    JOIN hospitalidad_partido hp ON hp.oferta_precio_id = oh.oferta_precio_id
+    JOIN paquete pq ON pq.paquete_id = oh.paquete_id
+    JOIN nivel n ON n.nivel_id = oh.nivel_id
+    JOIN categoria c ON c.nombre = 'Hospitalidad'
+    WHERE n.nombre = 'Pitchside Lounge' AND oh.version = 'estandar'
+    ORDER BY hp.partido_venta_id, pq.nombre <> 'Partido individual', oh.oferta_precio_id) h;
+
+INSERT INTO asiento (asiento_id, bloque_categoria_id, oferta_precio_id, fila, numero, accesible)
+SELECT row_number() OVER (ORDER BY bc.bloque_categoria_id, f.f, n.n), bc.bloque_categoria_id, oi.oferta_precio_id,
     CASE WHEN f.f <= 26 THEN chr(64 + f.f) ELSE repeat(chr(38 + f.f), 2) END, n.n,
     (p.todo_desde > 0 AND f.f >= p.todo_desde) OR (p.ultima_fila AND f.f = p.filas_bloque AND n.n <= 8)
 FROM bloque_categoria bc
 JOIN partido_venta pv ON pv.partido_venta_id = bc.partido_venta_id
 JOIN plantilla_asiento p ON p.estadio_id = pv.estadio_id AND p.nombre = bc.nombre AND p.categoria_id = bc.categoria_id
+JOIN oferta_inicial oi ON oi.partido_venta_id = bc.partido_venta_id AND oi.categoria_id = bc.categoria_id
 CROSS JOIN LATERAL generate_series(p.fila_desde, p.fila_hasta) AS f(f)
 CROSS JOIN LATERAL generate_series(1, p.por_fila + CASE WHEN f.f <= p.extra_hasta THEN 1 ELSE 0 END) AS n(n);
 
 SELECT setval(pg_get_serial_sequence('asiento', 'asiento_id'), (SELECT MAX(asiento_id) FROM asiento));
 
 DROP TABLE plantilla_asiento;
+DROP TABLE oferta_inicial;

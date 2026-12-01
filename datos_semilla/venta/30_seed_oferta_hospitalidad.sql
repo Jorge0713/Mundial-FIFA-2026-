@@ -1,4 +1,4 @@
-INSERT INTO hospitalidad (precio_producto_id, nivel_id, paquete_id, version, nombre) VALUES
+INSERT INTO oferta_hospitalidad (oferta_precio_id, nivel_id, paquete_id, version, nombre) VALUES
     (3245, 1, 1, 'estandar', 'Pitchside Lounge Estándar · Partido individual · M1'),
     (3246, 1, 1, 'plus', 'Pitchside Lounge Plus · Partido individual · M1'),
     (3247, 2, 1, 'estandar', 'VIP Estándar · Partido individual · M1'),
