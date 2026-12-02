@@ -56,6 +56,6 @@ node scraper/scrapear.js
 - `cuenta` (2,000): compradores generados, no son personas reales.
 - `orden` (250), `detalle_orden` (537, uno por partido), `boleto` (981) y `movimiento` (11): venta simulada, sin pasar del 80 % de los asientos de cada categoría en cada partido. La cantidad y el total se calculan: `count(boleto_id)` y `oferta_boleto.precio`. El precio de una oferta ya vendida no se modifica.
 
-Toda compra pasa por `comprar(cuenta, paquete, oferta_boleto, cantidad, fecha_hora, metodo_pago, orden)`. En un paquete la oferta es la de cualquiera de sus partidos: dice la categoría y la fase, y se crea un detalle por partido. Los movimientos se crean con `transferir`, `revender` y `responder_movimiento`.
+Toda compra pasa por `comprar(cuenta, paquete, oferta_boleto, cantidad, fecha_hora, metodo_pago, numero_operacion, orden)`. En un paquete la oferta es la de cualquiera de sus partidos: dice la categoría y la fase, y se crea un detalle por partido. Los movimientos se crean con `transferir`, `revender` y `responder_movimiento`.
 
 Consultas: `consultas/resumen_orden.sql` (resumen de una orden por partido, con precio, subtotal, total y asientos; ejemplo FWC26-00000074) y `consultas/compras_varios_partidos.sql`.

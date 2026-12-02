@@ -2,6 +2,7 @@ SELECT o.folio,
        o.fecha_hora,
        c.nombre || ' ' || c.apellido AS comprador,
        o.metodo_pago,
+       o.numero_operacion,
        'M' || pv.partido_venta_id AS partido,
        pv.fecha,
        e.nombre_fifa AS estadio,
@@ -30,7 +31,7 @@ LEFT JOIN partido p ON p.partido_venta_id = pv.partido_venta_id
 LEFT JOIN seleccion sl ON sl.seleccion_id = p.local_id
 LEFT JOIN seleccion sv ON sv.seleccion_id = p.visitante_id
 WHERE o.folio = 'FWC26-00000074'
-GROUP BY o.folio, o.fecha_hora, c.nombre, c.apellido, o.metodo_pago,
+GROUP BY o.folio, o.fecha_hora, c.nombre, c.apellido, o.metodo_pago, o.numero_operacion,
          d.detalle_orden_id, pq.nombre, tb.nombre, ob.precio,
          pv.partido_venta_id, pv.fecha, e.nombre_fifa, sl.nombre, sv.nombre, cat.nombre
 ORDER BY pv.fecha, pv.partido_venta_id, d.detalle_orden_id;

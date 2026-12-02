@@ -24,7 +24,7 @@ function generarVenta(V, partidos, precios, ids, fases, cuentas, anfitriones) {
       filas.push([filas.length + 1, o.orden, o.cuenta,
         busca(paquete, `${busca(ids.tipo, l.tipo)}|${l.tipo === 'individual' ? '' : clavePartidos(l.partidos)}`),
         busca(oferta, `${Math.min(...l.partidos)}|${busca(ids.categoria, l.categoria)}|${busca(ids.fase, l.fase)}`),
-        l.cantidad, o.fecha, o.metodo]);
+        l.cantidad, o.fecha, o.metodo, o.operacion]);
   const boletos = ordenes.reduce((s, o) => s + o.lineas.reduce((a, l) => a + l.cantidad * l.partidos.length, 0), 0);
   return { ordenes, movimientos, filas, boletos, catalogo: catalogoCasos(ordenes, movimientos) };
 }
@@ -44,7 +44,7 @@ BEGIN
             o := NULL;
             actual := r.orden;
         END IF;
-        CALL comprar(r.cuenta_id, r.paquete_id, r.oferta_boleto_id, r.cantidad, r.fecha_hora, r.metodo_pago, o);
+        CALL comprar(r.cuenta_id, r.paquete_id, r.oferta_boleto_id, r.cantidad, r.fecha_hora, r.metodo_pago, r.numero_operacion, o);
     END LOOP;
 END;
 $$;

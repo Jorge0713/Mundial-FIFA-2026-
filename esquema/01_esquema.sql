@@ -1,4 +1,5 @@
-DROP TABLE IF EXISTS detalle_paquete, puntuacion_jugador, estadistica_partido, movimiento, boleto, detalle_orden, orden, cuenta,
+DROP TABLE IF EXISTS lista_precio_partido, lista_precio, producto, paquete_partido, precio_partido, categoria_partido, categoria_amenidad, tipo_paquete,
+    detalle_paquete, puntuacion_jugador, estadistica_partido, movimiento, boleto, detalle_orden, orden, cuenta,
     hospitalidad_partido, oferta_hospitalidad, hospitalidad, oferta_boleto_partido, oferta_boleto, oferta_precio, precio_producto, bloque_categoria, asiento, bloque,
     arbitraje, arbitro, alineacion, cronologia, partido, partido_venta,
     cuerpo_tecnico, jugador, personal_seleccion, estadio, ciudad_sede, anfitrion,
@@ -229,7 +230,8 @@ CREATE TABLE orden (
     cuenta_id   integer     NOT NULL,
     fecha_hora  timestamp   NOT NULL,
     folio       varchar(20) NOT NULL,
-    metodo_pago metodo_pago NOT NULL
+    metodo_pago metodo_pago NOT NULL,
+    numero_operacion varchar(20) NOT NULL
 );
 
 CREATE TABLE detalle_orden (
@@ -312,6 +314,7 @@ ALTER TABLE asiento       ADD CONSTRAINT uq_asiento_lugar        UNIQUE (bloque_
 ALTER TABLE bloque_categoria ADD CONSTRAINT uq_bloque_categoria_partido_nombre_categoria UNIQUE (partido_venta_id, nombre, categoria_id);
 ALTER TABLE cuenta        ADD CONSTRAINT uq_cuenta_correo        UNIQUE (correo);
 ALTER TABLE orden         ADD CONSTRAINT uq_orden_folio          UNIQUE (folio);
+ALTER TABLE orden         ADD CONSTRAINT uq_orden_numero_operacion UNIQUE (numero_operacion);
 ALTER TABLE boleto        ADD CONSTRAINT uq_boleto_asiento       UNIQUE (asiento_id);
 
 ALTER TABLE anfitrion ADD CONSTRAINT fk_anfitrion_pais
@@ -428,6 +431,7 @@ ALTER TABLE asiento     ADD CONSTRAINT ck_asiento_numero         CHECK (numero >
 ALTER TABLE oferta_boleto ADD CONSTRAINT ck_oferta_boleto_precio  CHECK (precio > 0);
 ALTER TABLE cuenta      ADD CONSTRAINT ck_cuenta_correo          CHECK (correo LIKE '%_@_%._%');
 ALTER TABLE cuenta      ADD CONSTRAINT ck_cuenta_mayor_de_edad   CHECK (fecha_nacimiento <= DATE '2008-04-01');
+ALTER TABLE orden       ADD CONSTRAINT ck_orden_numero_operacion CHECK (numero_operacion ~ '^[0-9]{12}$');
 ALTER TABLE movimiento  ADD CONSTRAINT ck_movimiento_cuentas     CHECK (cuenta_origen_id <> cuenta_destino_id);
 ALTER TABLE movimiento  ADD CONSTRAINT ck_movimiento_monto
     CHECK ((tipo_movimiento = 'reventa' AND monto > 0) OR (tipo_movimiento = 'transferencia' AND monto = 0));

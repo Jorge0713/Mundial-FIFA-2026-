@@ -1,4 +1,5 @@
 DROP PROCEDURE IF EXISTS comprar(integer, integer, integer, integer, timestamp, metodo_pago, integer);
+DROP PROCEDURE IF EXISTS comprar(integer, integer, integer, integer, timestamp, metodo_pago, varchar, integer);
 DROP PROCEDURE IF EXISTS transferir(integer, integer, timestamp, integer);
 DROP PROCEDURE IF EXISTS revender(integer, integer, numeric, timestamp, integer);
 DROP PROCEDURE IF EXISTS registrar_movimiento(integer, integer, tipo_movimiento, numeric, timestamp, integer);
@@ -17,6 +18,7 @@ CREATE PROCEDURE comprar(
     p_cantidad          integer,
     p_fecha_hora        timestamp,
     p_metodo_pago       metodo_pago,
+    p_numero_operacion  varchar,
     INOUT p_orden_id integer DEFAULT NULL
 )
 LANGUAGE plpgsql
@@ -104,15 +106,16 @@ BEGIN
 
     IF p_orden_id IS NULL THEN
         p_orden_id := nextval(pg_get_serial_sequence('orden', 'orden_id'));
-        INSERT INTO orden (orden_id, cuenta_id, fecha_hora, folio, metodo_pago)
-        VALUES (p_orden_id, p_cuenta_id, p_fecha_hora, 'FWC26-' || lpad(p_orden_id::text, 8, '0'), p_metodo_pago);
+        INSERT INTO orden (orden_id, cuenta_id, fecha_hora, folio, metodo_pago, numero_operacion)
+        VALUES (p_orden_id, p_cuenta_id, p_fecha_hora, 'FWC26-' || lpad(p_orden_id::text, 8, '0'), p_metodo_pago, p_numero_operacion);
     ELSE
-        SELECT cuenta_id, fecha_hora, metodo_pago INTO v_orden FROM orden WHERE orden_id = p_orden_id;
+        SELECT cuenta_id, fecha_hora, metodo_pago, numero_operacion INTO v_orden FROM orden WHERE orden_id = p_orden_id;
         IF NOT FOUND THEN
             RAISE EXCEPTION 'La orden % no existe', p_orden_id;
         END IF;
-        IF v_orden.cuenta_id <> p_cuenta_id OR v_orden.fecha_hora <> p_fecha_hora OR v_orden.metodo_pago <> p_metodo_pago THEN
-            RAISE EXCEPTION 'La orden % es de la cuenta % del % con %', p_orden_id, v_orden.cuenta_id, v_orden.fecha_hora, v_orden.metodo_pago;
+        IF v_orden.cuenta_id <> p_cuenta_id OR v_orden.fecha_hora <> p_fecha_hora OR v_orden.metodo_pago <> p_metodo_pago
+           OR v_orden.numero_operacion IS DISTINCT FROM p_numero_operacion THEN
+            RAISE EXCEPTION 'La orden % es de la cuenta % del % con % y la operación %', p_orden_id, v_orden.cuenta_id, v_orden.fecha_hora, v_orden.metodo_pago, v_orden.numero_operacion;
         END IF;
     END IF;
 

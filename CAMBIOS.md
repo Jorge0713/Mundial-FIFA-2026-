@@ -10,6 +10,8 @@
 - **`detalle_orden`:** un detalle por partido, con `paquete_id` y `oferta_boleto_id`; sin `cantidad` ni `precio_unitario` (se calculan) y sin el límite de 1 a 4. UNIQUE (orden, paquete, oferta): repetir la compra agrega boletos al mismo detalle.
 - **`comprar`:** nuevos parámetros (paquete y oferta). Cuida las fases y categorías de cada tipo.
 - **Venta de prueba:** 250 órdenes, 537 detalles, 981 boletos, 11 movimientos y 1,637,390 USD. El ejemplo del profe es FWC26-00000074.
+- **`DROP` inicial:** también borra las tablas de los modelos de venta anteriores (`producto`, `lista_precio`, `lista_precio_partido` y las de `refactorizado`).
+- **`orden.numero_operacion`:** varchar(20) NOT NULL UNIQUE, 12 dígitos (CHECK): el número de operación del pago. `comprar` lo recibe; una orden tiene un solo pago. En las órdenes de prueba es inventado.
 - **Premios en `evento` y `cronologia`:** 9 eventos nuevos (jugador del partido; Balón y Bota de Oro, Plata y Bronce; Guante de Oro; Mejor Jugador Joven) y 112 filas al final de `cronologia`, sin minuto. Los del torneo van en la final. No hay tablas nuevas; el Fair Play sigue descartado.
 - **Validaciones:** 67 reglas, ajustadas al modelo nuevo y a los premios.
 - **Seeds:** cambian de número; los datos de partidos y cuentas son los mismos.

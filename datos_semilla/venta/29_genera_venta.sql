@@ -9,7 +9,7 @@ BEGIN
             o := NULL;
             actual := r.orden;
         END IF;
-        CALL comprar(r.cuenta_id, r.paquete_id, r.oferta_boleto_id, r.cantidad, r.fecha_hora, r.metodo_pago, o);
+        CALL comprar(r.cuenta_id, r.paquete_id, r.oferta_boleto_id, r.cantidad, r.fecha_hora, r.metodo_pago, r.numero_operacion, o);
     END LOOP;
 END;
 $$;

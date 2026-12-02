@@ -229,6 +229,12 @@ function generarCasos(V, partidos, fases, cuentas, anfitriones) {
   // Número de orden = orden de llegada (fecha); el folio sale de ese número
   ordenes.sort((a, b) => a.ms - b.ms || a.cuenta - b.cuenta);
   ordenes.forEach((o, i) => { o.orden = i + 1; o.fecha = textoFecha(o.ms); });
+  // Número de operación del pago: inventado, 12 dígitos sin repetir, con su propio generador para no mover lo demás
+  const azarOp = generador(V.semilla + 1), operaciones = new Set();
+  for (const o of ordenes) {
+    do o.operacion = String(Math.floor(azarOp() * 1e6)).padStart(6, '0') + String(Math.floor(azarOp() * 1e6)).padStart(6, '0'); while (operaciones.has(o.operacion));
+    operaciones.add(o.operacion);
+  }
   const deCaso = new Map(ordenes.filter(o => o.caso).map(o => [o.caso, o]));
 
   // Movimientos sobre boletos de los casos: [caso, partido, n.º de boleto de esa orden en ese partido,
@@ -281,14 +287,14 @@ function catalogoCasos(ordenes, movimientos) {
     '- **Detalles**: uno por partido, paquete y oferta; repetir la misma compra en una orden agrega boletos al mismo detalle.',
     '- **Boletos**: un boleto por asiento (cantidad x partidos).',
     '',
-    fila(['Orden', 'Folio', 'Caso', 'Grupo', 'Cuenta', 'Fecha', 'Pago', 'Detalles', 'Boletos', 'Qué se compró']),
-    fila(['---:', '---', '---:', '---', '---:', '---', '---', '---:', '---:', '---']),
+    fila(['Orden', 'Folio', 'Caso', 'Grupo', 'Cuenta', 'Fecha', 'Pago', 'Operación', 'Detalles', 'Boletos', 'Qué se compró']),
+    fila(['---:', '---', '---:', '---', '---:', '---', '---', '---', '---:', '---:', '---']),
   ];
   for (const o of ordenes) {
     const det = new Set(o.lineas.flatMap(l => l.partidos.map(n => [l.tipo, l.tipo === 'individual' ? '' : l.clave, n, l.categoria, l.fase].join('|')))).size;
     const bol = o.lineas.reduce((s, l) => s + l.cantidad * l.partidos.length, 0);
     const que = (o.desc ? `**${o.desc}.** ` : '') + o.lineas.map(describirLinea).join('; ');
-    lineas.push(fila([o.orden, folio(o.orden), o.caso ?? '', o.grupo, o.cuenta, o.fecha, o.metodo, det, bol, que]));
+    lineas.push(fila([o.orden, folio(o.orden), o.caso ?? '', o.grupo, o.cuenta, o.fecha, o.metodo, o.operacion, det, bol, que]));
   }
   lineas.push('', '## Movimientos de prueba', '',
     fila(['Movimiento', 'Orden', 'Partido', 'Boleto de la orden en ese partido', 'Tipo', 'Monto', 'Fecha', 'Cuenta destino', 'Respuesta', 'Caso']),

@@ -625,9 +625,9 @@ function escribirCarga() {
     { categoria: categoriaId, fase: mapaNombres(C.fase_venta), tipo: mapaNombres(C.tipo_boleto) },
     C.fase_venta, cuentas, PRECIOS.boletos.anfitriones);
   PARTES.plan_venta = Math.ceil(venta.filas.length / VENTA.ordenes_por_archivo);
-  escribirPartes('plan_venta', ['plan_venta_id', 'orden', 'cuenta_id', 'paquete_id', 'oferta_boleto_id', 'cantidad', 'fecha_hora', 'metodo_pago'], venta.filas,
+  escribirPartes('plan_venta', ['plan_venta_id', 'orden', 'cuenta_id', 'paquete_id', 'oferta_boleto_id', 'cantidad', 'fecha_hora', 'metodo_pago', 'numero_operacion'], venta.filas,
     VENTA.ordenes_por_archivo,
-    'CREATE TEMP TABLE plan_venta (plan_venta_id integer PRIMARY KEY, orden integer, cuenta_id integer, paquete_id integer, oferta_boleto_id integer, cantidad integer, fecha_hora timestamp, metodo_pago metodo_pago);');
+    'CREATE TEMP TABLE plan_venta (plan_venta_id integer PRIMARY KEY, orden integer, cuenta_id integer, paquete_id integer, oferta_boleto_id integer, cantidad integer, fecha_hora timestamp, metodo_pago metodo_pago, numero_operacion varchar(20));');
   fs.writeFileSync(path.join(SALIDA, ARCHIVO_VENTA), scriptVenta(venta));
   fs.writeFileSync(path.join(__dirname, '..', 'pruebas', 'casos_venta.md'), venta.catalogo);
   console.log(`${ARCHIVO_VENTA}: ${venta.ordenes.length} órdenes, ${venta.filas.length} líneas, ${venta.boletos} boletos, ${venta.movimientos.length} movimientos`);
