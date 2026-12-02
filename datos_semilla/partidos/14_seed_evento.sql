@@ -20,6 +20,15 @@ INSERT INTO evento (evento_id, nombre) VALUES
     (19, 'Fin de periodo'),
     (20, 'Retraso'),
     (21, 'Reanudación'),
-    (22, 'Final de partido');
+    (22, 'Final de partido'),
+    (23, 'Jugador del partido'),
+    (24, 'Balón de Oro'),
+    (25, 'Balón de Plata'),
+    (26, 'Balón de Bronce'),
+    (27, 'Bota de Oro'),
+    (28, 'Bota de Plata'),
+    (29, 'Bota de Bronce'),
+    (30, 'Guante de Oro'),
+    (31, 'Mejor Jugador Joven');
 
 SELECT setval(pg_get_serial_sequence('evento', 'evento_id'), (SELECT MAX(evento_id) FROM evento));

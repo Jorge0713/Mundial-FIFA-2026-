@@ -18,7 +18,7 @@ psql -U postgres -d mundial -v ON_ERROR_STOP=1 -f datos_semilla/00_cargar_todo.s
 
 La carga completa tarda unos segundos: la venta es una muestra (2,000 cuentas, 21,403 asientos y 250 órdenes de prueba; catálogo en pruebas/casos_venta.md).
 
-Revisar la congruencia de los datos (63 reglas que las constraints no cubren; todas deben dar 0 violaciones):
+Revisar la congruencia de los datos (67 reglas que las constraints no cubren; todas deben dar 0 violaciones):
 
 ```bash
 psql -U postgres -d mundial -f pruebas/validaciones.sql
@@ -43,7 +43,7 @@ node scraper/scrapear.js
 - Partidos: calendario de la API de la FIFA (fecha y hora programada en hora local del estadio, asistencia, selecciones, formaciones, estadio y ronda); la hora de término es el evento "Final de partido" de cada cronología. `partido_id` es el número de partido de la FIFA (M1 a M104). Posesión del balón: FIFA Data Hub (`fdh-api.fifa.com`).
 - Árbitros: los 8 oficiales de cada partido con su rol (API de la FIFA).
 - Alineación: titulares, suplentes y capitán de cada equipo en los 104 partidos (API de la FIFA). Power rankings de la FIFA de cada jugador que jugó (FIFA Data Hub, `fdh-api.fifa.com/v1/powerranking`): ataque, creatividad y defensa para los jugadores de campo, y defensa de la portería y con la posesión del balón para los arqueros. Lo que no aplica, y los suplentes que no entraron, va en 0.
-- Cronología: los 9,675 eventos de las cronologías de los 104 partidos en la API de la FIFA.
+- Cronología: los 9,675 eventos de las cronologías de los 104 partidos en la API de la FIFA, más 112 premios al final (jugador de cada partido y 8 del torneo, ligados a la final; `scraper/fuentes/premios.json`, Wikipedia en inglés, que cita a la FIFA).
 - Tipos de boleto, categorías (las normales y las 5 de hospitalidad) y fases de venta (`scraper/fuentes/catalogos.json`): soporte oficial de boletos de la FIFA, sitio oficial de hospitalidad de On Location (copia archivada) y prensa.
 - Estadios (`scraper/fuentes/estadios.json`, scrapeado con navegador): capacidad FIFA de la nota oficial del 10 de junio de 2026 (inside.fifa.com); nombre real y capacidad permanente de Wikipedia; dirección de Wikipedia/Wikidata y OpenStreetMap.
 

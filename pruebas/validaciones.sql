@@ -193,14 +193,16 @@ INSERT INTO validacion SELECT 'Alineación', 'Ataque, creatividad y defensa solo
        OR (j.posicion <> 'arquero' AND (a.defensa_porteria > 0 OR a.con_posesion > 0))
 ) v;
 
-INSERT INTO validacion SELECT 'Cronología', 'Las personas de la cronología son de las selecciones del partido', count(*) FROM (
+INSERT INTO validacion SELECT 'Cronología', 'Las personas de la cronología son de las selecciones del partido (salvo premios del torneo)', count(*) FROM (
     SELECT c.cronologia_id
     FROM cronologia c
     JOIN partido p ON p.partido_id = c.partido_id
+    JOIN evento e ON e.evento_id = c.evento_id
     LEFT JOIN personal_seleccion pe ON pe.personal_seleccion_id = c.entra_id
     LEFT JOIN personal_seleccion ps ON ps.personal_seleccion_id = c.sale_id
-    WHERE (c.entra_id IS NOT NULL AND pe.seleccion_id IS DISTINCT FROM p.local_id AND pe.seleccion_id IS DISTINCT FROM p.visitante_id)
-       OR (c.sale_id IS NOT NULL AND ps.seleccion_id IS DISTINCT FROM p.local_id AND ps.seleccion_id IS DISTINCT FROM p.visitante_id)
+    WHERE e.nombre NOT IN ('Balón de Oro', 'Balón de Plata', 'Balón de Bronce', 'Bota de Oro', 'Bota de Plata', 'Bota de Bronce', 'Guante de Oro', 'Mejor Jugador Joven')
+      AND ((c.entra_id IS NOT NULL AND pe.seleccion_id IS DISTINCT FROM p.local_id AND pe.seleccion_id IS DISTINCT FROM p.visitante_id)
+       OR (c.sale_id IS NOT NULL AND ps.seleccion_id IS DISTINCT FROM p.local_id AND ps.seleccion_id IS DISTINCT FROM p.visitante_id))
 ) v;
 
 INSERT INTO validacion SELECT 'Cronología', 'La definición del partido coincide con los periodos jugados', count(*) FROM (
@@ -309,6 +311,62 @@ INSERT INTO validacion SELECT 'Cronología', 'Todo partido jugado tiene el event
     WHERE p.definicion IS NOT NULL
       AND NOT EXISTS (SELECT 1 FROM cronologia c JOIN evento e ON e.evento_id = c.evento_id
                       WHERE c.partido_id = p.partido_id AND e.nombre = 'Final de partido')
+) v;
+
+INSERT INTO validacion SELECT 'Premios', 'Cada partido jugado tiene un jugador del partido y estaba en la alineación', count(*) FROM (
+    SELECT p.partido_id
+    FROM partido p
+    LEFT JOIN (cronologia c JOIN evento e ON e.evento_id = c.evento_id AND e.nombre = 'Jugador del partido') ON c.partido_id = p.partido_id
+    LEFT JOIN alineacion a ON a.partido_id = p.partido_id AND a.personal_seleccion_id = c.entra_id
+    WHERE p.definicion IS NOT NULL
+    GROUP BY p.partido_id
+    HAVING count(c.cronologia_id) <> 1 OR count(a.personal_seleccion_id) <> 1
+) v;
+
+INSERT INTO validacion SELECT 'Premios', 'Cada premio del torneo se da una vez, en la final y a un jugador', count(*) FROM (
+    SELECT e.evento_id
+    FROM evento e
+    LEFT JOIN cronologia c ON c.evento_id = e.evento_id
+    LEFT JOIN jugador j ON j.personal_seleccion_id = c.entra_id
+    LEFT JOIN partido p ON p.partido_id = c.partido_id
+    LEFT JOIN partido_venta pv ON pv.partido_venta_id = p.partido_venta_id
+    LEFT JOIN ronda r ON r.ronda_id = pv.ronda_id
+    WHERE e.nombre IN ('Balón de Oro', 'Balón de Plata', 'Balón de Bronce', 'Bota de Oro', 'Bota de Plata', 'Bota de Bronce', 'Guante de Oro', 'Mejor Jugador Joven')
+    GROUP BY e.evento_id
+    HAVING count(c.cronologia_id) <> 1 OR count(j.personal_seleccion_id) <> 1 OR count(*) FILTER (WHERE r.nombre = 'Final') <> 1
+) v;
+
+INSERT INTO validacion SELECT 'Premios', 'Los premios van sin minuto y al final; guante a un arquero y joven nacido desde 2005', count(*) FROM (
+    SELECT c.cronologia_id
+    FROM cronologia c
+    JOIN evento e ON e.evento_id = c.evento_id
+    JOIN personal_seleccion ps ON ps.personal_seleccion_id = c.entra_id
+    JOIN jugador j ON j.personal_seleccion_id = c.entra_id
+    WHERE (e.nombre = 'Jugador del partido' OR e.nombre IN ('Balón de Oro', 'Balón de Plata', 'Balón de Bronce', 'Bota de Oro', 'Bota de Plata', 'Bota de Bronce', 'Guante de Oro', 'Mejor Jugador Joven'))
+      AND (c.minuto IS NOT NULL OR c.sale_id IS NOT NULL OR c.periodo <> 'fin_del_partido'
+           OR (e.nombre = 'Guante de Oro' AND j.posicion <> 'arquero')
+           OR (e.nombre = 'Mejor Jugador Joven' AND ps.fecha_nacimiento < DATE '2005-01-01'))
+) v;
+
+INSERT INTO validacion SELECT 'Premios', 'La Bota de Oro, Plata y Bronce va en orden de goles', count(*) FROM (
+    WITH goles AS (
+        SELECT c.entra_id, count(*) AS n
+        FROM cronologia c
+        JOIN evento e ON e.evento_id = c.evento_id
+        WHERE e.nombre IN ('Gol', 'Gol de penal') AND c.periodo <> 'tanda_penales'
+        GROUP BY c.entra_id
+    ),
+    bota AS (
+        SELECT array_position(ARRAY['Bota de Oro', 'Bota de Plata', 'Bota de Bronce']::varchar[], e.nombre) AS lugar, g.n, c.entra_id
+        FROM cronologia c
+        JOIN evento e ON e.evento_id = c.evento_id
+        JOIN goles g ON g.entra_id = c.entra_id
+        WHERE e.nombre LIKE 'Bota de %'
+    )
+    SELECT a.lugar FROM bota a JOIN bota b ON b.lugar = a.lugar + 1 WHERE a.n < b.n
+    UNION ALL
+    SELECT g.entra_id FROM goles g
+    WHERE g.n > (SELECT min(n) FROM bota) AND g.entra_id NOT IN (SELECT entra_id FROM bota)
 ) v;
 
 INSERT INTO validacion SELECT 'Arbitraje', 'Ningún árbitro es del país de una selección del partido', count(*) FROM (

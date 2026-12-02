@@ -56,6 +56,9 @@ const EVENTOS = [
   ['Sorteo de campos', [79, 80, 81, 82]], ['Inicio de periodo', [7]], ['Fin de periodo', [8]],
   ['Retraso', [83, 85]], ['Reanudación', [78]], ['Final de partido', [26]],
 ];
+// Premios: no vienen en la cronología de la API; van en evento y cronologia (fuentes/premios.json)
+const PREMIOS = require('./fuentes/premios.json');
+EVENTOS.push(['Jugador del partido', []], ...PREMIOS.torneo.map(x => [x.premio, []]));
 // Period de /timelines
 const PERIODO = { 2: 'antes_del_partido', 3: 'primer_tiempo', 4: 'descanso', 5: 'segundo_tiempo',
   17: 'antes_de_prorroga', 7: 'prorroga_primer_tiempo', 8: 'descanso_prorroga', 9: 'prorroga_segundo_tiempo',
@@ -496,6 +499,14 @@ function escribirCarga() {
         persona(e.IdPlayer || e.IdPerson), e.Type === 5 ? persona(e.IdSubPlayer) : null]);
     }
   }
+  // Premios al final de la cronología: el jugador de cada partido y los del torneo en la final
+  const premio = (partido, nombre, x) => {
+    if (!personaId.has(x.id_fifa)) throw new Error(`${nombre}: ${x.jugador} no está en las convocatorias`);
+    filasCrono.push([filasCrono.length + 1, partido, EVENTOS.findIndex(([n]) => n === nombre) + 1, 'fin_del_partido', null, null, personaId.get(x.id_fifa), null]);
+  };
+  if (PREMIOS.jugador_del_partido.length !== porNumero.length) throw new Error('Falta el jugador de algún partido');
+  for (const x of PREMIOS.jugador_del_partido) premio(x.partido, 'Jugador del partido', x);
+  for (const x of PREMIOS.torneo) premio(porNumero[porNumero.length - 1].MatchNumber, x.premio, x);
   escribir('cronologia',
     ['cronologia_id', 'partido_id', 'evento_id', 'periodo', 'minuto', 'tiempo_agregado', 'entra_id', 'sale_id'], filasCrono);
   if (sinPersona) console.log(`  ${sinPersona} personas de la cronología no están en las convocatorias (quedan nulas)`);
