@@ -22,6 +22,10 @@ function expandir(r) {
   throw new Error('Rango de bloques inválido: ' + r);
 }
 
+// Categorías de hospitalidad. Los mapas no dicen qué suite es de cada una: el reparto es inventado (decisión del
+// usuario, 02/12/2026), en partes casi iguales por orden de nombre y el mismo en todos los partidos del estadio
+const HOSPITALIDAD = ['Pitchside Lounge', 'VIP', 'Trophy Lounge', 'Champions Club', 'FIFA Pavilion'];
+
 const RANGO_CATEGORIA = ['Categoría 1', 'Categoría 2', 'Categoría 3', 'Categoría 4'];
 
 // Anillo del bloque: el primer dígito de su número de tres cifras, salvo los patrones del estadio
@@ -87,8 +91,9 @@ function planEstadio(nombreEstadio, estadio, F, capacidad) {
     else if (accesibles.has(x.b)) { if (reglas.chicos_todo_accesible && chico(x.b)) todoDesde = 1; else ultima = true; }
     return { nombre: x.b, categoria: p.categoria, desde: p.desde, hasta: p.hasta, porFila, extraHasta: x.extra, filasBloque: x.filas, todoDesde, ultima };
   });
-  for (const s of suites)
-    salida.push({ nombre: s, categoria: 'Hospitalidad', desde: 1, hasta: 1, porFila: F.plazas_por_suite, extraHasta: 0, filasBloque: 1, todoDesde: 0, ultima: false });
+  suites.sort((a, b) => a.localeCompare(b, 'es', { numeric: true }));
+  suites.forEach((s, i) =>
+    salida.push({ nombre: s, categoria: HOSPITALIDAD[Math.floor(i * HOSPITALIDAD.length / suites.length)], desde: 1, hasta: 1, porFila: F.plazas_por_suite, extraHasta: 0, filasBloque: 1, todoDesde: 0, ultima: false }));
 
   const total = salida.reduce((s, p) => {
     let n = 0;

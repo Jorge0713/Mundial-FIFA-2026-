@@ -1,29 +1,26 @@
-WITH linea AS (
-    SELECT o.orden_id, o.folio, o.fecha_hora, o.metodo_pago,
-           c.nombre || ' ' || c.apellido AS comprador,
-           d.detalle_orden_id, d.cantidad, d.precio_unitario,
-           coalesce(h.nombre, initcap(replace(lp.tipo_boleto::text, '_', ' '))) AS producto,
-           (SELECT count(*) FROM (SELECT partido_venta_id FROM oferta_boleto_partido x WHERE x.oferta_precio_id = d.oferta_precio_id
-                                  UNION ALL
-                                  SELECT partido_venta_id FROM hospitalidad_partido x WHERE x.oferta_precio_id = d.oferta_precio_id) n) AS partidos
-    FROM orden o
-    JOIN cuenta c ON c.cuenta_id = o.cuenta_id
-    JOIN detalle_orden d ON d.orden_id = o.orden_id
-    LEFT JOIN oferta_boleto lp ON lp.oferta_precio_id = d.oferta_precio_id
-    LEFT JOIN oferta_hospitalidad h ON h.oferta_precio_id = d.oferta_precio_id
-    WHERE o.folio = 'FWC26-00000025'
-)
-SELECT l.folio, l.fecha_hora, l.comprador, l.metodo_pago,
-       'M' || pv.partido_venta_id AS partido, pv.fecha, e.nombre_fifa AS estadio,
+SELECT o.folio,
+       o.fecha_hora,
+       c.nombre || ' ' || c.apellido AS comprador,
+       o.metodo_pago,
+       'M' || pv.partido_venta_id AS partido,
+       pv.fecha,
+       e.nombre_fifa AS estadio,
        coalesce(sl.nombre, 'Por definir') || ' vs ' || coalesce(sv.nombre, 'Por definir') AS encuentro,
-       l.producto, cat.nombre AS categoria,
+       pq.nombre AS paquete,
+       tb.nombre AS tipo_boleto,
+       cat.nombre AS categoria,
        count(*) AS boletos,
-       round(l.precio_unitario / l.partidos, 2) AS precio_por_boleto,
-       round(count(*) * l.precio_unitario / l.partidos, 2) AS subtotal,
-       sum(round(count(*) * l.precio_unitario / l.partidos, 2)) OVER () AS total_orden,
+       ob.precio AS precio_por_boleto,
+       count(*) * ob.precio AS subtotal,
+       sum(count(*) * ob.precio) OVER () AS total_orden,
        string_agg('Bloque ' || bc.nombre || ' fila ' || a.fila || ' asiento ' || a.numero, ', ' ORDER BY bc.nombre, a.fila, a.numero) AS asientos
-FROM linea l
-JOIN boleto b ON b.detalle_orden_id = l.detalle_orden_id
+FROM orden o
+JOIN cuenta c ON c.cuenta_id = o.cuenta_id
+JOIN detalle_orden d ON d.orden_id = o.orden_id
+JOIN paquete pq ON pq.paquete_id = d.paquete_id
+JOIN tipo_boleto tb ON tb.tipo_boleto_id = pq.tipo_boleto_id
+JOIN oferta_boleto ob ON ob.oferta_boleto_id = d.oferta_boleto_id
+JOIN boleto b ON b.detalle_orden_id = d.detalle_orden_id
 JOIN asiento a ON a.asiento_id = b.asiento_id
 JOIN bloque_categoria bc ON bc.bloque_categoria_id = a.bloque_categoria_id
 JOIN categoria cat ON cat.categoria_id = bc.categoria_id
@@ -32,6 +29,8 @@ JOIN estadio e ON e.estadio_id = pv.estadio_id
 LEFT JOIN partido p ON p.partido_venta_id = pv.partido_venta_id
 LEFT JOIN seleccion sl ON sl.seleccion_id = p.local_id
 LEFT JOIN seleccion sv ON sv.seleccion_id = p.visitante_id
-GROUP BY l.folio, l.fecha_hora, l.comprador, l.metodo_pago, l.detalle_orden_id, l.producto, l.precio_unitario, l.partidos,
+WHERE o.folio = 'FWC26-00000074'
+GROUP BY o.folio, o.fecha_hora, c.nombre, c.apellido, o.metodo_pago,
+         d.detalle_orden_id, pq.nombre, tb.nombre, ob.precio,
          pv.partido_venta_id, pv.fecha, e.nombre_fifa, sl.nombre, sv.nombre, cat.nombre
-ORDER BY pv.fecha, pv.partido_venta_id;
+ORDER BY pv.fecha, pv.partido_venta_id, d.detalle_orden_id;

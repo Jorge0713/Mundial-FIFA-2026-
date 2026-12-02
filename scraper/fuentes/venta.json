@@ -1,14 +1,19 @@
 {
   "_fuentes": {
-    "decision": "Venta de prueba (decisión del usuario, 01/12/2026): unas 100 órdenes, las mismas en las ramas modulo_ventas y refactorizado, cada una adaptada a su modelo. Los casos explícitos de scraper/casos_venta.js cubren órdenes de 1 a 4 líneas, el mismo partido en varias categorías, boletos de equipo y de estadio, hospitalidad de un partido y en serie, paquetes combinados, cuentas con varias órdenes y movimientos (transferencias y reventas aceptadas, rechazadas y pendientes); el resto son órdenes al azar con semilla fija. Ninguna categoría de un partido pasa del 80 % de los asientos de la muestra (el profe pidió no vender todos). Catálogo de órdenes: pruebas/casos_venta.md.",
+    "decision": "Venta de prueba (decisión del usuario, 02/12/2026): al menos 200 órdenes. Los casos explícitos de scraper/casos_venta.js cubren órdenes de 1 a 4 líneas, el mismo partido en varias categorías, boletos de equipo y de estadio, hospitalidad de un partido y en paquete, paquetes iguales en una orden, cuentas con varias órdenes y movimientos (transferencias y reventas aceptadas, rechazadas y pendientes); el resto son órdenes al azar con semilla fija. Ninguna categoría de un partido pasa del 80 % de los asientos de la muestra (el profe pidió no vender todos). Catálogo de órdenes: pruebas/casos_venta.md.",
     "repartos": "Los porcentajes del relleno son supuestos de prueba."
   },
   "semilla": 2026,
-  "relleno": 56,
+  "relleno": 199,
   "relleno_dos_lineas": 0.3,
   "relleno_hospitalidad": 0.15,
-  "fases_relleno": { "Sorteo preferente de Visa": 0.1, "Sorteo anticipado": 0.15, "Sorteo aleatorio": 0.45, "Venta de última hora": 0.3 },
+  "relleno_paquete": 0.15,
+  "fases_relleno": {
+    "Sorteo preferente de Visa": 0.1,
+    "Sorteo anticipado": 0.15,
+    "Sorteo aleatorio": 0.45,
+    "Venta de última hora": 0.3
+  },
   "tope_vendido": 0.8,
-  "hospitalidad_desde": "2025-09-10",
   "ordenes_por_archivo": 200000
 }

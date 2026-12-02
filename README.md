@@ -16,9 +16,9 @@ createdb -U postgres mundial
 psql -U postgres -d mundial -v ON_ERROR_STOP=1 -f datos_semilla/00_cargar_todo.sql
 ```
 
-La carga completa tarda unos segundos: la venta es una muestra (2,000 cuentas, 14,747 asientos y 100 órdenes de prueba; catálogo en pruebas/casos_venta.md). Rama modulo_ventas: el precio de cada asiento sale de su oferta (asiento.oferta_precio_id).
+La carga completa tarda unos segundos: la venta es una muestra (2,000 cuentas, 21,403 asientos y 250 órdenes de prueba; catálogo en pruebas/casos_venta.md).
 
-Revisar la congruencia de los datos (61 reglas que las constraints no cubren; todas deben dar 0 violaciones):
+Revisar la congruencia de los datos (63 reglas que las constraints no cubren; todas deben dar 0 violaciones):
 
 ```bash
 psql -U postgres -d mundial -f pruebas/validaciones.sql
@@ -44,9 +44,18 @@ node scraper/scrapear.js
 - Árbitros: los 8 oficiales de cada partido con su rol (API de la FIFA).
 - Alineación: titulares, suplentes y capitán de cada equipo en los 104 partidos (API de la FIFA). Power rankings de la FIFA de cada jugador que jugó (FIFA Data Hub, `fdh-api.fifa.com/v1/powerranking`): ataque, creatividad y defensa para los jugadores de campo, y defensa de la portería y con la posesión del balón para los arqueros. Lo que no aplica, y los suplentes que no entraron, va en 0.
 - Cronología: los 9,675 eventos de las cronologías de los 104 partidos en la API de la FIFA.
-- Niveles de hospitalidad, versiones, amenidades, paquetes, categorías de boleto y fases de venta (`scraper/fuentes/catalogos.json`, scrapeado con navegador): sitio oficial de hospitalidad de On Location (copia archivada), soporte oficial de boletos de la FIFA y worldcupwiki.com.
+- Tipos de boleto, categorías (las normales y las 5 de hospitalidad) y fases de venta (`scraper/fuentes/catalogos.json`): soporte oficial de boletos de la FIFA, sitio oficial de hospitalidad de On Location (copia archivada) y prensa.
 - Estadios (`scraper/fuentes/estadios.json`, scrapeado con navegador): capacidad FIFA de la nota oficial del 10 de junio de 2026 (inside.fifa.com); nombre real y capacidad permanente de Wikipedia; dirección de Wikipedia/Wikidata y OpenStreetMap.
 
 ## Tablas de venta
 
-Bloques y asientos sí tienen datos: `bloque_categoria` (49,190 filas, los bloques de los mapas oficiales de la FIFA en cada partido, completos) y `asiento` (14,747: una muestra, solo la primera fila del primer bloque de cada categoría en cada partido). `cuenta` tiene 2,000 compradores generados, que no son personas reales: 25 % México, 25 % Canadá y 50 % Estados Unidos. Precios aproximados (ver PRECIOS.md): `precio_producto` (4,904), `oferta_boleto` (3,244 en los 3 tipos de boleto de la FIFA: partido individual, estadio y equipo), `oferta_boleto_partido` (4,228), `hospitalidad` (1,660 paquetes) y `hospitalidad_partido` (3,480). Venta simulada: 2,000 órdenes sin pasar del 80 % de los asientos de cada categoría en cada partido, en todas las fases menos la de aficionados de federaciones, con los 3 tipos de boleto y la hospitalidad. Una orden puede tener varias líneas: 439 órdenes compran varios partidos de grupos de una misma selección, cada uno con su categoría y su cantidad. Toda compra pasa por el procedimiento `comprar`, que valida la fase, la fecha, la edad de la cuenta y el método de pago, y asigna los asientos: `orden` (2,000), `detalle_orden` (2,594), `boleto` (7,269) y `movimiento` (586 transferencias y reventas, creadas con `transferir`, `revender` y `responder_movimiento`). Consultas de ejemplo: `consultas/resumen_orden.sql` (resumen de una orden por partido, con precio, subtotal, total y asientos) y `consultas/compras_varios_partidos.sql` (cuentas con boletos para 2 o más partidos). Los catálogos de venta (nivel, amenidad, paquete, categoría y fase de venta) sí tienen datos; categoría incluye las "Delantera" (Front Category 1 a 3) y "Hospitalidad".
+- `tipo_boleto` (6) y `paquete` (83): un solo paquete `Individual` para los boletos sueltos, 16 de estadio, 48 de equipo, 16 series de sede, 1 serie multipartido y 1 camino a la final. `detalle_paquete` (338) dice qué partidos trae cada uno; `Individual` no tiene filas, su partido sale de la oferta.
+- `oferta_boleto` (3,380): un precio aproximado por partido, categoría y fase (ver PRECIOS.md). Un paquete cuesta la suma de sus partidos.
+- `categoria` (12): las 7 normales y 5 de hospitalidad (`hospitalidad = true`), que solo se venden en la fase Hospitalidad.
+- `bloque_categoria` (49,190): los bloques de los mapas oficiales en cada partido. El reparto de las suites entre las 5 categorías de hospitalidad es inventado. `asiento` (21,403): una muestra, la primera fila del primer bloque de cada categoría en cada partido.
+- `cuenta` (2,000): compradores generados, no son personas reales.
+- `orden` (250), `detalle_orden` (537, uno por partido), `boleto` (981) y `movimiento` (11): venta simulada, sin pasar del 80 % de los asientos de cada categoría en cada partido. La cantidad y el total se calculan: `count(boleto_id)` y `oferta_boleto.precio`. El precio de una oferta ya vendida no se modifica.
+
+Toda compra pasa por `comprar(cuenta, paquete, oferta_boleto, cantidad, fecha_hora, metodo_pago, orden)`. En un paquete la oferta es la de cualquiera de sus partidos: dice la categoría y la fase, y se crea un detalle por partido. Los movimientos se crean con `transferir`, `revender` y `responder_movimiento`.
+
+Consultas: `consultas/resumen_orden.sql` (resumen de una orden por partido, con precio, subtotal, total y asientos; ejemplo FWC26-00000074) y `consultas/compras_varios_partidos.sql`.

@@ -1,8 +1,6 @@
-// Plan de la venta de la rama modulo_ventas (idea del usuario): los casos de casos_venta.js traducidos a
-// ofertas (oferta_precio, con sus subtipos oferta_boleto y oferta_hospitalidad). Cada asiento se pone a
-// la venta con una oferta (asiento.oferta_precio_id, su precio base): el script de asientos le da una
-// oferta inicial y este script aparta, en el orden de compra, los asientos de cada oferta vendida.
-// comprar (esquema/03_venta.sql) toma los asientos de la oferta comprada. Lo usa scrapear.js.
+// Plan de la venta: los casos de casos_venta.js traducidos a paquete y oferta_boleto. comprar
+// (esquema/03_venta.sql) crea un detalle por partido y toma los asientos del partido y la categoría.
+// Lo usa scrapear.js.
 const { generarCasos, catalogoCasos } = require('./casos_venta');
 
 const lit = v => (v === null || v === undefined ? 'NULL'
@@ -11,71 +9,31 @@ const valores = filas => filas.map(f => `    (${f.map(lit).join(', ')})`).join('
 const clavePartidos = l => [...l].sort((a, b) => a - b).join(',');
 
 // partidos: los de casos_venta.js; precios: salida de generarPrecios; ids: mapas nombre -> id de categoria,
-// fase, nivel y paquete; fases: catálogo fase_venta; cuentas: filas de generarCuentas
+// fase y tipo; fases: catálogo fase_venta; cuentas: filas de generarCuentas
 function generarVenta(V, partidos, precios, ids, fases, cuentas, anfitriones) {
   const { ordenes, movimientos } = generarCasos(V, partidos, fases, cuentas, anfitriones);
-  const nombreDe = mapa => new Map([...mapa].map(([n, i]) => [i, n]));
-  const cat = nombreDe(ids.categoria), fase = nombreDe(ids.fase), nivel = nombreDe(ids.nivel), paquete = nombreDe(ids.paquete);
-  const partidosDe = new Map();
-  for (const [id, num] of precios.listaPartido.concat(precios.hospPartido))
-    (partidosDe.get(id) || partidosDe.set(id, []).get(id)).push(num);
-  const oferta = new Map();
-  for (const [id, tipo, catId, faseId] of precios.listas)
-    oferta.set(`${tipo}|${cat.get(catId)}|${fase.get(faseId)}|${clavePartidos(partidosDe.get(id))}`, id);
-  for (const [id, nivelId, paqueteId, version] of precios.hospitalidades)
-    oferta.set(`hospitalidad|${paquete.get(paqueteId)}|${nivel.get(nivelId)}|${version}|${clavePartidos(partidosDe.get(id))}`, id);
-  const ofertaDe = l => {
-    const k = l.tipo === 'hospitalidad'
-      ? `hospitalidad|${l.paquete}|${l.nivel}|${l.version}|${clavePartidos(l.partidos)}`
-      : `${l.tipo}|${l.categoria}|${l.fase}|${clavePartidos(l.partidos)}`;
-    if (!oferta.has(k)) throw new Error('No hay oferta para ' + k);
-    return oferta.get(k);
-  };
+  const partidosDe = new Map(precios.paquetes.map(p => [p[0], []]));
+  for (const [id, num] of precios.detallePaquete) partidosDe.get(id).push(num);
+  const paquete = new Map(precios.paquetes.map(([id, tipo]) => [`${tipo}|${clavePartidos(partidosDe.get(id))}`, id]));
+  const oferta = new Map(precios.ofertas.map(([id, num, cat, fase]) => [`${num}|${cat}|${fase}`, id]));
+  const busca = (mapa, k) => { if (!mapa.has(k)) throw new Error('No existe ' + k); return mapa.get(k); };
 
-  const hospitalidad = ids.categoria.get('Hospitalidad');
-  const filas = [], asignacion = [];
+  const filas = [];
   for (const o of ordenes)
-    o.lineas.forEach((l, i) => {
-      const id = ofertaDe(l);
-      filas.push([filas.length + 1, o.orden, o.cuenta, id, l.cantidad, o.fecha, o.metodo]);
-      for (const num of [...l.partidos].sort((a, b) => a - b))
-        asignacion.push([o.orden, i + 1, num, l.tipo === 'hospitalidad' ? hospitalidad : ids.categoria.get(l.categoria), id, l.cantidad]);
-    });
+    for (const l of o.lineas)
+      filas.push([filas.length + 1, o.orden, o.cuenta,
+        busca(paquete, `${busca(ids.tipo, l.tipo)}|${l.tipo === 'individual' ? '' : clavePartidos(l.partidos)}`),
+        busca(oferta, `${Math.min(...l.partidos)}|${busca(ids.categoria, l.categoria)}|${busca(ids.fase, l.fase)}`),
+        l.cantidad, o.fecha, o.metodo]);
   const boletos = ordenes.reduce((s, o) => s + o.lineas.reduce((a, l) => a + l.cantidad * l.partidos.length, 0), 0);
-  return { ordenes, movimientos, filas, asignacion, boletos, catalogo: catalogoCasos(ordenes, movimientos) };
+  return { ordenes, movimientos, filas, boletos, catalogo: catalogoCasos(ordenes, movimientos) };
 }
 
-// Script que aparta los asientos de cada oferta vendida, compra cada línea del plan con comprar (las líneas
-// de una misma orden van a la misma orden) y registra los movimientos con transferir, revender y
-// responder_movimiento
+// Script que compra cada línea del plan con comprar (las líneas de una misma orden van a la misma orden) y
+// registra los movimientos con transferir, revender y responder_movimiento
 function scriptVenta(venta) {
   const movs = venta.movimientos.map(m => [m.movimiento, m.orden, m.partido, m.boleto, m.tipo, m.destino, m.monto, m.fecha, m.respuesta]);
-  return `CREATE TEMP TABLE plan_asignacion (orden integer, linea integer, partido_venta_id integer, categoria_id integer,
-    oferta_precio_id integer, cantidad integer);
-
-INSERT INTO plan_asignacion (orden, linea, partido_venta_id, categoria_id, oferta_precio_id, cantidad) VALUES
-${valores(venta.asignacion)}
-
-WITH demanda AS (
-    SELECT partido_venta_id, categoria_id, oferta_precio_id, cantidad,
-           sum(cantidad) OVER (PARTITION BY partido_venta_id, categoria_id ORDER BY orden, linea) AS hasta
-    FROM plan_asignacion
-),
-lugar AS (
-    SELECT a.asiento_id, bc.partido_venta_id, bc.categoria_id,
-           row_number() OVER (PARTITION BY bc.partido_venta_id, bc.categoria_id ORDER BY a.asiento_id) AS k
-    FROM asiento a
-    JOIN bloque_categoria bc ON bc.bloque_categoria_id = a.bloque_categoria_id
-)
-UPDATE asiento a SET oferta_precio_id = d.oferta_precio_id
-FROM lugar l
-JOIN demanda d ON d.partido_venta_id = l.partido_venta_id AND d.categoria_id = l.categoria_id
-              AND l.k > d.hasta - d.cantidad AND l.k <= d.hasta
-WHERE a.asiento_id = l.asiento_id;
-
-DROP TABLE plan_asignacion;
-
-DO $$
+  return `DO $$
 DECLARE
     r       record;
     o       integer;
@@ -86,7 +44,7 @@ BEGIN
             o := NULL;
             actual := r.orden;
         END IF;
-        CALL comprar(r.cuenta_id, r.oferta_precio_id, r.cantidad, r.fecha_hora, r.metodo_pago, o);
+        CALL comprar(r.cuenta_id, r.paquete_id, r.oferta_boleto_id, r.cantidad, r.fecha_hora, r.metodo_pago, o);
     END LOOP;
 END;
 $$;

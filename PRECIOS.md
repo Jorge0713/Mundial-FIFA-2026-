@@ -14,51 +14,13 @@ Para que los montos reflejen proporciones realistas entre rondas, categorías, s
   - Inauguración en Ciudad de México: entre $19,000 y $44,000 MXN.
   - Entradas generales desde $60 USD.
 - **Hospitalidad (On Location)**:
-  - Paquetes desde ~$1,350 USD por persona.
-  - Pitchside Lounge: $4,750 a $5,500 USD.
-  - Follow My Team (*Sigue a tu selección*): desde ~$6,750 USD.
-  - Venue Series (*Serie de sede*): desde ~$8,275 USD.
+  - Ver la sección 4.
 
-Para mantener cifras limpias, los boletos se redondean a múltiplos de **5 USD** (con un mínimo de **60 USD**) y los paquetes de hospitalidad a múltiplos de **25 USD**.
+Para mantener cifras limpias, los boletos se redondean a múltiplos de **5 USD** (con un mínimo de **60 USD**) y la hospitalidad a múltiplos de **25 USD**.
 
 ## 2. Modelo de datos
 
-En [01_esquema.sql](esquema/01_esquema.sql), la tabla `oferta_precio` funciona como un **supertipo** que concentra el identificador (`oferta_precio_id`) y el `precio` (`numeric(10,2)`, siempre mayor a 0). De ella heredan mediante relación 1 a 1 (`oferta_precio_id` como `PRIMARY KEY` y `FOREIGN KEY` con `ON DELETE CASCADE`) dos **subtipos** excluyentes:
-
-- `oferta_boleto`: representa el precio de un boleto por `tipo_boleto` (enum con los nombres de la FIFA: `partido_individual` = Boleto para un partido individual, `estadio` = Boleto de estadio, `equipo` = Boleto específico para un equipo), `categoria_id` y `fase_venta_id`. Los partidos que cubre van en la tabla asociativa `oferta_boleto_partido` (`oferta_precio_id`, `partido_venta_id`): uno para el individual, varios para los abonos.
-- `oferta_hospitalidad`: representa un producto de hospitalidad identificado por `nivel_id`, `paquete_id`, `version` (`estandar` o `plus`) y un `nombre` único.
-
-De la misma forma, como un paquete de hospitalidad puede incluir desde uno hasta nueve partidos, la tabla intermedia `hospitalidad_partido` (`oferta_precio_id`, `partido_venta_id`) registra exactamente a qué partidos da acceso cada producto. Al momento de la compra, `detalle_orden` apunta a `oferta_precio(oferta_precio_id)` y conserva el costo pagado en `precio_unitario`.
-
-```text
-+--------------------------+
-|     oferta_precio      |
-|--------------------------|
-| PK oferta_precio_id    |
-|    precio                |
-+------------+-------------+
-             |
-             +-----------------------------------+
-             | 1:1                               | 1:1
-             v                                   v
-+--------------------------+       +--------------------------+
-|      oferta_boleto       |       |       hospitalidad       |
-|--------------------------|       |--------------------------|
-| PK,FK oferta_precio_id |       | PK,FK oferta_precio_id |
-|    tipo_boleto           |       | FK nivel_id              |
-| FK categoria_id          |       | FK paquete_id            |
-| FK fase_venta_id         |       |    version               |
-+------------+-------------+       |    nombre                |
-             | 1:N                 +------------+-------------+
-             v                                  | 1:N
-+--------------------------+                    v
-|  oferta_boleto_partido   |       +--------------------------+
-|--------------------------|       |   hospitalidad_partido   |
-| PK,FK oferta_precio_id |       |--------------------------|
-| PK,FK partido_venta_id   |       | PK,FK oferta_precio_id |
-+--------------------------+       | PK,FK partido_venta_id   |
-                                   +--------------------------+
-```
+`oferta_boleto(partido_venta_id, categoria_id, fase_venta_id, precio)` guarda un solo precio por partido, categoría y fase (UNIQUE). `paquete` y `detalle_paquete` no guardan precio: un paquete cuesta la suma de las ofertas de sus partidos en la misma categoría y fase. `detalle_orden` apunta al paquete y a la oferta; el precio de una oferta ya vendida no se modifica.
 
 ## 3. Ofertas de boletos
 
@@ -129,28 +91,20 @@ El `factor_delantera` es **1.25** y aplica únicamente a las categorías 1, 2 y 
 
 ### Tipos de boleto
 
-Se modelan 3 tipos de boleto (`investigacion/compra_boletos_notas.md`, sección 3.1). Cada uno es un valor del enum `tipo_boleto` y sus reglas están en `boletos.tipos` de [precios.json](scraper/fuentes/precios.json). Un abono cuesta la suma de los precios de sus partidos en esa categoría y fase (la FIFA los vendía al precio de cada partido). El boleto condicional de la FIFA (para aficionados de una selección en eliminatorias) se descartó junto con las categorías de aficionados.
-
-| Tipo | Partidos que cubre | Categorías | Fases | Productos | Desde (USD) | Hasta (USD) |
+| Tipo | Partidos | Categorías | Fases | Paquetes | Por persona desde (USD) | Hasta (USD) |
 |---|---|---|---|---:|---:|---:|
-| `partido_individual` | 1 partido (los 104) | Las que tienen bloques en ese partido (de las 7 con asientos) | Las 4 generales | 2,860 | 60 | 10,095 |
-| `estadio` | Partidos de grupos del estadio menos el debut de cada anfitrión, más su primera eliminatoria (Guadalajara no tiene) | 1 a 3 | Visa y anticipado | 96 | 625 | 3,040 |
-| `equipo` | Los 3 partidos de grupos de una selección (las 48) | 1 a 3 | Visa y anticipado | 288 | 450 | 2,795 |
+| individual | el de la oferta | todas | 4 generales y Hospitalidad | 1 | 60 | 40,800 |
+| estadio | grupos del estadio menos el debut de cada anfitrión, más su primera eliminatoria | 1 a 3 | Visa y anticipado | 16 | 625 | 3,040 |
+| equipo | los 3 de grupos de una selección | 1 a 3, o hospitalidad si no es anfitrión | Visa y anticipado, o Hospitalidad | 48 | 450 | 2,795 (sin hospitalidad) |
+| serie de sede | todos los del estadio menos la final | hospitalidad | Hospitalidad | 16 | 7,350 | 42,150 |
+| serie multipartido | los 3 de Estados Unidos y la final | hospitalidad | Hospitalidad | 1 | 22,275 | 56,100 |
+| camino a la final | semifinales y final | hospitalidad | Hospitalidad | 1 | 25,650 | 64,600 |
 
-En total son **3,244 ofertas de boleto** y **4,228 filas en `oferta_boleto_partido`**.
-
-### Cobertura en `oferta_boleto`
-
-De las 8 categorías y 5 fases registradas en [catalogos.json](scraper/fuentes/catalogos.json), los boletos individuales cubren cada partido x las categorías con bloques en su estadio x 4 fases generales = **2,860 filas**. Son 7 categorías en casi todos los estadios; BMO Field (Toronto) no tiene bloques de Categoría 2 Delantera ni Gillette Stadium (Boston) de Categoría 3 Delantera, así que esos partidos llevan 6.
-
-- **Categoría sin `oferta_boleto`**:
-  - La categoría `Hospitalidad`, porque sus lugares se comercializan a través de productos propios en la tabla `oferta_hospitalidad`.
-- **Fase sin `oferta_boleto`**:
-  - `Aficionados de federaciones clasificadas de última hora` (2026-04-01 a 2026-04-21), debido a que corresponde a asignaciones gestionadas por federaciones nacionales y no a las zonas de venta general.
+Las categorías normales tienen **2,860 ofertas** (cada partido x las categorías con bloques x 4 fases; Toronto no tiene Categoría 2 Delantera ni Boston Categoría 3 Delantera). La fase de aficionados de federaciones no lleva ofertas.
 
 ### Ejemplos de precios por partido (fase Sorteo aleatorio)
 
-Con factor de fase `1.00`, los precios generados en [27_seed_oferta_precio.sql](datos_semilla/venta/27_seed_oferta_precio.sql) y [28_seed_oferta_boleto.sql](datos_semilla/venta/28_seed_oferta_boleto.sql) para tres partidos representativos son:
+Con factor de fase `1.00`, los precios generados en [26_seed_oferta_boleto.sql](datos_semilla/venta/26_seed_oferta_boleto.sql) para tres partidos representativos son:
 
 | Categoría | Partido 1 (Inauguración, CDMX) | Partido 98 (Cuartos, Los Ángeles) | Partido 104 (Final, NY/NJ) |
 |---|---:|---:|---:|
@@ -164,87 +118,32 @@ Con factor de fase `1.00`, los precios generados en [27_seed_oferta_precio.sql](
 
 ## 4. Hospitalidad
 
-### Niveles y versiones
-
-La oferta pública de hospitalidad combina **5 niveles** con **2 versiones** (`estandar` y `plus`), lo que produce **10 variantes** por cada paquete o partido elegible. El factor de la versión `estandar` es `1.00` y el de `plus` es `1.15`.
-
-| Nivel | Precio base por persona (USD) | Versiones disponibles |
-|---|---:|---|
-| Pitchside Lounge | 4,750 | Estándar, Plus |
-| VIP | 3,000 | Estándar, Plus |
-| Trophy Lounge | 2,250 | Estándar, Plus |
-| Champions Club | 1,650 | Estándar, Plus |
-| FIFA Pavilion | 1,350 | Estándar, Plus |
-
-### Paquetes con producto y alcance de partidos
-
-De los 7 paquetes del catálogo (`paquete`), **5 generan productos** en `oferta_hospitalidad` y `hospitalidad_partido`:
-
-1. **Partido individual**: un producto por partido (10 variantes cada uno) para los 103 partidos del torneo, excluyendo la final (1,030 productos).
-2. **Serie de sede**: un producto por cada uno de los 16 estadios con todos sus partidos excepto la final, lo que equivale a entre 4 y 9 partidos según la sede (160 productos).
-3. **Sigue a tu selección**: un producto por cada una de las 45 selecciones no anfitrionas con sus 3 partidos de fase de grupos (450 productos).
-4. **Serie multipartido**: el paquete *"Estados Unidos y la final"*, que agrupa los 3 partidos de fase de grupos de Estados Unidos más la final, es decir, 4 partidos (10 productos).
-5. **Camino a la final**: el paquete *"Semifinales y final"*, que incluye las 2 semifinales y la final, es decir, 3 partidos (10 productos).
-
-### Paquetes sin producto
-
-Los otros 2 paquetes del catálogo no generan filas en `oferta_precio` ni en `oferta_hospitalidad`:
-
-- **Suite privada**: se contrata por grupo y bajo solicitud directa.
-- **Platinum Access**: es la oferta personalizada más exclusiva, también disponible únicamente por solicitud y sin precio público.
-
-### Fórmula del precio por persona
-
-Para calcular el precio de un paquete, primero se determina el precio por persona de cada partido incluido:
+Cada partido tiene una oferta por categoría de hospitalidad en la fase Hospitalidad: **520 ofertas**.
 
 ```text
-precio_partido = base_nivel * factor_version * factor_ronda * factor_pais_sede * factor_anfitrion
+precio = redondear_a_25(base * factor_ronda * factor_pais_sede * factor_anfitrion)
 ```
 
-Donde `factor_version` es `1.00` (`estandar`) o `1.15` (`plus`), `factor_pais_sede` es el mismo que en boletos (`0.80` México, `0.90` Canadá, `1.00` Estados Unidos) y `factor_anfitrion` es `1.50` si juega `MEX`, `CAN` o `USA` (en hospitalidad sí aplica en todos los partidos, incluido el partido 1). Los multiplicadores por ronda son:
+| Categoría | Base (USD) | De dónde sale |
+|---|---:|---|
+| Pitchside Lounge | 3,400 | Un partido en SoFi (TicketNews, julio de 2025) |
+| VIP | 2,600 | Estimado con la proporción de México |
+| Trophy Lounge | 2,250 | Estimado con la proporción de México |
+| Champions Club | 2,200 | Un partido en SoFi |
+| FIFA Pavilion | 1,350 | Mínimo publicado |
 
-| Ronda | Factor ronda (hospitalidad) |
-|---|---:|
-| Fase de grupos | 1.0 |
-| Dieciseisavos de final | 1.2 |
-| Octavos de final | 1.5 |
-| Cuartos de final | 2.2 |
-| Semifinales | 3.5 |
-| Partido por el tercer lugar | 1.6 |
-| Final | 6.0 |
-
-Cuando el paquete incluye más de un partido, cada partido va a su precio individual redondeado a 25 USD, se suman y se aplica un **10 % de descuento** (`suma * 0.9`, sin volver a redondear; cambio del 01/12/2026 para que el total sea igual al de la rama refactorizado). Antes el monto se redondeaba al múltiplo de **25 USD** más cercano.
-
-### Resumen por paquete y ejemplos
-
-De acuerdo con [27_seed_oferta_precio.sql](datos_semilla/venta/27_seed_oferta_precio.sql), [30_seed_oferta_hospitalidad.sql](datos_semilla/venta/30_seed_oferta_hospitalidad.sql) y [31_seed_hospitalidad_partido.sql](datos_semilla/venta/31_seed_hospitalidad_partido.sql), los resultados por paquete son:
-
-| Paquete | Productos | Partidos por producto | Desde (USD) | Hasta (USD) |
-|---|---:|---:|---:|---:|
-| Partido individual | 1,030 | 1 | 1,075 | 19,125 |
-| Sigue a tu selección | 450 | 3 | 3,150 | 17,200 |
-| Serie de sede | 160 | 4 a 9 | 4,075 | 60,950 |
-| Serie multipartido | 10 | 4 | 12,750 | 51,625 |
-| Camino a la final | 10 | 3 | 15,800 | 63,900 |
-
-Ejemplos de los productos de mayor precio en el catálogo generado:
-
-- `Pitchside Lounge Plus · Camino a la final · Semifinales y final`: **63,900 USD** (3 partidos).
-- `Pitchside Lounge Plus · Serie de sede · Estadio Dallas`: **60,950 USD** (9 partidos).
-- `Pitchside Lounge Plus · Serie multipartido · Estados Unidos y la final`: **51,625 USD** (4 partidos).
+- **País sede:** México 1.30, Canadá 0.90, Estados Unidos 1.00. El de México sale de precios en pesos (Proyecto Puente, agosto de 2025) a unos 18.7 por dólar, tipo de cambio sin verificar.
+- **Anfitrión:** 1.50 si juega México, Canadá o Estados Unidos.
+- **Ronda:** grupos 1.0, dieciseisavos 1.2, octavos 1.5, cuartos 2.2, semifinales 3.5, tercer lugar 1.6 y final 12.0 (de la serie de Nueva York, 73,200 USD, Inside World Football). Las rondas intermedias son supuestos.
+- Suite privada y Platinum Access se venden por solicitud, sin precio público: no están en la base.
+- El reparto de las suites de los mapas entre las 5 categorías es inventado.
+- Los boletos de hospitalidad no se transfieren ni se revenden.
 
 ## 5. Totales
 
-| Tabla | Filas generadas | Precio mínimo (USD) | Precio máximo (USD) |
+| Tabla | Filas | Mínimo (USD) | Máximo (USD) |
 |---|---:|---:|---:|
-| `oferta_boleto` | 3,244 | 60 | 10,095 |
-| `oferta_boleto_partido` | 4,228 | — | — |
-| `oferta_hospitalidad` | 1,660 | 1,075 | 63,900 |
-| `oferta_precio` | 4,904 | 60 | 63,900 |
-| `hospitalidad_partido` | 3,480 | — | — |
-
-## 6. Notas de operación en el modelo
-
-- **Asientos de hospitalidad en los mapas**: los lugares reservados para hospitalidad corresponden a los bloques de `bloque_categoria` etiquetados con la categoría `Hospitalidad` (las suites y palcos sin color de categoría en los mapas oficiales de los estadios).
-- **Fase de venta de los boletos**: la venta simulada usa las 4 fases generales (no la de aficionados de federaciones). Cada orden se compra con el precio de la fase en la que cae su fecha, siempre con un asiento exacto, por medio del procedimiento `comprar` (`esquema/03_venta.sql`).
-- **Precio histórico en la orden**: la columna `precio` de `detalle_orden` guarda el precio vigente del producto al momento de la compra, por lo que las órdenes registradas conservan su monto original independientemente de otras fases o de movimientos posteriores de transferencia o reventa.
+| `oferta_boleto`, categorías normales | 2,860 | 60 | 10,095 |
+| `oferta_boleto`, hospitalidad | 520 | 1,225 | 40,800 |
+| `paquete` | 83 | — | — |
+| `detalle_paquete` | 338 | — | — |

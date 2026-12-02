@@ -24,23 +24,22 @@
       "equipo": { "categorias": ["Categoría 1", "Categoría 2", "Categoría 3"], "fases": ["Sorteo preferente de Visa", "Sorteo anticipado"], "factor": 1.0,
         "regla": "Los 3 partidos de fase de grupos de una selección (las 48)." }
     },
-    "nota": "Hay precio individual para las 7 categorías con asientos (1 a 4 y las 3 Delanteras) en cada partido y en las 4 fases generales. La fase de aficionados de federaciones no lleva lista de precios. Hospitalidad se cobra con su propio producto."
+    "nota": "Hay precio individual para las 7 categorías con asientos (1 a 4 y las 3 Delanteras) en cada partido y en las 4 fases generales. La fase de aficionados de federaciones no lleva lista de precios. Hospitalidad se cobra en su propia fase."
   },
   "hospitalidad": {
-    "partido_individual_por_nivel": { "Pitchside Lounge": 4750, "VIP": 3000, "Trophy Lounge": 2250, "Champions Club": 1650, "FIFA Pavilion": 1350 },
-    "factor_plus": 1.15,
+    "_fuentes": "Decisión del usuario, 02/12/2026. FIFA Pavilion 1,350 es el mínimo publicado; Champions Club 2,200 y Pitchside Lounge 3,400 son de un partido en SoFi (TicketNews, julio de 2025); VIP y Trophy Lounge se estimaron con la proporción de los precios de México (Proyecto Puente, agosto de 2025), de donde sale también el factor de México (pesos a unos 18.7 por dólar, tipo de cambio sin verificar). El factor de la final sale de la serie de Nueva York (73,200 USD, Inside World Football). Los demás factores son supuestos.",
+    "por_categoria": { "Pitchside Lounge": 3400, "VIP": 2600, "Trophy Lounge": 2250, "Champions Club": 2200, "FIFA Pavilion": 1350 },
+    "factor_pais_sede": { "México": 1.3, "Canadá": 0.9, "Estados Unidos": 1.0 },
     "factor_ronda": {
       "Fase de grupos": 1.0, "Dieciseisavos de final": 1.2, "Octavos de final": 1.5, "Cuartos de final": 2.2,
-      "Semifinales": 3.5, "Partido por el tercer lugar": 1.6, "Final": 6.0
+      "Semifinales": 3.5, "Partido por el tercer lugar": 1.6, "Final": 12.0
     },
-    "descuento_serie": 0.9,
     "paquetes": {
-      "Partido individual": "un producto por partido, todos menos la final",
-      "Serie de sede": "un producto por estadio: todos sus partidos menos la final",
-      "Sigue a tu selección": "un producto por selección no anfitriona: sus 3 partidos de fase de grupos",
-      "Serie multipartido": "los 3 partidos de Estados Unidos en fase de grupos y la final",
-      "Camino a la final": "las dos semifinales y la final"
+      "serie de sede": "un paquete por estadio: todos sus partidos menos la final",
+      "equipo": "sigue a tu selección: los paquetes de equipo de las 45 selecciones no anfitrionas",
+      "serie multipartido": "los 3 partidos de Estados Unidos en fase de grupos y la final",
+      "camino a la final": "las dos semifinales y la final"
     },
-    "sin_producto": "Suite privada y Platinum Access se venden por solicitud y a grupos, sin precio público: no se generan productos. Las suites de los mapas (bloques de categoría Hospitalidad) son los asientos donde se sientan los compradores de hospitalidad."
+    "sin_producto": "Suite privada y Platinum Access se venden por solicitud y sin precio público. Un paquete cuesta la suma de sus partidos."
   }
 }

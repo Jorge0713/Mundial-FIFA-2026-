@@ -1,5 +1,18 @@
 # Cambios
 
+## 2 de diciembre de 2026 (módulo de ventas nuevo)
+
+- **Paquetes:** `tipo_boleto` pasa de enum a tabla (6 valores). `paquete` es el abono concreto o el único `Individual`, y `detalle_paquete` sus partidos.
+- **Precio:** la nueva `oferta_boleto` guarda un precio por partido, categoría y fase (UNIQUE). Un paquete cuesta la suma de sus partidos; se quita el 10 % de las series de hospitalidad.
+- **Hospitalidad como categoría:** 5 categorías con `categoria.hospitalidad`, sin versión plus, y la fase Hospitalidad (06/05/2025 a 19/07/2026). El reparto de las suites entre las 5 es inventado. Precios de hospitalidad ajustados.
+- **Salen:** `oferta_precio`, `oferta_hospitalidad`, `hospitalidad_partido`, `oferta_boleto_partido`, `nivel`, `amenidad`, `nivel_amenidad` y el enum `version_nivel`.
+- **`asiento`:** sin llave a la oferta. La muestra sube a 21,403 porque cada categoría de hospitalidad tiene asientos.
+- **`detalle_orden`:** un detalle por partido, con `paquete_id` y `oferta_boleto_id`; sin `cantidad` ni `precio_unitario` (se calculan) y sin el límite de 1 a 4. UNIQUE (orden, paquete, oferta): repetir la compra agrega boletos al mismo detalle.
+- **`comprar`:** nuevos parámetros (paquete y oferta). Cuida las fases y categorías de cada tipo.
+- **Venta de prueba:** 250 órdenes, 537 detalles, 981 boletos, 11 movimientos y 1,637,390 USD. El ejemplo del profe es FWC26-00000074.
+- **Validaciones:** 63 reglas, ajustadas al modelo nuevo.
+- **Seeds:** cambian de número; los datos de partidos y cuentas son los mismos.
+
 ## 1 de diciembre de 2026
 
 - **Rama modulo_ventas (idea del usuario):** `precio_producto` pasa a `oferta_precio` y `hospitalidad` a `oferta_hospitalidad` (`oferta_boleto`, `oferta_boleto_partido` y `hospitalidad_partido` igual). Cada asiento tiene su oferta (`asiento.oferta_precio_id`, su precio base): el script de asientos le da una oferta inicial (última hora de su partido y categoría; en hospitalidad, Pitchside Lounge estándar) y la venta aparta los asientos de cada oferta vendida; `comprar` toma los asientos de la oferta comprada. Dos validaciones nuevas (63).
