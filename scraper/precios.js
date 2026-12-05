@@ -1,4 +1,4 @@
-// Paquetes (individual, estadio, equipo y series de hospitalidad) con sus partidos, y la oferta_boleto: un precio
+// Paquetes (individual, estadio, equipo y series de hospitalidad) con sus partidos y un precio
 // aproximado (fuentes/precios.json) por partido, categoría y fase. Un paquete no tiene precio propio: cuesta la
 // suma de sus partidos. Lo usa scrapear.js.
 
@@ -78,3 +78,109 @@ function generarPrecios(P, partidos, ids) {
 }
 
 module.exports = { generarPrecios };
+
+// Versión A (rama asociativa): catalogo_precio = tipo + categoría + fase + nombre, y la asociativa detalle_catalogo
+// (catálogo, partido, precio_unitario) con el precio de cada partido. Individual: un catálogo por categoría y fase con
+// todos los partidos que la tienen (el partido se elige al comprar). Cada paquete: un catálogo por categoría y fase en
+// que se vende, con sus partidos (se compra completo). Estadio y equipo: Cat 1-3 en la preventa Visa y el sorteo
+// anticipado; equipo con hospitalidad (sigue a tu selección) salvo los anfitriones; series: solo hospitalidad.
+const NIVELES = ['Pitchside Lounge', 'VIP', 'Trophy Lounge', 'Champions Club', 'FIFA Pavilion'];
+const FASES_PAQUETE = ['Sorteo preferente de Visa', 'Sorteo anticipado'];
+const CATS_PAQUETE = ['Categoría 1', 'Categoría 2', 'Categoría 3'];
+function catalogoA(precios, ids, partidos, anfitriones) {
+  const nombre = (mapa, id) => { for (const [k, v] of mapa) if (v === id) return k; throw new Error('Sin nombre para ' + id); };
+  const precio = new Map(precios.ofertas.map(([, num, cat, fase, p]) => [`${num}|${cat}|${fase}`, p]));
+  const porNum = new Map(partidos.map(p => [p.num, p]));
+  const catalogo = [], detalle = [], clave = new Map();
+  const agregar = (tipo, cat, fase, texto, nums, llave) => {
+    const id = catalogo.length + 1;
+    const n = `${texto} · ${nombre(ids.categoria, cat)} · ${nombre(ids.fase, fase)}`;
+    if (n.length > 150) throw new Error('Nombre de catálogo muy largo: ' + n);
+    catalogo.push([id, tipo, cat, fase, n]);
+    for (const num of nums) {
+      const p = precio.get(`${num}|${cat}|${fase}`);
+      if (!(p > 0)) throw new Error(`${n}: M${num} sin precio`);
+      detalle.push([id, num, p]);
+    }
+    clave.set(llave, id);
+  };
+  const individual = ids.tipo.get('individual');
+  const combos = [...new Set(precios.ofertas.map(([, , cat, fase]) => `${cat}|${fase}`))]
+    .map(k => k.split('|').map(Number)).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  for (const [cat, fase] of combos)
+    agregar(individual, cat, fase, 'Individual',
+      precios.ofertas.filter(o => o[2] === cat && o[3] === fase).map(o => o[1]).sort((a, b) => a - b), `individual|${cat}|${fase}`);
+  const partidosDe = new Map(precios.paquetes.map(p => [p[0], []]));
+  for (const [id, num] of precios.detallePaquete) partidosDe.get(id).push(num);
+  for (const [id, tipo, texto] of precios.paquetes) {
+    if (tipo === individual) continue;
+    const nums = partidosDe.get(id).sort((a, b) => a - b);
+    const t = nombre(ids.tipo, tipo);
+    const combos = [];
+    if (t === 'estadio' || t === 'equipo')
+      for (const c of CATS_PAQUETE) for (const f of FASES_PAQUETE) combos.push([c, f]);
+    let hosp = t !== 'estadio';
+    if (t === 'equipo') {
+      const codigos = nums.map(n => [porNum.get(n).local, porNum.get(n).visitante].filter(Boolean).map(e => e.codigo));
+      const suyo = codigos[0].find(c => codigos.every(l => l.includes(c)));
+      if (!suyo) throw new Error(texto + ': no encontré la selección común');
+      hosp = !anfitriones.includes(suyo);
+    }
+    if (hosp) for (const nv of NIVELES) combos.push([nv, 'Hospitalidad']);
+    for (const [c, f] of combos)
+      agregar(tipo, ids.categoria.get(c), ids.fase.get(f), texto, nums, `${t}|${nums.join(',')}|${ids.categoria.get(c)}|${ids.fase.get(f)}`);
+  }
+  return { catalogo, detalle, clave };
+}
+
+module.exports.catalogoA = catalogoA;
+
+// Versión B (rama detalle-del-detalle): tipo_boleto es el boleto concreto (Individual o cada paquete con su nombre),
+// detalle_catalogo dice qué partidos trae cada tipo y catalogo_precio (detalle del detalle) guarda el precio unitario
+// de cada partido del tipo por categoría y fase. Mismas reglas de categorías y fases que la versión A.
+function catalogoB(precios, ids, partidos, anfitriones) {
+  const nombre = (mapa, id) => { for (const [k, v] of mapa) if (v === id) return k; throw new Error('Sin nombre para ' + id); };
+  const porNum = new Map(partidos.map(p => [p.num, p]));
+  const individual = ids.tipo.get('individual');
+  const tipos = [], detalle = [], catalogo = [], claveTipo = new Map();
+  const partidosDe = new Map(precios.paquetes.map(p => [p[0], []]));
+  for (const [id, num] of precios.detallePaquete) partidosDe.get(id).push(num);
+  const ofertasDe = new Map();
+  for (const o of precios.ofertas) (ofertasDe.get(o[1]) || ofertasDe.set(o[1], []).get(o[1])).push(o);
+  for (const [id, kind, largo] of precios.paquetes) {
+    // tipo_boleto.nombre es varchar(50): sin la palabra Estadio ("Boleto de estadio · Bahía de San Francisco")
+    const texto = largo.replace(/· Estadio (de (la )?)?/, '· ');
+    if (texto.length > 50) throw new Error('Nombre de tipo de boleto muy largo: ' + texto);
+    tipos.push([id, texto]);
+    const t = nombre(ids.tipo, kind);
+    const nums = kind === individual ? [...ofertasDe.keys()].sort((a, b) => a - b) : partidosDe.get(id).sort((a, b) => a - b);
+    claveTipo.set(kind === individual ? 'individual|' : `${t}|${nums.join(',')}`, id);
+    const combos = [];
+    if (kind !== individual) {
+      if (t === 'estadio' || t === 'equipo')
+        for (const c of CATS_PAQUETE) for (const f of FASES_PAQUETE) combos.push([ids.categoria.get(c), ids.fase.get(f)]);
+      let hosp = t !== 'estadio';
+      if (t === 'equipo') {
+        const codigos = nums.map(n => [porNum.get(n).local, porNum.get(n).visitante].filter(Boolean).map(e => e.codigo));
+        const suyo = codigos[0].find(c => codigos.every(l => l.includes(c)));
+        if (!suyo) throw new Error(texto + ': no encontré la selección común');
+        hosp = !anfitriones.includes(suyo);
+      }
+      if (hosp) for (const nv of NIVELES) combos.push([ids.categoria.get(nv), ids.fase.get('Hospitalidad')]);
+    }
+    for (const num of nums) {
+      const dc = detalle.length + 1;
+      detalle.push([dc, id, num]);
+      const precio = new Map(ofertasDe.get(num).map(o => [`${o[2]}|${o[3]}`, o[4]]));
+      const lista = kind === individual ? ofertasDe.get(num).map(o => [o[2], o[3]]).sort((a, b) => a[0] - b[0] || a[1] - b[1]) : combos;
+      for (const [cat, fase] of lista) {
+        const p = precio.get(`${cat}|${fase}`);
+        if (!(p > 0)) throw new Error(`${texto}: M${num} sin precio en ${cat}/${fase}`);
+        catalogo.push([catalogo.length + 1, dc, cat, fase, p]);
+      }
+    }
+  }
+  return { tipos, detalle, catalogo, claveTipo };
+}
+
+module.exports.catalogoB = catalogoB;
