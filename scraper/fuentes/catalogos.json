@@ -3,6 +3,10 @@
     "categoria": "Soporte oficial de boletos de la FIFA: https://gpcustomersupportfwc2026.tickets.fifa.com/hc/es/articles/30067225701789 (incluye las Front Category 1, 2 y 3). Hospitalidad: mapas oficiales de los estadios (carpeta Mundial/Estadios), donde las suites y palcos no llevan color de categoría. Las 5 categorías de hospitalidad son los niveles de On Location: Página principal del sitio oficial de hospitalidad (On Location), copia archivada del 08/02/2026: https://web.archive.org/web/20260208215204/https://fifaworldcup26.hospitality.fifa.com/ (sección 'Unrivaled lounge access'). Descripciones resumidas en español.",
     "fase_venta": "Soporte oficial de boletos de la FIFA: https://gpcustomersupportfwc2026.tickets.fifa.com/hc/es/articles/30519468735133 (fechas del periodo de registro o venta). Hospitalidad: abrió el 06/05/2025 (prensa, Inside World Football y Yahoo); el cierre no se encontró y se usa el día de la final.",
     "tipo_boleto": "Boletos individual, de estadio y de equipo: FIFA. Serie de sede, multipartido y camino a la final: hospitalidad de On Location. Sigue a tu selección usa el tipo equipo.",
+    "amenidad": "Servicios de cada nivel de hospitalidad: página principal del sitio oficial de hospitalidad (On Location), copia archivada del 08/02/2026: https://web.archive.org/web/20260208215204/https://fifaworldcup26.hospitality.fifa.com/ (fichas de Pitchside Lounge, VIP, Trophy Lounge, Champions Club y FIFA Pavilion). Traducidos y resumidos en español; los servicios comunes a los cinco niveles se repiten en cada uno.",
+    "metodo_pago": "Formas de pago que acepta la FIFA: Visa y Mastercard en el formulario de pago (investigacion/capturas/14_tarjeta.png) y Apple Pay y Google Pay según la región en las FAQ oficiales https://gpcustomersupportfwc2026.tickets.fifa.com/hc/en-gb/articles/30199426064029 y https://gpcustomersupportfwc2026.tickets.fifa.com/hc/en-gb/articles/34862314660381 (investigacion/compra_boletos_notas.md). En la preventa de Visa solo Visa. El emisor es el banco que emitió la tarjeta: bancos reales de los tres países de las cuentas; qué banco usa cada compra es inventado.",
+    "estadistica": "Estadísticas de equipo por partido del FIFA Data Hub (https://fdh-api.fifa.com/v1/stats/match/{IdIFES}/teams.json), las 8 que propuso el usuario. Posesión en porcentaje (la API la da de 0 a 1). Faltas recibidas = FoulsAgainst: coincide con los tiros libres a favor de la cronología (M2: Corea 9 contra 8 tiros libres, Chequia 16 contra 16).",
+    "confederacion": "API de la FIFA: /confederations (nombre y siglas) y /teams/{IdTeam} (IdConfederation de cada selección).",
     "consultado": "2026-11-23"
   },
   "tipo_boleto": [
@@ -34,5 +38,53 @@
     { "nombre": "Aficionados de federaciones clasificadas de última hora", "fecha_inicio": "2026-04-01", "fecha_fin": "2026-04-21" },
     { "nombre": "Venta de última hora", "fecha_inicio": "2026-04-01", "fecha_fin": "2026-07-19" },
     { "nombre": "Hospitalidad", "fecha_inicio": "2025-05-06", "fecha_fin": "2026-07-19" }
+  ],
+  "amenidad": [
+    { "nombre": "Asiento preferente", "categorias": ["Pitchside Lounge", "VIP", "Trophy Lounge", "Champions Club", "FIFA Pavilion"] },
+    { "nombre": "Salón climatizado", "categorias": ["Pitchside Lounge", "VIP", "Trophy Lounge", "Champions Club", "FIFA Pavilion"] },
+    { "nombre": "Comida regional de chefs locales", "categorias": ["Pitchside Lounge", "VIP", "Trophy Lounge", "Champions Club", "FIFA Pavilion"] },
+    { "nombre": "Bebidas ilimitadas con y sin alcohol", "categorias": ["Pitchside Lounge", "VIP", "Trophy Lounge", "Champions Club", "FIFA Pavilion"] },
+    { "nombre": "Filtro de seguridad exclusivo", "categorias": ["Pitchside Lounge", "VIP", "Trophy Lounge", "Champions Club", "FIFA Pavilion"] },
+    { "nombre": "Concierge en el estadio", "categorias": ["Pitchside Lounge", "VIP", "Trophy Lounge", "Champions Club", "FIFA Pavilion"] },
+    { "nombre": "Regalo conmemorativo oficial", "categorias": ["Pitchside Lounge", "VIP", "Trophy Lounge", "Champions Club", "FIFA Pavilion"] },
+    { "nombre": "Menú halal y kosher a solicitud", "categorias": ["Pitchside Lounge", "VIP", "Trophy Lounge", "Champions Club", "FIFA Pavilion"] },
+    { "nombre": "Estaciones de cocina en vivo", "categorias": ["Pitchside Lounge"] },
+    { "nombre": "Visita de exjugadores", "categorias": ["Pitchside Lounge", "VIP"] },
+    { "nombre": "Servicio de bebidas guiado por sumiller", "categorias": ["VIP"] },
+    { "nombre": "Estaciones de menú temático", "categorias": ["VIP"] },
+    { "nombre": "Menú de chef con ingredientes locales", "categorias": ["Champions Club"] },
+    { "nombre": "Comida callejera regional", "categorias": ["FIFA Pavilion"] },
+    { "nombre": "Programación antes y después del partido", "categorias": ["FIFA Pavilion"] },
+    { "nombre": "Entretenimiento en vivo", "categorias": ["FIFA Pavilion"] }
+  ],
+  "metodo_pago": [
+    { "nombre": "Visa", "emisor": "BBVA México", "pais": "México" },
+    { "nombre": "Visa", "emisor": "Banorte", "pais": "México" },
+    { "nombre": "Mastercard", "emisor": "Santander México", "pais": "México" },
+    { "nombre": "Mastercard", "emisor": "Citibanamex", "pais": "México" },
+    { "nombre": "Apple Pay", "emisor": "BBVA México", "pais": "México" },
+    { "nombre": "Google Pay", "emisor": "Banorte", "pais": "México" },
+    { "nombre": "Visa", "emisor": "Chase", "pais": "Estados Unidos" },
+    { "nombre": "Visa", "emisor": "Wells Fargo", "pais": "Estados Unidos" },
+    { "nombre": "Mastercard", "emisor": "Capital One", "pais": "Estados Unidos" },
+    { "nombre": "Mastercard", "emisor": "Citibank", "pais": "Estados Unidos" },
+    { "nombre": "Apple Pay", "emisor": "Bank of America", "pais": "Estados Unidos" },
+    { "nombre": "Google Pay", "emisor": "Chase", "pais": "Estados Unidos" },
+    { "nombre": "Visa", "emisor": "TD Canada Trust", "pais": "Canadá" },
+    { "nombre": "Visa", "emisor": "RBC Royal Bank", "pais": "Canadá" },
+    { "nombre": "Mastercard", "emisor": "BMO", "pais": "Canadá" },
+    { "nombre": "Mastercard", "emisor": "CIBC", "pais": "Canadá" },
+    { "nombre": "Apple Pay", "emisor": "Scotiabank", "pais": "Canadá" },
+    { "nombre": "Google Pay", "emisor": "RBC Royal Bank", "pais": "Canadá" }
+  ],
+  "estadistica": [
+    { "nombre": "Posesión", "clave_fdh": "Possession", "escala": 100 },
+    { "nombre": "Remates a puerta", "clave_fdh": "AttemptAtGoalOnTarget", "escala": 1 },
+    { "nombre": "Pases", "clave_fdh": "Passes", "escala": 1 },
+    { "nombre": "Pases completados", "clave_fdh": "PassesCompleted", "escala": 1 },
+    { "nombre": "Centros", "clave_fdh": "Crosses", "escala": 1 },
+    { "nombre": "Centros completados", "clave_fdh": "CrossesCompleted", "escala": 1 },
+    { "nombre": "Faltas recibidas", "clave_fdh": "FoulsAgainst", "escala": 1 },
+    { "nombre": "Pérdidas provocadas", "clave_fdh": "ForcedTurnovers", "escala": 1 }
   ]
 }

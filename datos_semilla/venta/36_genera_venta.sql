@@ -1,0 +1,73 @@
+CREATE TEMP TABLE mapa_orden (orden integer PRIMARY KEY, orden_id integer NOT NULL);
+
+DO $$
+DECLARE
+    r  record;
+    o  integer;
+    t  integer;
+BEGIN
+    FOR r IN SELECT * FROM plan_venta ORDER BY plan_venta_id LOOP
+        o := (SELECT orden_id FROM mapa_orden WHERE orden = r.orden);
+        IF r.paso = 'comprar' THEN
+            CALL comprar(r.cuenta_id, r.catalogo_precio_id, r.partido_venta_id, r.cantidad, r.fecha_hora, o);
+            INSERT INTO mapa_orden (orden, orden_id) VALUES (r.orden, o) ON CONFLICT (orden) DO NOTHING;
+        ELSIF r.paso IN ('aprobada', 'rechazada') THEN
+            t := NULL;
+            CALL pagar(o, r.metodo_pago_id, r.fecha_hora, r.numero_operacion, r.terminacion, r.paso = 'aprobada', t);
+        ELSE
+            CALL liberar_orden(o, r.paso::estado_orden);
+        END IF;
+    END LOOP;
+END;
+$$;
+
+DROP TABLE plan_venta;
+
+CREATE TEMP TABLE plan_movimiento (movimiento integer, orden integer, partido_venta_id integer, boleto integer,
+    tipo tipo_movimiento, destino integer, monto numeric(10,2), fecha timestamp, respuesta estado_movimiento);
+
+INSERT INTO plan_movimiento (movimiento, orden, partido_venta_id, boleto, tipo, destino, monto, fecha, respuesta) VALUES
+    (1, 23, 15, 1, 'transferencia', 308, 0, '2026-01-08 17:27:25', 'aceptada'),
+    (2, 23, 15, 2, 'transferencia', 1365, 0, '2026-01-13 17:27:25', 'rechazada'),
+    (3, 43, 29, 1, 'transferencia', 1840, 0, '2026-05-12 05:53:04', 'pendiente'),
+    (4, 44, 104, 1, 'reventa', 549, 9500, '2026-05-16 05:02:33', 'aceptada'),
+    (5, 44, 104, 2, 'reventa', 1197, 11000, '2026-05-11 05:02:33', 'rechazada'),
+    (6, 44, 104, 2, 'transferencia', 1006, 0, '2026-05-16 05:02:33', 'aceptada'),
+    (7, 15, 53, 1, 'reventa', 869, 750, '2025-11-29 01:38:13', 'aceptada'),
+    (8, 15, 53, 1, 'reventa', 109, 1100, '2026-01-08 01:38:13', 'aceptada'),
+    (9, 18, 19, 1, 'reventa', 1766, 400, '2025-12-29 11:27:25', 'aceptada'),
+    (10, 21, 22, 1, 'transferencia', 775, 0, '2025-12-29 16:28:51', 'aceptada'),
+    (11, 21, 22, 1, 'reventa', 808, 380, '2026-01-06 16:28:51', 'pendiente');
+
+DO $$
+DECLARE
+    r  record;
+    b  integer;
+    m  integer;
+BEGIN
+    FOR r IN SELECT pm.*, mo.orden_id FROM plan_movimiento pm JOIN mapa_orden mo ON mo.orden = pm.orden ORDER BY pm.movimiento LOOP
+        SELECT x.boleto_id INTO b
+        FROM (SELECT bo.boleto_id
+              FROM boleto bo
+              JOIN detalle_orden d ON d.detalle_orden_id = bo.detalle_orden_id
+              WHERE d.orden_id = r.orden_id AND d.partido_venta_id = r.partido_venta_id
+              ORDER BY bo.boleto_id
+              OFFSET r.boleto - 1 LIMIT 1) x;
+        IF b IS NULL THEN
+            RAISE EXCEPTION 'La orden % no tiene el boleto % del partido %', r.orden, r.boleto, r.partido_venta_id;
+        END IF;
+        m := NULL;
+        IF r.tipo = 'transferencia' THEN
+            CALL transferir(b, r.destino, r.fecha, m);
+        ELSE
+            CALL revender(b, r.destino, r.monto, r.fecha, m);
+        END IF;
+        IF r.respuesta <> 'pendiente' THEN
+            CALL responder_movimiento(m, r.respuesta = 'aceptada');
+        END IF;
+    END LOOP;
+END;
+$$;
+
+DROP TABLE plan_movimiento;
+DROP TABLE mapa_orden;
