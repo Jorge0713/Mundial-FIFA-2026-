@@ -131,4 +131,25 @@ function etiquetaFila(formato) {
   throw new Error('formato_fila desconocido: ' + formato);
 }
 
-module.exports = { expandir, planEstadio, etiquetaFila, muestraPlan, asientosParte };
+// Ingreso (puerta) de cada bloque. Los mapas de la FIFA no marcan puertas: es un reparto inferido (no scrapeado).
+// Los bloques de cada anillo se ordenan por nombre y se parten en cuatro tramos seguidos alrededor del estadio,
+// Puerta A a Puerta D; las suites y palcos entran por el acceso de hospitalidad. Mismo ingreso en todos los partidos.
+const PUERTAS = ['Puerta A', 'Puerta B', 'Puerta C', 'Puerta D'];
+function ingresoPlan(nombreEstadio, plan, F) {
+  const reglas = F.estadios[nombreEstadio];
+  const ingreso = new Map(), anillos = new Map();
+  for (const p of plan) {
+    if (ingreso.has(p.nombre)) continue;
+    if (HOSPITALIDAD.includes(p.categoria)) { ingreso.set(p.nombre, 'Hospitalidad'); continue; }
+    ingreso.set(p.nombre, null);
+    const a = anilloDe(reglas, p.nombre);
+    (anillos.get(a) || anillos.set(a, []).get(a)).push(p.nombre);
+  }
+  for (const lista of anillos.values()) {
+    lista.sort((x, y) => x.localeCompare(y, 'es', { numeric: true }));
+    lista.forEach((b, i) => ingreso.set(b, PUERTAS[Math.floor(i * PUERTAS.length / lista.length)]));
+  }
+  return ingreso;
+}
+
+module.exports = { expandir, planEstadio, etiquetaFila, muestraPlan, asientosParte, ingresoPlan };

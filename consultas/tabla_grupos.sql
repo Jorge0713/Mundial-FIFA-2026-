@@ -3,7 +3,7 @@ WITH partido_grupo AS (
     FROM partido p
     JOIN partido_venta pv ON pv.partido_venta_id = p.partido_venta_id
     JOIN ronda r ON r.ronda_id = pv.ronda_id
-    WHERE NOT r.es_eliminatoria
+    WHERE r.nombre = 'Fase de grupos'
 ),
 gol AS (
     SELECT c.partido_id,

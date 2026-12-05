@@ -1,50 +1,63 @@
-// Plan de la venta: los casos de casos_venta.js traducidos a paquete y oferta_boleto. comprar
-// (esquema/03_venta.sql) crea un detalle por partido y toma los asientos del partido y la categoría.
-// Lo usa scrapear.js.
+// Plan de la venta: los casos de casos_venta.js traducidos al catálogo (catalogo_precio y detalle_catalogo) y a pasos en
+// orden de fecha: comprar (reserva asientos y crea un detalle por asiento), pagar (transacción aprobada o rechazada; la
+// aprobada emite los boletos) y liberar_orden (expirada o cancelada). Los ejecuta el script de genera_venta con los
+// procedimientos de esquema/03_venta.sql. Lo usa scrapear.js.
 const { generarCasos, catalogoCasos } = require('./casos_venta');
 
 const lit = v => (v === null || v === undefined ? 'NULL'
   : typeof v === 'number' ? String(v) : `'${String(v).replace(/'/g, "''")}'`);
 const valores = filas => filas.map(f => `    (${f.map(lit).join(', ')})`).join(',\n') + ';';
-const clavePartidos = l => [...l].sort((a, b) => a - b).join(',');
 
-// partidos: los de casos_venta.js; precios: salida de generarPrecios; ids: mapas nombre -> id de categoria,
-// fase y tipo; fases: catálogo fase_venta; cuentas: filas de generarCuentas
-function generarVenta(V, partidos, precios, ids, fases, cuentas, anfitriones) {
-  const { ordenes, movimientos } = generarCasos(V, partidos, fases, cuentas, anfitriones);
-  const partidosDe = new Map(precios.paquetes.map(p => [p[0], []]));
-  for (const [id, num] of precios.detallePaquete) partidosDe.get(id).push(num);
-  const paquete = new Map(precios.paquetes.map(([id, tipo]) => [`${tipo}|${clavePartidos(partidosDe.get(id))}`, id]));
-  const oferta = new Map(precios.ofertas.map(([id, num, cat, fase]) => [`${num}|${cat}|${fase}`, id]));
-  const busca = (mapa, k) => { if (!mapa.has(k)) throw new Error('No existe ' + k); return mapa.get(k); };
+// catalogo: salida de catalogoA (clave -> catalogo_precio_id); ids: mapas nombre -> id de categoria, fase y tipo;
+// metodos: [{ id, nombre, emisor, pais }]
+function generarVenta(V, partidos, catalogo, ids, fases, cuentas, anfitriones, metodos) {
+  const { ordenes, movimientos, boletos } = generarCasos(V, partidos, fases, cuentas, anfitriones, metodos);
+  const busca = k => { if (!catalogo.clave.has(k)) throw new Error('No existe en el catálogo: ' + k); return catalogo.clave.get(k); };
+  const idDe = (mapa, n) => { if (!mapa.has(n)) throw new Error('No existe ' + n); return mapa.get(n); };
 
-  const filas = [];
-  for (const o of ordenes)
-    for (const l of o.lineas)
-      filas.push([filas.length + 1, o.orden, o.cuenta,
-        busca(paquete, `${busca(ids.tipo, l.tipo)}|${l.tipo === 'individual' ? '' : clavePartidos(l.partidos)}`),
-        busca(oferta, `${Math.min(...l.partidos)}|${busca(ids.categoria, l.categoria)}|${busca(ids.fase, l.fase)}`),
-        l.cantidad, o.fecha, o.metodo, o.operacion]);
-  const boletos = ordenes.reduce((s, o) => s + o.lineas.reduce((a, l) => a + l.cantidad * l.partidos.length, 0), 0);
-  return { ordenes, movimientos, filas, boletos, catalogo: catalogoCasos(ordenes, movimientos) };
+  const pasos = [];
+  for (const o of ordenes) {
+    for (const l of o.lineas) {
+      const cat = idDe(ids.categoria, l.categoria), fase = idDe(ids.fase, l.fase);
+      const cp = l.tipo === 'individual' ? busca(`individual|${cat}|${fase}`)
+        : busca(`${l.tipo}|${[...l.partidos].sort((a, b) => a - b).join(',')}|${cat}|${fase}`);
+      pasos.push({ ms: o.ms, orden: o.orden, fila: ['comprar', o.orden, o.cuenta, cp, l.tipo === 'individual' ? l.partidos[0] : null, l.cantidad, null, null, null, o.fecha] });
+    }
+    for (const p of o.pasos)
+      pasos.push({ ms: p.ms, orden: o.orden, fila: [p.paso, o.orden, o.cuenta, null, null, null, p.metodo ? p.metodo.id : null, p.operacion || null, p.terminacion || null, p.fecha] });
+  }
+  pasos.sort((a, b) => a.ms - b.ms || a.orden - b.orden);
+  const filas = pasos.map((p, i) => [i + 1, ...p.fila]);
+  const detalleModelo = [
+    '- **Detalles**: un detalle_orden por asiento (catálogo, partido y asiento); un paquete crea un detalle por asiento en cada uno de sus partidos.',
+    '- **Boletos**: uno por detalle de una orden pagada, con la transacción aprobada y su folio BOL26-.',
+  ];
+  return { ordenes, movimientos, filas, boletos, catalogo: catalogoCasos(ordenes, movimientos, detalleModelo) };
 }
 
-// Script que compra cada línea del plan con comprar (las líneas de una misma orden van a la misma orden) y
-// registra los movimientos con transferir, revender y responder_movimiento
+// Script que ejecuta el plan paso por paso (las compras de una misma orden van a la misma orden) y después registra
+// los movimientos con transferir, revender y responder_movimiento
 function scriptVenta(venta) {
   const movs = venta.movimientos.map(m => [m.movimiento, m.orden, m.partido, m.boleto, m.tipo, m.destino, m.monto, m.fecha, m.respuesta]);
-  return `DO $$
+  return `CREATE TEMP TABLE mapa_orden (orden integer PRIMARY KEY, orden_id integer NOT NULL);
+
+DO $$
 DECLARE
-    r       record;
-    o       integer;
-    actual  integer;
+    r  record;
+    o  integer;
+    t  integer;
 BEGIN
     FOR r IN SELECT * FROM plan_venta ORDER BY plan_venta_id LOOP
-        IF actual IS DISTINCT FROM r.orden THEN
-            o := NULL;
-            actual := r.orden;
+        o := (SELECT orden_id FROM mapa_orden WHERE orden = r.orden);
+        IF r.paso = 'comprar' THEN
+            CALL comprar(r.cuenta_id, r.catalogo_precio_id, r.partido_venta_id, r.cantidad, r.fecha_hora, o);
+            INSERT INTO mapa_orden (orden, orden_id) VALUES (r.orden, o) ON CONFLICT (orden) DO NOTHING;
+        ELSIF r.paso IN ('aprobada', 'rechazada') THEN
+            t := NULL;
+            CALL pagar(o, r.metodo_pago_id, r.fecha_hora, r.numero_operacion, r.terminacion, r.paso = 'aprobada', t);
+        ELSE
+            CALL liberar_orden(o, r.paso::estado_orden);
         END IF;
-        CALL comprar(r.cuenta_id, r.paquete_id, r.oferta_boleto_id, r.cantidad, r.fecha_hora, r.metodo_pago, r.numero_operacion, o);
     END LOOP;
 END;
 $$;
@@ -63,14 +76,12 @@ DECLARE
     b  integer;
     m  integer;
 BEGIN
-    FOR r IN SELECT * FROM plan_movimiento ORDER BY movimiento LOOP
+    FOR r IN SELECT pm.*, mo.orden_id FROM plan_movimiento pm JOIN mapa_orden mo ON mo.orden = pm.orden ORDER BY pm.movimiento LOOP
         SELECT x.boleto_id INTO b
         FROM (SELECT bo.boleto_id
               FROM boleto bo
               JOIN detalle_orden d ON d.detalle_orden_id = bo.detalle_orden_id
-              JOIN asiento a ON a.asiento_id = bo.asiento_id
-              JOIN bloque_categoria bc ON bc.bloque_categoria_id = a.bloque_categoria_id
-              WHERE d.orden_id = r.orden AND bc.partido_venta_id = r.partido_venta_id
+              WHERE d.orden_id = r.orden_id AND d.partido_venta_id = r.partido_venta_id
               ORDER BY bo.boleto_id
               OFFSET r.boleto - 1 LIMIT 1) x;
         IF b IS NULL THEN
@@ -90,7 +101,12 @@ END;
 $$;
 
 DROP TABLE plan_movimiento;
+DROP TABLE mapa_orden;
 `;
 }
 
-module.exports = { generarVenta, scriptVenta };
+const CABECERA_PLAN = 'CREATE TEMP TABLE plan_venta (plan_venta_id integer PRIMARY KEY, paso varchar(10), orden integer, cuenta_id integer, '
+  + 'catalogo_precio_id integer, partido_venta_id integer, cantidad integer, metodo_pago_id integer, numero_operacion varchar(20), terminacion char(4), fecha_hora timestamp);';
+const COLUMNAS_PLAN = ['plan_venta_id', 'paso', 'orden', 'cuenta_id', 'catalogo_precio_id', 'partido_venta_id', 'cantidad', 'metodo_pago_id', 'numero_operacion', 'terminacion', 'fecha_hora'];
+
+module.exports = { generarVenta, scriptVenta, CABECERA_PLAN, COLUMNAS_PLAN };
