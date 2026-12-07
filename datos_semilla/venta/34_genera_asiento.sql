@@ -198,8 +198,8 @@ SELECT row_number() OVER (ORDER BY bc.bloque_categoria_id, f.f, n.n), bc.bloque_
     CASE WHEN f.f <= 26 THEN chr(64 + f.f) ELSE repeat(chr(38 + f.f), 2) END, n.n,
     (p.todo_desde > 0 AND f.f >= p.todo_desde) OR (p.ultima_fila AND f.f = p.filas_bloque AND n.n <= 8)
 FROM bloque_categoria bc
-JOIN partido_venta pv ON pv.partido_venta_id = bc.partido_venta_id
-JOIN plantilla_asiento p ON p.estadio_id = pv.estadio_id AND p.nombre = bc.nombre AND p.categoria_id = bc.categoria_id
+JOIN partido pt ON pt.partido_id = bc.partido_id
+JOIN plantilla_asiento p ON p.estadio_id = pt.estadio_id AND p.nombre = bc.nombre AND p.categoria_id = bc.categoria_id
 CROSS JOIN LATERAL generate_series(p.fila_desde, p.fila_hasta) AS f(f)
 CROSS JOIN LATERAL generate_series(1, p.por_fila + CASE WHEN f.f <= p.extra_hasta THEN 1 ELSE 0 END) AS n(n);
 

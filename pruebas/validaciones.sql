@@ -64,14 +64,13 @@ INSERT INTO validacion SELECT 'Partidos', 'Local y visitante son selecciones dis
 ) v;
 
 INSERT INTO validacion SELECT 'Partidos', 'Fecha de cada partido dentro del torneo (11 jun a 19 jul 2026)', count(*) FROM (
-    SELECT partido_venta_id FROM partido_venta WHERE fecha NOT BETWEEN DATE '2026-06-11' AND DATE '2026-07-19'
+    SELECT partido_id FROM partido WHERE fecha NOT BETWEEN DATE '2026-06-11' AND DATE '2026-07-19'
 ) v;
 
 INSERT INTO validacion SELECT 'Partidos', 'En fase de grupos juegan selecciones del mismo grupo', count(*) FROM (
     SELECT p.partido_id
     FROM partido p
-    JOIN partido_venta pv ON pv.partido_venta_id = p.partido_venta_id
-    JOIN ronda r ON r.ronda_id = pv.ronda_id
+    JOIN ronda r ON r.ronda_id = p.ronda_id
     JOIN seleccion sl ON sl.seleccion_id = p.local_id
     JOIN seleccion sv ON sv.seleccion_id = p.visitante_id
     WHERE r.nombre = 'Fase de grupos' AND sl.grupo_id <> sv.grupo_id
@@ -80,8 +79,7 @@ INSERT INTO validacion SELECT 'Partidos', 'En fase de grupos juegan selecciones 
 INSERT INTO validacion SELECT 'Partidos', 'Sin prórroga ni penales en fase de grupos', count(*) FROM (
     SELECT p.partido_id
     FROM partido p
-    JOIN partido_venta pv ON pv.partido_venta_id = p.partido_venta_id
-    JOIN ronda r ON r.ronda_id = pv.ronda_id
+    JOIN ronda r ON r.ronda_id = p.ronda_id
     WHERE r.nombre = 'Fase de grupos' AND p.definicion IN ('prorroga', 'penales')
 ) v;
 
@@ -89,8 +87,7 @@ INSERT INTO validacion SELECT 'Partidos', 'Cada selección juega 3 partidos de g
     WITH grupos AS (
         SELECT p.partido_id, p.local_id, p.visitante_id
         FROM partido p
-        JOIN partido_venta pv ON pv.partido_venta_id = p.partido_venta_id
-        JOIN ronda r ON r.ronda_id = pv.ronda_id
+        JOIN ronda r ON r.ronda_id = p.ronda_id
         WHERE r.nombre = 'Fase de grupos'
     )
     SELECT s.seleccion_id::text
@@ -106,30 +103,32 @@ INSERT INTO validacion SELECT 'Partidos', 'Cada selección juega 3 partidos de g
 ) v;
 
 INSERT INTO validacion SELECT 'Partidos', 'Las rondas van en orden de fechas', count(*) FROM (
-    SELECT pv1.partido_venta_id, pv2.partido_venta_id
-    FROM partido_venta pv1
+    SELECT pv1.partido_id, pv2.partido_id
+    FROM partido pv1
     JOIN ronda r1 ON r1.ronda_id = pv1.ronda_id
-    JOIN partido_venta pv2 ON pv2.partido_venta_id <> pv1.partido_venta_id
+    JOIN partido pv2 ON pv2.partido_id <> pv1.partido_id
     JOIN ronda r2 ON r2.ronda_id = pv2.ronda_id
     WHERE r1.ronda_id < r2.ronda_id AND pv1.fecha > pv2.fecha
 ) v;
 
 INSERT INTO validacion SELECT 'Partidos', 'Una selección no juega dos partidos el mismo día', count(*) FROM (
-    SELECT x.seleccion_id, pv.fecha
+    SELECT x.seleccion_id, p.fecha
     FROM partido p
-    JOIN partido_venta pv ON pv.partido_venta_id = p.partido_venta_id
     CROSS JOIN LATERAL (VALUES (p.local_id), (p.visitante_id)) x(seleccion_id)
     WHERE x.seleccion_id IS NOT NULL
-    GROUP BY x.seleccion_id, pv.fecha
+    GROUP BY x.seleccion_id, p.fecha
     HAVING count(*) > 1
 ) v;
 
-INSERT INTO validacion SELECT 'Partidos', 'Cada partido jugado tiene la formación y las 8 estadísticas de sus dos selecciones', count(*) FROM (
+INSERT INTO validacion SELECT 'Partidos', 'Cada partido jugado tiene la formación de sus dos selecciones y cada estadística de las dos o de ninguna (el M16 no trae las de seguimiento), con posesión siempre', count(*) FROM (
     SELECT p.partido_id
     FROM partido p
     WHERE p.definicion IS NOT NULL
       AND ((SELECT count(*) FROM formacion_partido f WHERE f.partido_id = p.partido_id) <> 2
-        OR (SELECT count(*) FROM estadistica_partido e WHERE e.partido_id = p.partido_id) <> 2 * (SELECT count(*) FROM estadistica))
+        OR (SELECT count(*) FROM estadistica_partido e JOIN estadistica x ON x.estadistica_id = e.estadistica_id
+            WHERE e.partido_id = p.partido_id AND x.nombre = 'Posesión') <> 2
+        OR EXISTS (SELECT 1 FROM estadistica_partido e WHERE e.partido_id = p.partido_id
+                   GROUP BY e.estadistica_id HAVING count(*) <> 2))
 ) v;
 
 INSERT INTO validacion SELECT 'Partidos', 'Formaciones y estadísticas solo de las selecciones del partido', count(*) FROM (
@@ -194,14 +193,15 @@ INSERT INTO validacion SELECT 'Alineación', 'Cada equipo de cada partido jugado
     WHERE x.seleccion_id IS NOT NULL
     GROUP BY p.partido_id, x.seleccion_id
     HAVING count(*) FILTER (WHERE j.posicion <> 'arquero' AND a.ataque > 0 AND a.creatividad > 0 AND a.defensa > 0) < 10
-        OR count(*) FILTER (WHERE j.posicion = 'arquero' AND a.creatividad > 0 AND a.defensa > 0) < 1
+        OR count(*) FILTER (WHERE j.posicion = 'arquero' AND a.defensa_porteria > 0 AND a.con_posesion > 0) < 1
 ) v;
 
-INSERT INTO validacion SELECT 'Alineación', 'Los arqueros no tienen ataque (con la posesión va en creatividad y defensa de la portería en defensa)', count(*) FROM (
+INSERT INTO validacion SELECT 'Alineación', 'Los arqueros solo tienen defensa de la portería y con la posesión; los de campo, solo ataque, creatividad y defensa', count(*) FROM (
     SELECT a.partido_id, a.personal_seleccion_id
     FROM alineacion a
     JOIN jugador j ON j.personal_seleccion_id = a.personal_seleccion_id
-    WHERE j.posicion = 'arquero' AND a.ataque > 0
+    WHERE (j.posicion = 'arquero' AND a.ataque + a.creatividad + a.defensa > 0)
+       OR (j.posicion <> 'arquero' AND a.defensa_porteria + a.con_posesion > 0)
 ) v;
 
 INSERT INTO validacion SELECT 'Cronología', 'Las personas de la cronología son de las selecciones del partido (salvo premios del torneo)', count(*) FROM (
@@ -295,8 +295,7 @@ INSERT INTO validacion SELECT 'Cronología', 'Eliminatoria sin empate, salvo que
                count(*) FILTER (WHERE c.periodo = 'tanda_penales' AND e.nombre IN ('Gol', 'Gol de penal') AND ps.seleccion_id = p.local_id) AS pl,
                count(*) FILTER (WHERE c.periodo = 'tanda_penales' AND e.nombre IN ('Gol', 'Gol de penal') AND ps.seleccion_id = p.visitante_id) AS pvi
         FROM partido p
-        JOIN partido_venta pv ON pv.partido_venta_id = p.partido_venta_id
-        JOIN ronda r ON r.ronda_id = pv.ronda_id
+        JOIN ronda r ON r.ronda_id = p.ronda_id
         LEFT JOIN cronologia c ON c.partido_id = p.partido_id
         LEFT JOIN evento e ON e.evento_id = c.evento_id
         LEFT JOIN personal_seleccion ps ON ps.personal_seleccion_id = c.entra_id
@@ -340,8 +339,7 @@ INSERT INTO validacion SELECT 'Premios', 'Cada premio del torneo se da una vez, 
     LEFT JOIN cronologia c ON c.evento_id = e.evento_id
     LEFT JOIN jugador j ON j.personal_seleccion_id = c.entra_id
     LEFT JOIN partido p ON p.partido_id = c.partido_id
-    LEFT JOIN partido_venta pv ON pv.partido_venta_id = p.partido_venta_id
-    LEFT JOIN ronda r ON r.ronda_id = pv.ronda_id
+    LEFT JOIN ronda r ON r.ronda_id = p.ronda_id
     WHERE e.nombre IN ('Balón de Oro', 'Balón de Plata', 'Balón de Bronce', 'Bota de Oro', 'Bota de Plata', 'Bota de Bronce', 'Guante de Oro', 'Mejor Jugador Joven')
     GROUP BY e.evento_id
     HAVING count(c.cronologia_id) <> 1 OR count(j.personal_seleccion_id) <> 1 OR count(*) FILTER (WHERE r.nombre = 'Final') <> 1
@@ -404,7 +402,7 @@ INSERT INTO validacion SELECT 'Arbitraje', 'Cada partido jugado tiene exactament
 INSERT INTO validacion SELECT 'Asientos', 'Muestra: asientos solo en el primer bloque de cada categoría y partido, en una sola fila', count(*) FROM (
     SELECT x.bloque_categoria_id
     FROM (SELECT bloque_categoria_id,
-                 row_number() OVER (PARTITION BY partido_venta_id, categoria_id ORDER BY bloque_categoria_id) AS k
+                 row_number() OVER (PARTITION BY partido_id, categoria_id ORDER BY bloque_categoria_id) AS k
           FROM bloque_categoria) x
     JOIN asiento a ON a.bloque_categoria_id = x.bloque_categoria_id
     GROUP BY x.bloque_categoria_id, x.k
@@ -412,18 +410,18 @@ INSERT INTO validacion SELECT 'Asientos', 'Muestra: asientos solo en el primer b
 ) v;
 
 INSERT INTO validacion SELECT 'Asientos', 'Toda categoría de cada partido tiene asientos', count(*) FROM (
-    SELECT bc.partido_venta_id, bc.categoria_id
+    SELECT bc.partido_id, bc.categoria_id
     FROM bloque_categoria bc
     LEFT JOIN asiento a ON a.bloque_categoria_id = bc.bloque_categoria_id
-    GROUP BY bc.partido_venta_id, bc.categoria_id
+    GROUP BY bc.partido_id, bc.categoria_id
     HAVING count(a.asiento_id) = 0
 ) v;
 
 INSERT INTO validacion SELECT 'Asientos', 'Las filas de un bloque no se repiten entre sus categorías', count(*) FROM (
-    SELECT bc.partido_venta_id, bc.nombre, a.fila
+    SELECT bc.partido_id, bc.nombre, a.fila
     FROM asiento a
     JOIN bloque_categoria bc ON bc.bloque_categoria_id = a.bloque_categoria_id
-    GROUP BY bc.partido_venta_id, bc.nombre, a.fila
+    GROUP BY bc.partido_id, bc.nombre, a.fila
     HAVING count(DISTINCT bc.categoria_id) > 1
 ) v;
 
@@ -435,40 +433,40 @@ INSERT INTO validacion SELECT 'Asientos', 'Asientos numerados del 1 al último s
 ) v;
 
 INSERT INTO validacion SELECT 'Asientos', 'Las suites de hospitalidad son de una sola fila y no comparten bloque con otra categoría', count(*) FROM (
-    SELECT bc.partido_venta_id, bc.nombre
+    SELECT bc.partido_id, bc.nombre
     FROM bloque_categoria bc
     JOIN asiento a ON a.bloque_categoria_id = bc.bloque_categoria_id
     WHERE EXISTS (SELECT 1 FROM bloque_categoria b2 JOIN categoria c2 ON c2.categoria_id = b2.categoria_id
-                  WHERE b2.partido_venta_id = bc.partido_venta_id AND b2.nombre = bc.nombre AND c2.hospitalidad)
-    GROUP BY bc.partido_venta_id, bc.nombre
+                  WHERE b2.partido_id = bc.partido_id AND b2.nombre = bc.nombre AND c2.hospitalidad)
+    GROUP BY bc.partido_id, bc.nombre
     HAVING count(DISTINCT bc.categoria_id) > 1 OR count(DISTINCT a.fila) > 1
 ) v;
 
 INSERT INTO validacion SELECT 'Asientos', 'Todos los partidos de un estadio tienen los mismos bloques y asientos', count(*) FROM (
     WITH plano AS (
-        SELECT pv.estadio_id, pv.partido_venta_id, count(DISTINCT bc.nombre) AS bloques, count(a.asiento_id) AS asientos
-        FROM partido_venta pv
-        JOIN bloque_categoria bc ON bc.partido_venta_id = pv.partido_venta_id
+        SELECT p.estadio_id, p.partido_id, count(DISTINCT bc.nombre) AS bloques, count(a.asiento_id) AS asientos
+        FROM partido p
+        JOIN bloque_categoria bc ON bc.partido_id = p.partido_id
         JOIN asiento a ON a.bloque_categoria_id = bc.bloque_categoria_id
-        GROUP BY pv.estadio_id, pv.partido_venta_id
+        GROUP BY p.estadio_id, p.partido_id
     )
     SELECT estadio_id FROM plano GROUP BY estadio_id
     HAVING count(DISTINCT bloques) > 1 OR count(DISTINCT asientos) > 1
 ) v;
 
 INSERT INTO validacion SELECT 'Asientos', 'Cada bloque de hospitalidad es de la misma categoría en todos los partidos del estadio', count(*) FROM (
-    SELECT pv.estadio_id, bc.nombre
+    SELECT p.estadio_id, bc.nombre
     FROM bloque_categoria bc
     JOIN categoria c ON c.categoria_id = bc.categoria_id
-    JOIN partido_venta pv ON pv.partido_venta_id = bc.partido_venta_id
+    JOIN partido p ON p.partido_id = bc.partido_id
     WHERE c.hospitalidad
-    GROUP BY pv.estadio_id, bc.nombre
+    GROUP BY p.estadio_id, bc.nombre
     HAVING count(DISTINCT bc.categoria_id) > 1
 ) v;
 CREATE TEMP VIEW oferta AS
 SELECT cp.catalogo_precio_id, tb.tipo_boleto_id, tb.nombre AS tipo,
        tb.tipo_boleto_id || '|' || cp.categoria_id || '|' || cp.fase_venta_id AS paquete,
-       cp.categoria_id, cp.fase_venta_id, dc.partido_venta_id, cp.precio_unitario
+       cp.categoria_id, cp.fase_venta_id, dc.partido_id, cp.precio_unitario
 FROM catalogo_precio cp
 JOIN detalle_catalogo dc ON dc.detalle_catalogo_id = cp.detalle_catalogo_id
 JOIN tipo_boleto tb ON tb.tipo_boleto_id = dc.tipo_boleto_id;
@@ -494,13 +492,13 @@ INSERT INTO validacion SELECT 'Catálogo', 'Hospitalidad solo en su fase, las de
 ) v;
 
 INSERT INTO validacion SELECT 'Catálogo', 'Cada categoría con bloques tiene precio individual en todas sus fases', count(*) FROM (
-    SELECT DISTINCT bc.partido_venta_id, bc.categoria_id, fv.fase_venta_id
+    SELECT DISTINCT bc.partido_id, bc.categoria_id, fv.fase_venta_id
     FROM bloque_categoria bc
     JOIN categoria c ON c.categoria_id = bc.categoria_id
     JOIN fase_venta fv ON c.hospitalidad = (fv.nombre = 'Hospitalidad')
     WHERE fv.nombre <> 'Aficionados de federaciones clasificadas de última hora'
       AND NOT EXISTS (SELECT 1 FROM oferta o
-                      WHERE o.tipo = 'Individual' AND o.partido_venta_id = bc.partido_venta_id
+                      WHERE o.tipo = 'Individual' AND o.partido_id = bc.partido_id
                         AND o.categoria_id = bc.categoria_id AND o.fase_venta_id = fv.fase_venta_id)
 ) v;
 
@@ -508,27 +506,27 @@ INSERT INTO validacion SELECT 'Catálogo', 'Todo precio es de una categoría con
     SELECT o.catalogo_precio_id
     FROM oferta o
     WHERE NOT EXISTS (SELECT 1 FROM bloque_categoria bc
-                      WHERE bc.partido_venta_id = o.partido_venta_id AND bc.categoria_id = o.categoria_id)
+                      WHERE bc.partido_id = o.partido_id AND bc.categoria_id = o.categoria_id)
 ) v;
 
 INSERT INTO validacion SELECT 'Catálogo', 'Un partido cuesta lo mismo suelto que dentro de un paquete (misma categoría y fase)', count(*) FROM (
     SELECT p.catalogo_precio_id
     FROM oferta p
-    JOIN oferta o ON o.tipo = 'Individual' AND o.partido_venta_id = p.partido_venta_id
+    JOIN oferta o ON o.tipo = 'Individual' AND o.partido_id = p.partido_id
                  AND o.categoria_id = p.categoria_id AND o.fase_venta_id = p.fase_venta_id
     WHERE p.precio_unitario <> o.precio_unitario
 ) v;
 
 INSERT INTO validacion SELECT 'Catálogo', 'En un mismo partido y fase, la categoría más cara cuesta más', count(*) FROM (
     WITH precio AS (
-        SELECT o.partido_venta_id, o.fase_venta_id, c.nombre, o.precio_unitario AS precio
+        SELECT o.partido_id, o.fase_venta_id, c.nombre, o.precio_unitario AS precio
         FROM oferta o
         JOIN categoria c ON c.categoria_id = o.categoria_id
         WHERE o.tipo = 'Individual'
     )
-    SELECT a.partido_venta_id, a.fase_venta_id, a.nombre
+    SELECT a.partido_id, a.fase_venta_id, a.nombre
     FROM precio a
-    JOIN precio b ON b.partido_venta_id = a.partido_venta_id AND b.fase_venta_id = a.fase_venta_id
+    JOIN precio b ON b.partido_id = a.partido_id AND b.fase_venta_id = a.fase_venta_id
     WHERE (a.nombre, b.nombre) IN (('Categoría 1 Delantera', 'Categoría 1'), ('Categoría 1', 'Categoría 2'),
                                    ('Categoría 2', 'Categoría 3'), ('Categoría 3', 'Categoría 4'),
                                    ('Pitchside Lounge', 'VIP'), ('VIP', 'Trophy Lounge'),
@@ -537,20 +535,20 @@ INSERT INTO validacion SELECT 'Catálogo', 'En un mismo partido y fase, la categ
 ) v;
 
 INSERT INTO validacion SELECT 'Catálogo', 'Cada tipo de boleto tiene sus partidos una vez y cada partido un precio por categoría y fase', count(*) FROM (
-    SELECT tipo_boleto_id::text FROM detalle_catalogo GROUP BY tipo_boleto_id, partido_venta_id HAVING count(*) > 1
+    SELECT tipo_boleto_id::text FROM detalle_catalogo GROUP BY tipo_boleto_id, partido_id HAVING count(*) > 1
     UNION ALL
     SELECT detalle_catalogo_id::text FROM catalogo_precio GROUP BY detalle_catalogo_id, categoria_id, fase_venta_id HAVING count(*) > 1
 ) v;
 
 INSERT INTO validacion SELECT 'Catálogo', 'Cada paquete tiene los partidos de su tipo', count(*) FROM (
     WITH paq AS (
-        SELECT o.paquete, o.tipo, count(DISTINCT o.partido_venta_id) AS n, count(DISTINCT pv.estadio_id) AS estadios,
+        SELECT o.paquete, o.tipo, count(DISTINCT o.partido_id) AS n, count(DISTINCT pv.estadio_id) AS estadios,
                count(*) FILTER (WHERE r.nombre = 'Fase de grupos') AS grupos,
                count(*) FILTER (WHERE r.nombre = 'Final') AS finales,
                count(*) FILTER (WHERE r.nombre = 'Semifinales') AS semis,
-               array_agg(o.partido_venta_id) AS partidos
+               array_agg(o.partido_id) AS partidos
         FROM oferta o
-        JOIN partido_venta pv ON pv.partido_venta_id = o.partido_venta_id
+        JOIN partido pv ON pv.partido_id = o.partido_id
         JOIN ronda r ON r.ronda_id = pv.ronda_id
         WHERE NOT (o.tipo = 'Individual')
         GROUP BY o.paquete, o.tipo
@@ -559,7 +557,7 @@ INSERT INTO validacion SELECT 'Catálogo', 'Cada paquete tiene los partidos de s
     WHERE n < 2
        OR (tipo ILIKE 'Boleto de equipo%' OR tipo = 'equipo') AND (n <> 3 OR grupos <> 3 OR NOT EXISTS (
             SELECT 1 FROM seleccion s
-            WHERE (SELECT count(*) FROM partido p WHERE p.partido_venta_id = ANY (paq.partidos) AND s.seleccion_id IN (p.local_id, p.visitante_id)) = 3))
+            WHERE (SELECT count(*) FROM partido p WHERE p.partido_id = ANY (paq.partidos) AND s.seleccion_id IN (p.local_id, p.visitante_id)) = 3))
        OR (tipo ILIKE 'Boleto de estadio%' OR tipo = 'estadio' OR tipo ILIKE 'Serie de sede%' OR tipo = 'serie de sede') AND estadios <> 1
        OR (tipo ILIKE 'Camino a la final%' OR tipo = 'camino a la final') AND (n <> 3 OR semis <> 2 OR finales <> 1)
        OR (tipo ILIKE 'Serie multipartido%' OR tipo = 'serie multipartido') AND (n <> 4 OR finales <> 1)
@@ -598,7 +596,7 @@ INSERT INTO validacion SELECT 'Venta', 'El asiento de cada detalle es del partid
     FROM linea l
     JOIN asiento a ON a.asiento_id = l.asiento_id
     JOIN bloque_categoria bc ON bc.bloque_categoria_id = a.bloque_categoria_id
-    WHERE bc.partido_venta_id <> l.partido_venta_id OR bc.categoria_id <> l.categoria_id
+    WHERE bc.partido_id <> l.partido_id OR bc.categoria_id <> l.categoria_id
 ) v;
 
 INSERT INTO validacion SELECT 'Venta', 'Un asiento no está en dos órdenes pendientes o pagadas', count(*) FROM (
@@ -621,20 +619,20 @@ INSERT INTO validacion SELECT 'Venta', 'Asiento ocupado si y solo si tiene bolet
 ) v;
 
 INSERT INTO validacion SELECT 'Venta', 'Ninguna categoría de un partido vendida a más del 80 % de sus asientos', count(*) FROM (
-    SELECT bc.partido_venta_id, bc.categoria_id
+    SELECT bc.partido_id, bc.categoria_id
     FROM bloque_categoria bc
     JOIN asiento a ON a.bloque_categoria_id = bc.bloque_categoria_id
-    GROUP BY bc.partido_venta_id, bc.categoria_id
+    GROUP BY bc.partido_id, bc.categoria_id
     HAVING count(*) FILTER (WHERE a.estado = 'ocupado') > floor(count(*) * 0.8)
 ) v;
 
 INSERT INTO validacion SELECT 'Venta', 'Paquete completo en la orden, con los mismos boletos en cada uno de sus partidos', count(*) FROM (
     SELECT x.orden_id, x.paquete
-    FROM (SELECT l.orden_id, l.paquete, l.partido_venta_id, count(*) AS asientos,
+    FROM (SELECT l.orden_id, l.paquete, l.partido_id, count(*) AS asientos,
                  min(l.catalogo_precio_id) AS cp, min(l.tipo_boleto_id) AS tb
           FROM linea l
           WHERE NOT (l.tipo = 'Individual')
-          GROUP BY l.orden_id, l.paquete, l.partido_venta_id) x
+          GROUP BY l.orden_id, l.paquete, l.partido_id) x
     GROUP BY x.orden_id, x.paquete
     HAVING count(*) <> (SELECT count(*) FROM detalle_catalogo dc WHERE dc.tipo_boleto_id = min(x.tb))
         OR min(x.asientos) <> max(x.asientos)
@@ -645,10 +643,9 @@ INSERT INTO validacion SELECT 'Venta', 'Compra dentro de la fase de su catálogo
     FROM linea l
     JOIN orden o ON o.orden_id = l.orden_id
     JOIN fase_venta fv ON fv.fase_venta_id = l.fase_venta_id
-    JOIN partido_venta pv ON pv.partido_venta_id = l.partido_venta_id
-    JOIN partido p ON p.partido_venta_id = pv.partido_venta_id
+    JOIN partido p ON p.partido_id = l.partido_id
     WHERE o.fecha_hora::date NOT BETWEEN fv.fecha_inicio AND fv.fecha_fin
-       OR o.fecha_hora >= pv.fecha + p.hora_inicio
+       OR o.fecha_hora >= p.fecha + p.hora_inicio
 ) v;
 
 INSERT INTO validacion SELECT 'Venta', 'Orden pagada: una transacción aprobada por el total y un boleto por detalle; las demás sin aprobada ni boletos', count(*) FROM (
@@ -706,14 +703,13 @@ INSERT INTO validacion SELECT 'Venta', 'A lo más un movimiento pendiente por bo
 INSERT INTO validacion SELECT 'Venta', 'Hospitalidad no se transfiere y cada movimiento sale del dueño del boleto, después del pago y antes del partido', count(*) FROM (
     WITH m AS (
         SELECT mv.movimiento_id, mv.boleto_id, mv.cuenta_origen_id, mv.estado, mv.fecha,
-               o.cuenta_id AS comprador, t.fecha_hora AS compra, pv.fecha + p.hora_inicio AS inicio, c.hospitalidad
+               o.cuenta_id AS comprador, t.fecha_hora AS compra, p.fecha + p.hora_inicio AS inicio, c.hospitalidad
         FROM movimiento mv
         JOIN boleto_linea b ON b.boleto_id = mv.boleto_id
         JOIN transaccion t ON t.transaccion_id = b.transaccion_id
         JOIN orden o ON o.orden_id = b.orden_id
         JOIN categoria c ON c.categoria_id = b.categoria_id
-        JOIN partido_venta pv ON pv.partido_venta_id = b.partido_venta_id
-        JOIN partido p ON p.partido_venta_id = pv.partido_venta_id
+        JOIN partido p ON p.partido_id = b.partido_id
     )
     SELECT m.movimiento_id FROM m
     WHERE m.hospitalidad OR m.fecha <= m.compra OR m.fecha >= m.inicio

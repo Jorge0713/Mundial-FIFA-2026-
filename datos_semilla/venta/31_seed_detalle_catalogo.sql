@@ -1,4 +1,4 @@
-INSERT INTO detalle_catalogo (detalle_catalogo_id, tipo_boleto_id, partido_venta_id) VALUES
+INSERT INTO detalle_catalogo (detalle_catalogo_id, tipo_boleto_id, partido_id) VALUES
     (1, 1, 1),
     (2, 1, 2),
     (3, 1, 3),

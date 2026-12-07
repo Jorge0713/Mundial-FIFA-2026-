@@ -18,7 +18,7 @@ const MODULO = {
   estadistica: 'partidos', estadistica_partido: 'partidos', cronologia: 'partidos',
   alineacion: 'partidos', arbitro: 'partidos', arbitraje: 'partidos',
   tipo_boleto: 'venta', categoria: 'venta', amenidad: 'venta', categoria_amenidad: 'venta',
-  fase_venta: 'venta', partido_venta: 'venta', bloque_categoria: 'venta', cuenta: 'venta',
+  fase_venta: 'venta', bloque_categoria: 'venta', cuenta: 'venta',
   metodo_pago: 'venta', catalogo_precio: 'venta', detalle_catalogo: 'venta', plan_venta: 'venta',
 };
 
@@ -155,7 +155,7 @@ function nombreOficial(o) {
 // Orden de carga de los seeds: el número de cada archivo sale de su posición en esta lista
 const ORDEN = ['pais', 'anfitrion', 'grupo', 'ronda', 'confederacion', 'seleccion', 'ciudad_sede', 'estadio',
   'personal_seleccion', 'jugador', 'cuerpo_tecnico', 'categoria', 'amenidad', 'categoria_amenidad',
-  'fase_venta', 'evento', 'rol', 'partido_venta', 'partido', 'formacion', 'formacion_partido', 'estadistica',
+  'fase_venta', 'evento', 'rol', 'partido', 'formacion', 'formacion_partido', 'estadistica',
   'estadistica_partido', 'cronologia', 'alineacion', 'arbitro', 'arbitraje', 'bloque_categoria', 'cuenta',
   'metodo_pago', 'tipo_boleto', 'detalle_catalogo', 'catalogo_precio', 'plan_venta'];
 // Subtipos e intermedias: su primera columna no es una secuencia propia
@@ -221,8 +221,8 @@ function escribirAsientos(planes, categoriaId) {
     `    ${etiquetaFila(FILAS.formato_fila)}, n.n,`,
     `    (p.todo_desde > 0 AND f.f >= p.todo_desde) OR (p.ultima_fila AND f.f = p.filas_bloque AND n.n <= ${FILAS.accesibles_ultima_fila})`,
     'FROM bloque_categoria bc',
-    'JOIN partido_venta pv ON pv.partido_venta_id = bc.partido_venta_id',
-    'JOIN plantilla_asiento p ON p.estadio_id = pv.estadio_id AND p.nombre = bc.nombre AND p.categoria_id = bc.categoria_id',
+    'JOIN partido pt ON pt.partido_id = bc.partido_id',
+    'JOIN plantilla_asiento p ON p.estadio_id = pt.estadio_id AND p.nombre = bc.nombre AND p.categoria_id = bc.categoria_id',
     'CROSS JOIN LATERAL generate_series(p.fila_desde, p.fila_hasta) AS f(f)',
     'CROSS JOIN LATERAL generate_series(1, p.por_fila + CASE WHEN f.f <= p.extra_hasta THEN 1 ELSE 0 END) AS n(n);',
     '',
@@ -454,8 +454,8 @@ function escribirCarga() {
   const rolId = new Map(tiposRol.map((t, i) => [t, i + 1]));
   escribir('rol', ['rol_id', 'nombre'], tiposRol.map((t, i) => [i + 1, ROL[t]]));
 
-  // 19 Partido_venta (fecha, estadio, ronda) y 20 Partido (lo que pasó en la cancha), en orden de
-  // número de partido: partido_venta_id = partido_id = M1..M104 de la FIFA.
+  // Partido (fecha, estadio, ronda y lo que pasó en la cancha), en orden de número de partido:
+  // partido_id = M1..M104 de la FIFA; local y visitante nulos si no se conocen, término nulo si no se ha jugado.
   // Fecha y horas en hora local del estadio. Inicio = hora programada (LocalDate de la API,
   // que viene con "Z" pero ya es hora local); término = evento "Final de partido" (UTC)
   // movido a hora local con la diferencia entre LocalDate y Date.
@@ -473,8 +473,6 @@ function escribirCarga() {
   if (etapas.length !== RONDAS.length) throw new Error(`La API trae ${etapas.length} rondas, se esperaban ${RONDAS.length}`);
   const rondaId = new Map(etapas.map((s, i) => [s, i + 1]));
   const equipo = e => (e && e.IdTeam ? selId.get(e.IdTeam) : null);
-  escribir('partido_venta', ['partido_venta_id', 'fecha', 'estadio_id', 'ronda_id'],
-    porNumero.map(p => [p.MatchNumber, fecha(iso(p.LocalDate)), estadioId.get(p.Stadium.IdStadium), rondaId.get(p.IdStage)]));
   // Definición: ResultType de la API (1 tiempo regular, 2 penales, 3 prórroga). Se comprueba con
   // los periodos de la cronología: la prórroga tiene periodos 7/9 y la tanda el periodo 11.
   const DEFINICION = { 1: 'tiempo_regular', 2: 'penales', 3: 'prorroga' };
@@ -487,10 +485,10 @@ function escribirCarga() {
     return d;
   };
   escribir('partido',
-    ['partido_id', 'partido_venta_id', 'hora_inicio', 'hora_termino', 'definicion', 'local_id', 'visitante_id'],
-    porNumero.map(p => [p.MatchNumber, p.MatchNumber, hora(iso(p.LocalDate)),
+    ['partido_id', 'fecha', 'hora_inicio', 'hora_termino', 'definicion', 'estadio_id', 'ronda_id', 'local_id', 'visitante_id'],
+    porNumero.map(p => [p.MatchNumber, fecha(iso(p.LocalDate)), hora(iso(p.LocalDate)),
       finPartido.has(p.IdMatch) ? hora(local(p, finPartido.get(p.IdMatch))) : null,
-      definicion(p), equipo(p.Home), equipo(p.Away)]));
+      definicion(p), estadioId.get(p.Stadium.IdStadium), rondaId.get(p.IdStage), equipo(p.Home), equipo(p.Away)]));
 
   // Formación de cada selección en cada partido (Tactics del calendario: "4-2-3-1"); catálogo ordenado por nombre
   const tacticas = porNumero.flatMap(p => [p.Home, p.Away].filter(e => e && e.IdTeam && e.Tactics).map(e => [p.MatchNumber, selId.get(e.IdTeam), e.Tactics]));
@@ -499,9 +497,9 @@ function escribirCarga() {
   escribir('formacion', ['formacion_id', 'nombre'], formaciones.map((f, i) => [i + 1, f]));
   escribir('formacion_partido', ['partido_id', 'seleccion_id', 'formacion_id'], tacticas.map(([n, s, f]) => [n, s, formacionId.get(f)]));
 
-  // Estadísticas de cada selección en cada partido (FIFA Data Hub), las 8 de catalogos.json
+  // Estadísticas de cada selección en cada partido (FIFA Data Hub), las de catalogos.json
   escribir('estadistica', ['estadistica_id', 'nombre'], C.estadistica.map((x, i) => [i + 1, x.nombre]));
-  const filasEst = [];
+  const filasEst = [], sinDato = new Set();
   for (const p of porNumero) {
     const stats = statsEquipo.get(p.IdMatch);
     for (const e of [p.Home, p.Away]) {
@@ -510,11 +508,14 @@ function escribirCarga() {
       if (!lista) throw new Error(`M${p.MatchNumber}: el Data Hub no trae estadísticas de ${e.Abbreviation}`);
       C.estadistica.forEach((x, i) => {
         const s = lista.find(y => y[0] === x.clave_fdh);
-        if (!s || typeof s[1] !== 'number') throw new Error(`M${p.MatchNumber} ${e.Abbreviation}: falta ${x.clave_fdh}`);
+        if (!s || typeof s[1] !== 'number') { sinDato.add(`M${p.MatchNumber} ${e.Abbreviation}`); return; }
         filasEst.push([p.MatchNumber, i + 1, selId.get(e.IdTeam), Math.round(s[1] * x.escala * 100) / 100]);
       });
     }
   }
+  // El M16 no trae las estadísticas de seguimiento (internadas, líneas de pase, rupturas, cambios de orientación y
+  // presiones): esas filas no se insertan.
+  if (sinDato.size) console.log(`  sin algunas estadísticas en el Data Hub: ${[...sinDato].join(', ')}`);
   escribir('estadistica_partido', ['partido_id', 'estadistica_id', 'seleccion_id', 'valor'], filasEst);
 
 
@@ -556,8 +557,8 @@ function escribirCarga() {
   // equipo tenga 11 titulares y un solo capitán, y que el capitán sea titular. Ataque, creatividad
   // y defensa: power rankings de la FIFA (Data Hub /v1/powerranking/match/{IdIFES}.json,
   // outfieldPlayers), truncados a 2 decimales como en la página. Los arqueros (goalkeepers) traen otras dos
-  // métricas: defensa de la portería va en defensa y con la posesión del balón en creatividad; su ataque queda en 0.
-  // 0 para quien no tiene puntuación.
+  // métricas: defensa de la portería (defendingTheGoalScore) y con la posesión del balón (inPossessionScore).
+  // 0 para quien no tiene puntuación y en las métricas que no son de su tipo.
   const filasAlin = [];
   const dosDecimales = x => Math.trunc(Math.round(x * 1e6) / 1e4) / 100;
   let conPuntuacion = 0, arquerosConPuntuacion = 0;
@@ -571,9 +572,9 @@ function escribirCarga() {
       puntuacion.set(String(r.playerId), v);
     };
     for (const r of ranking.outfieldPlayers || [])
-      agregar(r, [r.attackingScore, r.creativityScore, r.defensiveScore].map(dosDecimales));
+      agregar(r, [r.attackingScore, r.creativityScore, r.defensiveScore, 0, 0].map(dosDecimales));
     for (const r of ranking.goalkeepers || [])
-      agregar(r, [0, r.inPossessionScore, r.defendingTheGoalScore].map(dosDecimales));
+      agregar(r, [0, 0, 0, r.defendingTheGoalScore, r.inPossessionScore].map(dosDecimales));
     arquerosConPuntuacion += (ranking.goalkeepers || []).length;
     const alineados = new Set([l.HomeTeam, l.AwayTeam].flatMap(t => t.Players.map(j => String(j.IdPlayer))));
     for (const id of puntuacion.keys())
@@ -587,12 +588,12 @@ function escribirCarga() {
       const lista = [...t.Players].sort((a, b) => a.Status - b.Status || a.ShirtNumber - b.ShirtNumber);
       for (const j of lista) {
         if (!personaId.has(j.IdPlayer)) throw new Error(`M${p.MatchNumber}: jugador ${j.IdPlayer} fuera de la convocatoria`);
-        filasAlin.push([p.MatchNumber, personaId.get(j.IdPlayer), j.Status === 1, !!j.Captain, ...(puntuacion.get(String(j.IdPlayer)) || [0, 0, 0])]);
+        filasAlin.push([p.MatchNumber, personaId.get(j.IdPlayer), j.Status === 1, !!j.Captain, ...(puntuacion.get(String(j.IdPlayer)) || [0, 0, 0, 0, 0])]);
       }
     }
   }
   console.log(`alineacion: ${conPuntuacion} jugadores con power ranking (${arquerosConPuntuacion} arqueros)`);
-  escribir('alineacion', ['partido_id', 'personal_seleccion_id', 'titular', 'capitan', 'ataque', 'creatividad', 'defensa'], filasAlin);
+  escribir('alineacion', ['partido_id', 'personal_seleccion_id', 'titular', 'capitan', 'ataque', 'creatividad', 'defensa', 'defensa_porteria', 'con_posesion'], filasAlin);
 
   // 23 Árbitro y 24 Arbitraje: los oficiales de cada partido con su rol (Officials de /live/football)
   const listaArbitros = [...arbitros.values()].sort((a, b) =>
@@ -629,7 +630,7 @@ function escribirCarga() {
     for (const parte of planes.get(e))
       filasBC.push([filasBC.length + 1, p.MatchNumber, categoriaId.get(parte.categoria), parte.nombre, ingresos.get(e).get(parte.nombre)]);
   }
-  escribir('bloque_categoria', ['bloque_categoria_id', 'partido_venta_id', 'categoria_id', 'nombre', 'ingreso'], filasBC);
+  escribir('bloque_categoria', ['bloque_categoria_id', 'partido_id', 'categoria_id', 'nombre', 'ingreso'], filasBC);
   escribirAsientos(planes, categoriaId);
 
   // 26 Cuenta: compradores generados (no reales); 25 % México, 25 % Canadá, 50 % Estados Unidos
@@ -664,7 +665,7 @@ function escribirCarga() {
   const idsVenta = { categoria: categoriaId, fase: mapaNombres(C.fase_venta), tipo: mapaNombres(C.tipo_boleto) };
   const catalogo = catalogoB(precios, idsVenta, partidosVenta, PRECIOS.boletos.anfitriones);
   escribir('tipo_boleto', ['tipo_boleto_id', 'nombre'], catalogo.tipos);
-  escribir('detalle_catalogo', ['detalle_catalogo_id', 'tipo_boleto_id', 'partido_venta_id'], catalogo.detalle);
+  escribir('detalle_catalogo', ['detalle_catalogo_id', 'tipo_boleto_id', 'partido_id'], catalogo.detalle);
   escribir('catalogo_precio', ['catalogo_precio_id', 'detalle_catalogo_id', 'categoria_id', 'fase_venta_id', 'precio_unitario'], catalogo.catalogo);
 
   // Plan de venta: las órdenes de prueba de casos_venta.js y el script que las compra, las paga y registra los movimientos

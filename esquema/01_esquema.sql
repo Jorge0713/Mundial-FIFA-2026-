@@ -132,7 +132,7 @@ CREATE TABLE fase_venta (
 CREATE TABLE detalle_catalogo (
     detalle_catalogo_id  serial,
     tipo_boleto_id       integer NOT NULL,
-    partido_venta_id     integer NOT NULL
+    partido_id     integer NOT NULL
 );
 
 CREATE TABLE catalogo_precio (
@@ -153,21 +153,16 @@ CREATE TABLE rol (
     nombre  varchar(50) NOT NULL
 );
 
-CREATE TABLE partido_venta (
-    partido_venta_id  serial,
-    fecha             date    NOT NULL,
-    estadio_id        integer NOT NULL,
-    ronda_id          integer NOT NULL
-);
-
 CREATE TABLE partido (
-    partido_id        serial,
-    partido_venta_id  integer NOT NULL,
-    hora_inicio       time    NOT NULL,
-    hora_termino      time,
-    definicion        definicion_partido,
-    local_id          integer,
-    visitante_id      integer
+    partido_id    serial,
+    fecha         date    NOT NULL,
+    hora_inicio   time    NOT NULL,
+    hora_termino  time,
+    definicion    definicion_partido,
+    estadio_id    integer NOT NULL,
+    ronda_id      integer NOT NULL,
+    local_id      integer,
+    visitante_id  integer
 );
 
 CREATE TABLE formacion (
@@ -211,7 +206,9 @@ CREATE TABLE alineacion (
     capitan                boolean      NOT NULL,
     ataque                 numeric(4,2) NOT NULL DEFAULT 0,
     creatividad            numeric(4,2) NOT NULL DEFAULT 0,
-    defensa                numeric(4,2) NOT NULL DEFAULT 0
+    defensa                numeric(4,2) NOT NULL DEFAULT 0,
+    defensa_porteria       numeric(4,2) NOT NULL DEFAULT 0,
+    con_posesion           numeric(4,2) NOT NULL DEFAULT 0
 );
 
 CREATE TABLE arbitro (
@@ -229,7 +226,7 @@ CREATE TABLE arbitraje (
 
 CREATE TABLE bloque_categoria (
     bloque_categoria_id  serial,
-    partido_venta_id     integer     NOT NULL,
+    partido_id     integer     NOT NULL,
     categoria_id         integer     NOT NULL,
     nombre               varchar(10) NOT NULL,
     ingreso              varchar(20) NOT NULL
@@ -327,7 +324,6 @@ ALTER TABLE catalogo_precio      ADD CONSTRAINT pk_catalogo_precio      PRIMARY 
 ALTER TABLE detalle_catalogo     ADD CONSTRAINT pk_detalle_catalogo     PRIMARY KEY (detalle_catalogo_id);
 ALTER TABLE evento               ADD CONSTRAINT pk_evento               PRIMARY KEY (evento_id);
 ALTER TABLE rol                  ADD CONSTRAINT pk_rol                  PRIMARY KEY (rol_id);
-ALTER TABLE partido_venta        ADD CONSTRAINT pk_partido_venta        PRIMARY KEY (partido_venta_id);
 ALTER TABLE partido              ADD CONSTRAINT pk_partido              PRIMARY KEY (partido_id);
 ALTER TABLE formacion            ADD CONSTRAINT pk_formacion            PRIMARY KEY (formacion_id);
 ALTER TABLE formacion_partido    ADD CONSTRAINT pk_formacion_partido    PRIMARY KEY (partido_id, seleccion_id);
@@ -362,15 +358,14 @@ ALTER TABLE categoria        ADD CONSTRAINT uq_categoria_nombre        UNIQUE (n
 ALTER TABLE amenidad         ADD CONSTRAINT uq_amenidad_nombre         UNIQUE (nombre);
 ALTER TABLE tipo_boleto      ADD CONSTRAINT uq_tipo_boleto_nombre      UNIQUE (nombre);
 ALTER TABLE fase_venta       ADD CONSTRAINT uq_fase_venta_nombre       UNIQUE (nombre);
-ALTER TABLE detalle_catalogo ADD CONSTRAINT uq_detalle_catalogo_tipo_partido UNIQUE (tipo_boleto_id, partido_venta_id);
+ALTER TABLE detalle_catalogo ADD CONSTRAINT uq_detalle_catalogo_tipo_partido UNIQUE (tipo_boleto_id, partido_id);
 ALTER TABLE catalogo_precio  ADD CONSTRAINT uq_catalogo_precio_detalle_categoria_fase UNIQUE (detalle_catalogo_id, categoria_id, fase_venta_id);
 ALTER TABLE evento           ADD CONSTRAINT uq_evento_nombre           UNIQUE (nombre);
 ALTER TABLE rol              ADD CONSTRAINT uq_rol_nombre              UNIQUE (nombre);
-ALTER TABLE partido_venta    ADD CONSTRAINT uq_partido_venta_estadio_fecha UNIQUE (estadio_id, fecha);
-ALTER TABLE partido          ADD CONSTRAINT uq_partido_partido_venta   UNIQUE (partido_venta_id);
+ALTER TABLE partido          ADD CONSTRAINT uq_partido_estadio_fecha   UNIQUE (estadio_id, fecha);
 ALTER TABLE formacion        ADD CONSTRAINT uq_formacion_nombre        UNIQUE (nombre);
 ALTER TABLE estadistica      ADD CONSTRAINT uq_estadistica_nombre      UNIQUE (nombre);
-ALTER TABLE bloque_categoria ADD CONSTRAINT uq_bloque_categoria_partido_nombre_categoria UNIQUE (partido_venta_id, nombre, categoria_id);
+ALTER TABLE bloque_categoria ADD CONSTRAINT uq_bloque_categoria_partido_nombre_categoria UNIQUE (partido_id, nombre, categoria_id);
 ALTER TABLE asiento          ADD CONSTRAINT uq_asiento_lugar           UNIQUE (bloque_categoria_id, fila, numero);
 ALTER TABLE cuenta           ADD CONSTRAINT uq_cuenta_correo           UNIQUE (correo);
 ALTER TABLE metodo_pago      ADD CONSTRAINT uq_metodo_pago_nombre_emisor UNIQUE (nombre, emisor);
@@ -404,20 +399,18 @@ ALTER TABLE categoria_amenidad ADD CONSTRAINT fk_categoria_amenidad_amenidad
     FOREIGN KEY (amenidad_id) REFERENCES amenidad (amenidad_id);
 ALTER TABLE detalle_catalogo ADD CONSTRAINT fk_detalle_catalogo_tipo_boleto
     FOREIGN KEY (tipo_boleto_id) REFERENCES tipo_boleto (tipo_boleto_id);
-ALTER TABLE detalle_catalogo ADD CONSTRAINT fk_detalle_catalogo_partido_venta
-    FOREIGN KEY (partido_venta_id) REFERENCES partido_venta (partido_venta_id);
+ALTER TABLE detalle_catalogo ADD CONSTRAINT fk_detalle_catalogo_partido
+    FOREIGN KEY (partido_id) REFERENCES partido (partido_id);
 ALTER TABLE catalogo_precio ADD CONSTRAINT fk_catalogo_precio_detalle_catalogo
     FOREIGN KEY (detalle_catalogo_id) REFERENCES detalle_catalogo (detalle_catalogo_id);
 ALTER TABLE catalogo_precio ADD CONSTRAINT fk_catalogo_precio_categoria
     FOREIGN KEY (categoria_id) REFERENCES categoria (categoria_id);
 ALTER TABLE catalogo_precio ADD CONSTRAINT fk_catalogo_precio_fase_venta
     FOREIGN KEY (fase_venta_id) REFERENCES fase_venta (fase_venta_id);
-ALTER TABLE partido_venta ADD CONSTRAINT fk_partido_venta_estadio
+ALTER TABLE partido ADD CONSTRAINT fk_partido_estadio
     FOREIGN KEY (estadio_id) REFERENCES estadio (estadio_id);
-ALTER TABLE partido_venta ADD CONSTRAINT fk_partido_venta_ronda
+ALTER TABLE partido ADD CONSTRAINT fk_partido_ronda
     FOREIGN KEY (ronda_id) REFERENCES ronda (ronda_id);
-ALTER TABLE partido ADD CONSTRAINT fk_partido_partido_venta
-    FOREIGN KEY (partido_venta_id) REFERENCES partido_venta (partido_venta_id);
 ALTER TABLE partido ADD CONSTRAINT fk_partido_local
     FOREIGN KEY (local_id) REFERENCES seleccion (seleccion_id);
 ALTER TABLE partido ADD CONSTRAINT fk_partido_visitante
@@ -454,8 +447,8 @@ ALTER TABLE arbitraje ADD CONSTRAINT fk_arbitraje_arbitro
     FOREIGN KEY (arbitro_id) REFERENCES arbitro (arbitro_id);
 ALTER TABLE arbitraje ADD CONSTRAINT fk_arbitraje_rol
     FOREIGN KEY (rol_id) REFERENCES rol (rol_id);
-ALTER TABLE bloque_categoria ADD CONSTRAINT fk_bloque_categoria_partido_venta
-    FOREIGN KEY (partido_venta_id) REFERENCES partido_venta (partido_venta_id);
+ALTER TABLE bloque_categoria ADD CONSTRAINT fk_bloque_categoria_partido
+    FOREIGN KEY (partido_id) REFERENCES partido (partido_id);
 ALTER TABLE bloque_categoria ADD CONSTRAINT fk_bloque_categoria_categoria
     FOREIGN KEY (categoria_id) REFERENCES categoria (categoria_id);
 ALTER TABLE asiento ADD CONSTRAINT fk_asiento_bloque_categoria
@@ -503,7 +496,8 @@ ALTER TABLE cronologia  ADD CONSTRAINT ck_cronologia_personas
     CHECK (sale_id IS NULL OR (entra_id IS NOT NULL AND entra_id <> sale_id));
 ALTER TABLE alineacion  ADD CONSTRAINT ck_alineacion_capitan     CHECK (NOT capitan OR titular);
 ALTER TABLE alineacion  ADD CONSTRAINT ck_alineacion_puntuacion
-    CHECK (ataque BETWEEN 0 AND 10 AND creatividad BETWEEN 0 AND 10 AND defensa BETWEEN 0 AND 10);
+    CHECK (ataque BETWEEN 0 AND 10 AND creatividad BETWEEN 0 AND 10 AND defensa BETWEEN 0 AND 10
+           AND defensa_porteria BETWEEN 0 AND 10 AND con_posesion BETWEEN 0 AND 10);
 ALTER TABLE asiento     ADD CONSTRAINT ck_asiento_numero         CHECK (numero > 0);
 ALTER TABLE cuenta      ADD CONSTRAINT ck_cuenta_correo          CHECK (correo LIKE '%_@_%._%');
 ALTER TABLE cuenta      ADD CONSTRAINT ck_cuenta_mayor_de_edad   CHECK (fecha_nacimiento <= DATE '2008-04-01');

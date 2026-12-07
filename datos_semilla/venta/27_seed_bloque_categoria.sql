@@ -1,4 +1,4 @@
-INSERT INTO bloque_categoria (bloque_categoria_id, partido_venta_id, categoria_id, nombre, ingreso) VALUES
+INSERT INTO bloque_categoria (bloque_categoria_id, partido_id, categoria_id, nombre, ingreso) VALUES
     (1, 1, 2, '101', 'Puerta A'),
     (2, 1, 1, '101', 'Puerta A'),
     (3, 1, 2, '102', 'Puerta A'),

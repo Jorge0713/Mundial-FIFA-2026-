@@ -1,6 +1,6 @@
-CREATE TEMP TABLE plan_venta (plan_venta_id integer PRIMARY KEY, paso varchar(10), orden integer, cuenta_id integer, tipo_boleto_id integer, partido_venta_id integer, categoria_id integer, fase_venta_id integer, cantidad integer, metodo_pago_id integer, numero_operacion varchar(20), terminacion char(4), fecha_hora timestamp);
+CREATE TEMP TABLE plan_venta (plan_venta_id integer PRIMARY KEY, paso varchar(10), orden integer, cuenta_id integer, tipo_boleto_id integer, partido_id integer, categoria_id integer, fase_venta_id integer, cantidad integer, metodo_pago_id integer, numero_operacion varchar(20), terminacion char(4), fecha_hora timestamp);
 
-INSERT INTO plan_venta (plan_venta_id, paso, orden, cuenta_id, tipo_boleto_id, partido_venta_id, categoria_id, fase_venta_id, cantidad, metodo_pago_id, numero_operacion, terminacion, fecha_hora) VALUES
+INSERT INTO plan_venta (plan_venta_id, paso, orden, cuenta_id, tipo_boleto_id, partido_id, categoria_id, fase_venta_id, cantidad, metodo_pago_id, numero_operacion, terminacion, fecha_hora) VALUES
     (1, 'comprar', 1, 1986, 82, NULL, 9, 6, 1, NULL, NULL, NULL, '2025-07-14 00:27:43'),
     (2, 'aprobada', 1, 1986, NULL, NULL, NULL, NULL, NULL, 12, '412296349853', NULL, '2025-07-14 00:32:54'),
     (3, 'comprar', 2, 82, 1, 13, 8, 6, 2, NULL, NULL, NULL, '2025-07-28 11:39:21'),

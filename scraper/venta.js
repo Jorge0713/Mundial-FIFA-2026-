@@ -49,7 +49,7 @@ BEGIN
     FOR r IN SELECT * FROM plan_venta ORDER BY plan_venta_id LOOP
         o := (SELECT orden_id FROM mapa_orden WHERE orden = r.orden);
         IF r.paso = 'comprar' THEN
-            CALL comprar(r.cuenta_id, r.tipo_boleto_id, r.partido_venta_id, r.categoria_id, r.fase_venta_id, r.cantidad, r.fecha_hora, o);
+            CALL comprar(r.cuenta_id, r.tipo_boleto_id, r.partido_id, r.categoria_id, r.fase_venta_id, r.cantidad, r.fecha_hora, o);
             INSERT INTO mapa_orden (orden, orden_id) VALUES (r.orden, o) ON CONFLICT (orden) DO NOTHING;
         ELSIF r.paso IN ('aprobada', 'rechazada') THEN
             t := NULL;
@@ -63,10 +63,10 @@ $$;
 
 DROP TABLE plan_venta;
 
-CREATE TEMP TABLE plan_movimiento (movimiento integer, orden integer, partido_venta_id integer, boleto integer,
+CREATE TEMP TABLE plan_movimiento (movimiento integer, orden integer, partido_id integer, boleto integer,
     tipo tipo_movimiento, destino integer, monto numeric(10,2), fecha timestamp, respuesta estado_movimiento);
 
-INSERT INTO plan_movimiento (movimiento, orden, partido_venta_id, boleto, tipo, destino, monto, fecha, respuesta) VALUES
+INSERT INTO plan_movimiento (movimiento, orden, partido_id, boleto, tipo, destino, monto, fecha, respuesta) VALUES
 ${valores(movs)}
 
 DO $$
@@ -82,11 +82,11 @@ BEGIN
               JOIN transaccion t ON t.transaccion_id = bo.transaccion_id
               JOIN asiento a ON a.asiento_id = bo.asiento_id
               JOIN bloque_categoria bc ON bc.bloque_categoria_id = a.bloque_categoria_id
-              WHERE t.orden_id = r.orden_id AND bc.partido_venta_id = r.partido_venta_id
+              WHERE t.orden_id = r.orden_id AND bc.partido_id = r.partido_id
               ORDER BY bo.boleto_id
               OFFSET r.boleto - 1 LIMIT 1) x;
         IF b IS NULL THEN
-            RAISE EXCEPTION 'La orden % no tiene el boleto % del partido %', r.orden, r.boleto, r.partido_venta_id;
+            RAISE EXCEPTION 'La orden % no tiene el boleto % del partido %', r.orden, r.boleto, r.partido_id;
         END IF;
         m := NULL;
         IF r.tipo = 'transferencia' THEN
@@ -107,7 +107,7 @@ DROP TABLE mapa_orden;
 }
 
 const CABECERA_PLAN = 'CREATE TEMP TABLE plan_venta (plan_venta_id integer PRIMARY KEY, paso varchar(10), orden integer, cuenta_id integer, '
-  + 'tipo_boleto_id integer, partido_venta_id integer, categoria_id integer, fase_venta_id integer, cantidad integer, metodo_pago_id integer, numero_operacion varchar(20), terminacion char(4), fecha_hora timestamp);';
-const COLUMNAS_PLAN = ['plan_venta_id', 'paso', 'orden', 'cuenta_id', 'tipo_boleto_id', 'partido_venta_id', 'categoria_id', 'fase_venta_id', 'cantidad', 'metodo_pago_id', 'numero_operacion', 'terminacion', 'fecha_hora'];
+  + 'tipo_boleto_id integer, partido_id integer, categoria_id integer, fase_venta_id integer, cantidad integer, metodo_pago_id integer, numero_operacion varchar(20), terminacion char(4), fecha_hora timestamp);';
+const COLUMNAS_PLAN = ['plan_venta_id', 'paso', 'orden', 'cuenta_id', 'tipo_boleto_id', 'partido_id', 'categoria_id', 'fase_venta_id', 'cantidad', 'metodo_pago_id', 'numero_operacion', 'terminacion', 'fecha_hora'];
 
 module.exports = { generarVenta, scriptVenta, CABECERA_PLAN, COLUMNAS_PLAN };
