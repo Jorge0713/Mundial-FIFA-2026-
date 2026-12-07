@@ -155,10 +155,12 @@ $$;
 
 CREATE FUNCTION estadisticas_partido(p_partido_id integer)
 RETURNS TABLE (
-    seccion      text,
-    estadistica  text,
-    local        text,
-    visitante    text
+    seccion          text,
+    estadistica      text,
+    local            varchar,
+    valor_local      text,
+    visitante        varchar,
+    valor_visitante  text
 )
 LANGUAGE sql STABLE
 AS $$
@@ -213,17 +215,22 @@ AS $$
                (SELECT v.valor FROM v WHERE v.nombre = l.nombre AND v.seleccion_id = p.visitante_id) AS vv
         FROM lista l CROSS JOIN p
     )
-    SELECT seccion, etiqueta,
-           CASE WHEN nombre = 'Posesión' THEN round(vl) || '%' ELSE trim_scale(vl)::text END,
-           CASE WHEN nombre = 'Posesión' THEN round(vv) || '%' ELSE trim_scale(vv)::text END
+    SELECT t.seccion, t.etiqueta,
+           CASE WHEN t.orden <> 2 THEN sl.nombre END,
+           CASE WHEN t.nombre = 'Posesión' THEN round(t.vl) || '%' ELSE trim_scale(t.vl)::text END,
+           CASE WHEN t.orden <> 2 THEN sv.nombre END,
+           CASE WHEN t.nombre = 'Posesión' THEN round(t.vv) || '%' ELSE trim_scale(t.vv)::text END
     FROM (
         SELECT orden, seccion, etiqueta, nombre, vl, vv FROM fila
         UNION ALL
         SELECT 2, 'Ataque', 'En disputa', 'Posesión', 100 - vl - vv, NULL
         FROM fila WHERE nombre = 'Posesión' AND vl IS NOT NULL
     ) t
-    WHERE vl IS NOT NULL OR vv IS NOT NULL
-    ORDER BY orden;
+    CROSS JOIN p
+    JOIN seleccion sl ON sl.seleccion_id = p.local_id
+    JOIN seleccion sv ON sv.seleccion_id = p.visitante_id
+    WHERE t.vl IS NOT NULL OR t.vv IS NOT NULL
+    ORDER BY t.orden;
 $$;
 
 CREATE FUNCTION power_ranking_partido(p_partido_id integer)
