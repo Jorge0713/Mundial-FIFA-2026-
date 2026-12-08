@@ -140,7 +140,7 @@ CREATE TABLE catalogo_precio (
     detalle_catalogo_id  integer       NOT NULL,
     categoria_id         integer       NOT NULL,
     fase_venta_id        integer       NOT NULL,
-    precio_unitario      numeric(10,2) NOT NULL
+    precio_base          numeric(10,2) NOT NULL
 );
 
 CREATE TABLE evento (
@@ -244,6 +244,7 @@ CREATE TABLE asiento (
 CREATE TABLE cuenta (
     cuenta_id         serial,
     correo            varchar(150) NOT NULL,
+    contrasena        varchar(100) NOT NULL,
     nombre            varchar(100) NOT NULL,
     apellido          varchar(100) NOT NULL,
     fecha_nacimiento  date         NOT NULL,
@@ -283,8 +284,9 @@ CREATE TABLE transaccion (
 CREATE TABLE detalle_orden (
     detalle_orden_id    serial,
     orden_id            integer NOT NULL,
-    catalogo_precio_id  integer NOT NULL,
-    asiento_id          integer NOT NULL
+    catalogo_precio_id  integer       NOT NULL,
+    asiento_id          integer       NOT NULL,
+    precio              numeric(10,2) NOT NULL
 );
 
 CREATE TABLE boleto (
@@ -487,7 +489,8 @@ ALTER TABLE personal_seleccion ADD CONSTRAINT ck_personal_fecha_nacimiento
     CHECK (fecha_nacimiento BETWEEN DATE '1940-01-01' AND DATE '2012-12-31');
 ALTER TABLE jugador     ADD CONSTRAINT ck_jugador_dorsal         CHECK (dorsal BETWEEN 1 AND 26);
 ALTER TABLE fase_venta  ADD CONSTRAINT ck_fase_venta_fechas      CHECK (fecha_fin >= fecha_inicio);
-ALTER TABLE catalogo_precio ADD CONSTRAINT ck_catalogo_precio_precio CHECK (precio_unitario > 0);
+ALTER TABLE catalogo_precio ADD CONSTRAINT ck_catalogo_precio_precio CHECK (precio_base > 0);
+ALTER TABLE detalle_orden   ADD CONSTRAINT ck_detalle_orden_precio   CHECK (precio > 0);
 ALTER TABLE partido     ADD CONSTRAINT ck_partido_selecciones    CHECK (local_id <> visitante_id);
 ALTER TABLE formacion   ADD CONSTRAINT ck_formacion_nombre       CHECK (nombre ~ '^[1-9](-[1-9]){2,4}$');
 ALTER TABLE estadistica_partido ADD CONSTRAINT ck_estadistica_partido_valor CHECK (valor >= 0);
@@ -501,6 +504,7 @@ ALTER TABLE alineacion  ADD CONSTRAINT ck_alineacion_puntuacion
            AND defensa_porteria BETWEEN 0 AND 10 AND con_posesion BETWEEN 0 AND 10);
 ALTER TABLE asiento     ADD CONSTRAINT ck_asiento_numero         CHECK (numero > 0);
 ALTER TABLE cuenta      ADD CONSTRAINT ck_cuenta_correo          CHECK (correo LIKE '%_@_%._%');
+ALTER TABLE cuenta      ADD CONSTRAINT ck_cuenta_contrasena      CHECK (contrasena ~ '^[A-Za-z0-9]{8,12}$');
 ALTER TABLE cuenta      ADD CONSTRAINT ck_cuenta_mayor_de_edad   CHECK (fecha_nacimiento <= DATE '2008-04-01');
 ALTER TABLE orden       ADD CONSTRAINT ck_orden_folio            CHECK (folio ~ '^FWC26-[0-9]{8}$');
 ALTER TABLE transaccion ADD CONSTRAINT ck_transaccion_numero_operacion CHECK (numero_operacion ~ '^[0-9]{12}$');

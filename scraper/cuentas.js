@@ -83,4 +83,36 @@ function generarCuentas(C) {
   return filas;
 }
 
-module.exports = { generarCuentas };
+// Contraseña en texto plano de 8 a 12 letras y dígitos; sale del id con semilla fija, así no se guarda en memoria con la cuenta
+const SIMBOLOS = 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+function contrasena(id, semilla) {
+  const azar = generador(Math.imul(id, 0x9E3779B1) ^ semilla);
+  return Array.from({ length: 8 + Math.floor(azar() * 5) }, () => SIMBOLOS[Math.floor(azar() * SIMBOLOS.length)]).join('');
+}
+
+// Borra n cuentas sin uso (ni órdenes ni movimientos), repartidas por país en proporción a sus cuentas; las demás conservan su id
+function borrarSinUso(cuentas, usadas, n, semilla) {
+  const azar = generador(semilla);
+  const porPais = new Map();
+  for (const c of cuentas) { if (!porPais.has(c[9])) porPais.set(c[9], []); porPais.get(c[9]).push(c); }
+  // cada país borra su parte proporcional por un factor al azar de 0.5 a 1.5, para que los totales no queden redondos;
+  // el primero (el más grande) absorbe la diferencia para que la suma sea exacta
+  const paises = [...porPais].sort((a, b) => b[1].length - a[1].length);
+  const cuotas = paises.map(([, lista]) => Math.round(n * lista.length / cuentas.length * (0.5 + azar())));
+  cuotas[0] += n - cuotas.reduce((s, x) => s + x, 0);
+  const borrar = new Set();
+  paises.forEach(([pais, lista], i) => {
+    const cuota = cuotas[i];
+    const libres = lista.filter(c => !usadas.has(c[0]));
+    if (libres.length < cuota) throw new Error(`No hay ${cuota} cuentas sin uso en ${pais}`);
+    for (let k = 0; k < cuota; k++) {
+      const j = k + Math.floor(azar() * (libres.length - k));
+      [libres[k], libres[j]] = [libres[j], libres[k]];
+      borrar.add(libres[k][0]);
+    }
+  });
+  if (borrar.size !== n) throw new Error(`Se iban a borrar ${borrar.size} cuentas y no ${n}`);
+  return cuentas.filter(c => !borrar.has(c[0]));
+}
+
+module.exports = { generarCuentas, borrarSinUso, contrasena };

@@ -11,9 +11,9 @@ SELECT o.folio,
        tb.nombre AS tipo_boleto,
        cat.nombre AS categoria,
        count(*) AS boletos,
-       cp.precio_unitario AS precio_por_boleto,
-       count(*) * cp.precio_unitario AS subtotal,
-       sum(count(*) * cp.precio_unitario) OVER () AS total_orden,
+       d.precio AS precio_por_boleto,
+       sum(d.precio) AS subtotal,
+       sum(sum(d.precio)) OVER () AS total_orden,
        string_agg('Bloque ' || bc.nombre || ' (' || bc.ingreso || ') fila ' || a.fila || ' asiento ' || a.numero, ', ' ORDER BY bc.nombre, a.fila, a.numero) AS asientos
 FROM orden o
 JOIN cuenta c ON c.cuenta_id = o.cuenta_id
@@ -32,6 +32,6 @@ LEFT JOIN seleccion sl ON sl.seleccion_id = p.local_id
 LEFT JOIN seleccion sv ON sv.seleccion_id = p.visitante_id
 WHERE o.folio = (SELECT o2.folio FROM orden o2 JOIN detalle_orden d2 ON d2.orden_id = o2.orden_id JOIN catalogo_precio cp2 ON cp2.catalogo_precio_id = d2.catalogo_precio_id JOIN detalle_catalogo dc2 ON dc2.detalle_catalogo_id = cp2.detalle_catalogo_id JOIN partido p2 ON p2.partido_id = dc2.partido_id JOIN seleccion s2 ON s2.seleccion_id IN (p2.local_id, p2.visitante_id) WHERE s2.codigo = 'MEX' AND o2.estado = 'pagada' GROUP BY o2.folio HAVING count(DISTINCT dc2.partido_id) = 3 LIMIT 1)
 GROUP BY o.folio, o.fecha_hora, o.estado, c.nombre, c.apellido, mp.nombre, mp.emisor, t.numero_operacion,
-         tb.nombre, cp.precio_unitario, d.catalogo_precio_id,
+         tb.nombre, d.precio, d.catalogo_precio_id,
          p.partido_id, p.fecha, e.nombre_fifa, sl.nombre, sv.nombre, cat.nombre
 ORDER BY p.fecha, p.partido_id;

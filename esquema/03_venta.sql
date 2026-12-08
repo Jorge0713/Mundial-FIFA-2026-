@@ -92,7 +92,7 @@ BEGIN
     END IF;
 
     FOR v_partido IN
-        SELECT dc.partido_id, cp.catalogo_precio_id, p.fecha + p.hora_inicio AS inicio
+        SELECT dc.partido_id, cp.catalogo_precio_id, cp.precio_base, p.fecha + p.hora_inicio AS inicio
         FROM detalle_catalogo dc
         JOIN partido p ON p.partido_id = dc.partido_id
         LEFT JOIN catalogo_precio cp ON cp.detalle_catalogo_id = dc.detalle_catalogo_id
@@ -125,8 +125,8 @@ BEGIN
                 p_cantidad, p_categoria_id, v_partido.partido_id;
         END IF;
 
-        INSERT INTO detalle_orden (orden_id, catalogo_precio_id, asiento_id)
-        SELECT p_orden_id, v_partido.catalogo_precio_id, x
+        INSERT INTO detalle_orden (orden_id, catalogo_precio_id, asiento_id, precio)
+        SELECT p_orden_id, v_partido.catalogo_precio_id, x, v_partido.precio_base
         FROM unnest(v_asientos) WITH ORDINALITY AS u(x, k)
         ORDER BY k;
     END LOOP;
@@ -175,9 +175,8 @@ BEGIN
         RAISE EXCEPTION 'La orden % es de la preventa de Visa y solo se paga con Visa', p_orden_id;
     END IF;
 
-    SELECT sum(cp.precio_unitario) INTO v_monto
+    SELECT sum(d.precio) INTO v_monto
     FROM detalle_orden d
-    JOIN catalogo_precio cp ON cp.catalogo_precio_id = d.catalogo_precio_id
     WHERE d.orden_id = p_orden_id;
     IF v_monto IS NULL THEN
         RAISE EXCEPTION 'La orden % no tiene detalles', p_orden_id;
@@ -420,7 +419,7 @@ BEGIN
         RAISE EXCEPTION 'La orden % ya tiene un intento de pago y no acepta más boletos', NEW.orden_id;
     END IF;
 
-    SELECT dc.partido_id, cp.categoria_id, c.hospitalidad, fv.nombre AS fase, fv.fecha_inicio, fv.fecha_fin,
+    SELECT dc.partido_id, cp.categoria_id, cp.precio_base, c.hospitalidad, fv.nombre AS fase, fv.fecha_inicio, fv.fecha_fin,
            p.fecha + p.hora_inicio AS inicio
     INTO v_catalogo
     FROM catalogo_precio cp
@@ -428,7 +427,8 @@ BEGIN
     JOIN categoria c ON c.categoria_id = cp.categoria_id
     JOIN fase_venta fv ON fv.fase_venta_id = cp.fase_venta_id
     JOIN partido p ON p.partido_id = dc.partido_id
-    WHERE cp.catalogo_precio_id = NEW.catalogo_precio_id;
+    WHERE cp.catalogo_precio_id = NEW.catalogo_precio_id
+    FOR SHARE OF cp;
 
     SELECT a.estado, bc.partido_id, bc.categoria_id INTO v_asiento
     FROM asiento a
@@ -449,6 +449,9 @@ BEGIN
     IF v_orden.fecha_hora >= v_catalogo.inicio THEN
         RAISE EXCEPTION 'El partido % empezó el % y la orden % es del %',
             v_catalogo.partido_id, v_catalogo.inicio, NEW.orden_id, v_orden.fecha_hora;
+    END IF;
+    IF NEW.precio <> v_catalogo.precio_base THEN
+        RAISE EXCEPTION 'El detalle cobra % y el precio base del catálogo es %', NEW.precio, v_catalogo.precio_base;
     END IF;
     IF EXISTS (
         SELECT 1
@@ -548,9 +551,8 @@ BEGIN
         RAISE EXCEPTION 'El pago de la orden % es antes de la orden (%)', NEW.orden_id, v_orden.fecha_hora;
     END IF;
 
-    SELECT sum(cp.precio_unitario) INTO v_total
+    SELECT sum(d.precio) INTO v_total
     FROM detalle_orden d
-    JOIN catalogo_precio cp ON cp.catalogo_precio_id = d.catalogo_precio_id
     WHERE d.orden_id = NEW.orden_id;
     IF v_total IS NULL THEN
         RAISE EXCEPTION 'La orden % no tiene detalles', NEW.orden_id;
@@ -747,8 +749,10 @@ RETURNS trigger
 LANGUAGE plpgsql
 AS $$
 BEGIN
-    IF EXISTS (SELECT 1 FROM detalle_orden WHERE catalogo_precio_id = OLD.catalogo_precio_id) THEN
-        RAISE EXCEPTION 'El precio % ya está en órdenes y no se modifica ni se borra', OLD.catalogo_precio_id;
+    IF (TG_OP = 'DELETE' OR (NEW.detalle_catalogo_id, NEW.categoria_id, NEW.fase_venta_id)
+                            IS DISTINCT FROM (OLD.detalle_catalogo_id, OLD.categoria_id, OLD.fase_venta_id))
+       AND EXISTS (SELECT 1 FROM detalle_orden WHERE catalogo_precio_id = OLD.catalogo_precio_id) THEN
+        RAISE EXCEPTION 'El precio % ya está en órdenes: solo cambia su precio base', OLD.catalogo_precio_id;
     END IF;
     IF TG_OP = 'DELETE' THEN
         RETURN OLD;

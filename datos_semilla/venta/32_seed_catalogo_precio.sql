@@ -1,4 +1,4 @@
-INSERT INTO catalogo_precio (catalogo_precio_id, detalle_catalogo_id, categoria_id, fase_venta_id, precio_unitario) VALUES
+INSERT INTO catalogo_precio (catalogo_precio_id, detalle_catalogo_id, categoria_id, fase_venta_id, precio_base) VALUES
     (1, 1, 1, 1, 1665),
     (2, 1, 1, 2, 1805),
     (3, 1, 1, 3, 1960),

@@ -474,18 +474,19 @@ INSERT INTO validacion SELECT 'Asientos', 'Un bloque de hospitalidad sube o baja
 ) v;
 CREATE TEMP VIEW oferta AS
 SELECT cp.catalogo_precio_id, tb.tipo_boleto_id, tb.nombre AS tipo,
-       cp.categoria_id, cp.fase_venta_id, dc.partido_id, cp.precio_unitario
+       cp.categoria_id, cp.fase_venta_id, dc.partido_id, cp.precio_base
 FROM catalogo_precio cp
 JOIN detalle_catalogo dc ON dc.detalle_catalogo_id = cp.detalle_catalogo_id
 JOIN tipo_boleto tb ON tb.tipo_boleto_id = dc.tipo_boleto_id;
 
 CREATE TEMP TABLE linea AS
-SELECT d.detalle_orden_id, d.orden_id, d.asiento_id, o.*
+SELECT d.detalle_orden_id, d.orden_id, d.asiento_id, d.precio, o.*
 FROM detalle_orden d
 JOIN oferta o ON o.catalogo_precio_id = d.catalogo_precio_id;
 CREATE INDEX ON linea (orden_id);
 CREATE INDEX ON linea (asiento_id, orden_id);
 ANALYZE linea;
+INSERT INTO validacion SELECT 'Venta', 'El precio de cada detalle es el precio base de su catálogo (ningún precio base ha cambiado después de la venta)', count(*) FROM linea WHERE precio <> precio_base;
 
 CREATE TEMP TABLE boleto_linea AS
 SELECT b.boleto_id, b.asiento_id AS asiento_boleto, b.transaccion_id, b.folio, l.*
@@ -527,12 +528,12 @@ INSERT INTO validacion SELECT 'Catálogo', 'Un partido cuesta lo mismo suelto qu
     FROM oferta p
     JOIN oferta o ON o.tipo IN ('Individual', 'Single Match') AND o.partido_id = p.partido_id
                  AND o.categoria_id = p.categoria_id AND o.fase_venta_id = p.fase_venta_id
-    WHERE p.precio_unitario <> o.precio_unitario
+    WHERE p.precio_base <> o.precio_base
 ) v;
 
 INSERT INTO validacion SELECT 'Catálogo', 'En un mismo partido y fase, la categoría más cara cuesta más', count(*) FROM (
     WITH precio AS (
-        SELECT o.partido_id, o.fase_venta_id, c.nombre, o.precio_unitario AS precio
+        SELECT o.partido_id, o.fase_venta_id, c.nombre, o.precio_base AS precio
         FROM oferta o
         JOIN categoria c ON c.categoria_id = o.categoria_id
         WHERE o.tipo IN ('Individual', 'Single Match')
@@ -660,7 +661,7 @@ INSERT INTO validacion SELECT 'Catálogo', 'Cada selección arma su Boleto de eq
 
 INSERT INTO validacion SELECT 'Catálogo', 'En un mismo partido y categoría, una fase más tardía no cuesta menos (Visa, anticipado, aleatorio, última hora)', count(*) FROM (
     WITH precio AS (
-        SELECT o.partido_id, o.categoria_id, o.precio_unitario AS precio,
+        SELECT o.partido_id, o.categoria_id, o.precio_base AS precio,
                array_position(ARRAY['Sorteo preferente de Visa', 'Sorteo anticipado', 'Sorteo aleatorio', 'Venta de última hora'], fv.nombre::text) AS orden
         FROM oferta o
         JOIN fase_venta fv ON fv.fase_venta_id = o.fase_venta_id
@@ -676,7 +677,7 @@ INSERT INTO validacion SELECT 'Catálogo', 'Precios redondeados: boletos a múlt
     SELECT o.catalogo_precio_id
     FROM oferta o
     JOIN categoria c ON c.categoria_id = o.categoria_id
-    WHERE o.precio_unitario % CASE WHEN c.hospitalidad THEN 25 ELSE 5 END <> 0
+    WHERE o.precio_base % CASE WHEN c.hospitalidad THEN 25 ELSE 5 END <> 0
 ) v;
 
 INSERT INTO validacion SELECT 'Venta', 'Las fases de venta empiezan antes de terminar y antes de la final', count(*) FROM (
@@ -690,7 +691,7 @@ INSERT INTO validacion SELECT 'Cuentas', 'Cuentas mayores de edad al inicio del 
        OR NOT EXISTS (SELECT 1 FROM seleccion s WHERE s.nombre = c.aficionado_de)
 ) v;
 
-INSERT INTO validacion SELECT 'Cuentas', 'Hay 4,500,000 cuentas de 62 países', abs(count(*) - 4500000) + abs(count(DISTINCT pais) - 62) FROM cuenta;
+INSERT INTO validacion SELECT 'Cuentas', 'Hay 4,256,968 cuentas de 62 países (4,500,000 menos 243,032 sin uso)', abs(count(*) - 4256968) + abs(count(DISTINCT pais) - 62) FROM cuenta;
 
 INSERT INTO validacion SELECT 'Cuentas', 'Ningún país sin selección tiene más cuentas ni más órdenes que uno con selección', count(*) FROM (
     WITH por_pais AS (
@@ -827,7 +828,7 @@ INSERT INTO validacion SELECT 'Venta', 'Compra dentro de la fase de su catálogo
 INSERT INTO validacion SELECT 'Venta', 'Orden pagada: una transacción aprobada por el total y un boleto por detalle; las demás sin aprobada ni boletos', count(*) FROM (
     SELECT o.orden_id
     FROM orden o
-    CROSS JOIN LATERAL (SELECT count(*) AS detalles, sum(l.precio_unitario) AS total FROM linea l WHERE l.orden_id = o.orden_id) d
+    CROSS JOIN LATERAL (SELECT count(*) AS detalles, sum(l.precio) AS total FROM linea l WHERE l.orden_id = o.orden_id) d
     CROSS JOIN LATERAL (SELECT count(*) AS aprobadas, sum(t.monto) AS cobrado FROM transaccion t WHERE t.orden_id = o.orden_id AND t.estado = 'aprobada') t
     CROSS JOIN LATERAL (SELECT count(*) AS boletos FROM boleto_linea b WHERE b.orden_id = o.orden_id) b
     WHERE (o.estado = 'pagada' AND (t.aprobadas <> 1 OR t.cobrado <> d.total OR b.boletos <> d.detalles))
@@ -839,7 +840,7 @@ INSERT INTO validacion SELECT 'Venta', 'Cada transacción cobra el total de su o
     FROM transaccion t
     JOIN orden o ON o.orden_id = t.orden_id
     WHERE t.fecha_hora < o.fecha_hora
-       OR t.monto <> (SELECT sum(l.precio_unitario) FROM linea l WHERE l.orden_id = t.orden_id)
+       OR t.monto <> (SELECT sum(l.precio) FROM linea l WHERE l.orden_id = t.orden_id)
        OR EXISTS (SELECT 1 FROM transaccion a WHERE a.orden_id = t.orden_id AND a.estado = 'aprobada' AND a.fecha_hora < t.fecha_hora)
 ) v;
 

@@ -45,7 +45,7 @@ const FILAS = require('./fuentes/filas.json');
 const { planEstadio, etiquetaFila, muestraPlan, asientosParte, ingresoPlan } = require('./asientos');
 // Cuentas de compradores generadas (4,500,000 de 62 países, 07/12/2026)
 const CUENTAS = require('./fuentes/cuentas.json');
-const { generarCuentas } = require('./cuentas');
+const { generarCuentas, borrarSinUso, contrasena } = require('./cuentas');
 // Paquetes y precios aproximados
 const PRECIOS = require('./fuentes/precios.json');
 const { generarPrecios, catalogoB } = require('./precios');
@@ -182,6 +182,16 @@ const archivosDe = tabla => PARTES[tabla]
   ? Array.from({ length: PARTES[tabla] }, (_, k) => archivoDe(tabla).replace('.sql', `_${String(k + 1).padStart(2, '0')}.sql`))
   : [archivoDe(tabla)];
 
+// Windows a veces rechaza abrir un archivo por un instante (UNKNOWN o EBUSY, con poca memoria o mientras el antivirus lo revisa): se reintenta
+function guardar(archivo, texto) {
+  for (let intento = 1; ; intento++) {
+    try { return fs.writeFileSync(archivo, texto); } catch (e) {
+      if (intento >= 20 || !['UNKNOWN', 'EBUSY', 'EPERM'].includes(e.code)) throw e;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 250 * intento);
+    }
+  }
+}
+
 function escribirPartes(tabla, columnas, filas, porArchivo, cabecera = '') {
   const archivos = archivosDe(tabla);
   if (archivos.length * porArchivo < filas.length) throw new Error(`${tabla}: no caben ${filas.length} filas en ${archivos.length} archivos`);
@@ -191,7 +201,7 @@ function escribirPartes(tabla, columnas, filas, porArchivo, cabecera = '') {
     if (k === 0 && cabecera) lineas.unshift(cabecera, '');
     if (k === archivos.length - 1 && !SIN_SERIAL.has(tabla))
       lineas.push(`SELECT setval(pg_get_serial_sequence('${tabla}', '${columnas[0]}'), (SELECT MAX(${columnas[0]}) FROM ${tabla}));`, '');
-    fs.writeFileSync(path.join(SALIDA, archivo), lineas.join('\n'));
+    guardar(path.join(SALIDA, archivo), lineas.join('\n'));
     console.log(`${archivo}: ${parte.length}`);
   });
 }
@@ -204,7 +214,7 @@ function escribir(tabla, columnas, filas) {
   ];
   if (!SIN_SERIAL.has(tabla))
     lineas.push(`SELECT setval(pg_get_serial_sequence('${tabla}', '${columnas[0]}'), (SELECT MAX(${columnas[0]}) FROM ${tabla}));`, '');
-  fs.writeFileSync(path.join(SALIDA, archivoDe(tabla)), lineas.join('\n'));
+  guardar(path.join(SALIDA, archivoDe(tabla)), lineas.join('\n'));
   console.log(`${archivoDe(tabla)}: ${filas.length}`);
 }
 
@@ -242,7 +252,7 @@ function escribirAsientos(planes, categoriaId) {
     'DROP TABLE plantilla_asiento;',
     '',
   ];
-  fs.writeFileSync(path.join(SALIDA, ARCHIVO_ASIENTOS), lineas.join('\n'));
+  guardar(path.join(SALIDA, ARCHIVO_ASIENTOS), lineas.join('\n'));
   console.log(`${ARCHIVO_ASIENTOS}: ${valores.length} plantillas de bloque (filas ${FILAS.formato_fila})`);
 }
 
@@ -271,7 +281,7 @@ function escribirCarga() {
   const lineas = ['\\i esquema/01_esquema.sql', ...rutas, '\\i esquema/03_venta.sql',
     `\\i datos_semilla/${ARCHIVO_VENTA.split(path.sep).join('/')}`, `\\i datos_semilla/${ARCHIVO_MASIVA.split(path.sep).join('/')}`,
     '\\i esquema/02_funciones.sql', ''];
-  fs.writeFileSync(path.join(SALIDA, '00_cargar_todo.sql'), lineas.join('\n'));
+  guardar(path.join(SALIDA, '00_cargar_todo.sql'), lineas.join('\n'));
 }
 
 (async () => {
@@ -651,8 +661,6 @@ function escribirCarga() {
   const correos = new Set(cuentas.map(c => c[1]));
   if (correos.size !== cuentas.length) throw new Error('Correos de cuenta repetidos');
   if (cuentas.some(c => c[4] > '2008-04-01')) throw new Error('Cuenta menor de edad');
-  escribirPartes('cuenta', ['cuenta_id', 'correo', 'nombre', 'apellido', 'fecha_nacimiento', 'telefono', 'direccion',
-    'codigo_postal', 'ciudad', 'pais', 'aficionado_de'], cuentas, CUENTAS.por_archivo);
 
   // Precios aproximados por partido, categoría y fase, y paquetes con sus partidos (fuentes/precios.json)
   const PAIS_SEDE = { MEX: 'México', CAN: 'Canadá', USA: 'Estados Unidos' };
@@ -678,7 +686,7 @@ function escribirCarga() {
   const catalogo = catalogoB(precios, idsVenta);
   escribir('tipo_boleto', ['tipo_boleto_id', 'nombre'], catalogo.tipos);
   escribir('detalle_catalogo', ['detalle_catalogo_id', 'tipo_boleto_id', 'partido_id'], catalogo.detalle);
-  escribir('catalogo_precio', ['catalogo_precio_id', 'detalle_catalogo_id', 'categoria_id', 'fase_venta_id', 'precio_unitario'], catalogo.catalogo);
+  escribir('catalogo_precio', ['catalogo_precio_id', 'detalle_catalogo_id', 'categoria_id', 'fase_venta_id', 'precio_base'], catalogo.catalogo);
 
   // Plan de venta: las órdenes de prueba de venta.js (un solo lado por orden) y el script que las compra, las paga y registra los movimientos
   const partidosPlan = partidosVenta.map((pv, i) => {
@@ -697,9 +705,9 @@ function escribirCarga() {
   partes('plan_orden', COLUMNAS_ORDEN, venta.planOrden, CABECERA_ORDEN);
   partes('plan_linea', COLUMNAS_LINEA, venta.planLinea, CABECERA_LINEA);
   partes('plan_pago', COLUMNAS_PAGO, venta.planPago, CABECERA_PAGO);
-  fs.writeFileSync(path.join(SALIDA, ARCHIVO_VENTA), scriptVenta(venta));
-  fs.writeFileSync(path.join(SALIDA, ARCHIVO_MASIVA), scriptMasiva());
-  fs.writeFileSync(path.join(__dirname, '..', 'pruebas', 'casos_venta.md'), venta.catalogo);
+  guardar(path.join(SALIDA, ARCHIVO_VENTA), scriptVenta(venta));
+  guardar(path.join(SALIDA, ARCHIVO_MASIVA), scriptMasiva());
+  guardar(path.join(__dirname, '..', 'pruebas', 'casos_venta.md'), venta.catalogo);
   const pagadas = venta.ordenes.filter(o => o.estado === 'pagada').length;
   console.log(`${ARCHIVO_VENTA}: ${venta.ordenes.filter(o => o.caso).length} órdenes de casos, ${venta.filas.length} pasos, ${venta.movimientos.length} movimientos`);
   console.log(`${ARCHIVO_MASIVA}: ${venta.planOrden.length} órdenes, ${venta.planLinea.length} líneas, ${venta.planPago.length} pagos`);
@@ -715,6 +723,19 @@ function escribirCarga() {
   const paisDe = new Map(cuentas.map(c => [c[0], c[9]]));
   for (const o of venta.ordenes) porPais.set(paisDe.get(o.cuenta), (porPais.get(paisDe.get(o.cuenta)) || 0) + 1);
   console.log('órdenes por país: ' + [...porPais].sort((a, b) => b[1] - a[1]).map(([p, n]) => `${p} ${n}`).join(', '));
+  // Se borran las cuentas sin uso que pide cuentas.json (sin órdenes ni movimientos); las demás conservan su id
+  const usadas = new Set(venta.ordenes.map(o => o.cuenta).concat(venta.movimientos.map(m => m.destino)));
+  const quedan = borrarSinUso(cuentas, usadas, CUENTAS.borrar_sin_uso, CUENTAS.semilla + 3);
+  // Al final, con los planes de venta ya escritos y fuera de memoria; la contraseña se agrega aquí por lo mismo
+  venta.filas = venta.planOrden = venta.planLinea = venta.planPago = null;
+  for (const c of quedan) c.push(contrasena(c[0], CUENTAS.semilla + 2));
+  PARTES.cuenta = Math.ceil(quedan.length / CUENTAS.por_archivo);
+  escribirPartes('cuenta', ['cuenta_id', 'correo', 'nombre', 'apellido', 'fecha_nacimiento', 'telefono', 'direccion',
+    'codigo_postal', 'ciudad', 'pais', 'aficionado_de', 'contrasena'], quedan, CUENTAS.por_archivo);
+  console.log(`cuentas: ${quedan.length} (${CUENTAS.borrar_sin_uso} borradas sin uso)`);
+  const cuentasPais = new Map();
+  for (const c of quedan) cuentasPais.set(c[9], (cuentasPais.get(c[9]) || 0) + 1);
+  console.log('cuentas por país: ' + [...cuentasPais].sort((a, b) => b[1] - a[1]).map(([p, n]) => `${p} ${n}`).join(', '));
 
   escribirCarga();
 })().catch(e => { console.error(e.message); process.exit(1); });

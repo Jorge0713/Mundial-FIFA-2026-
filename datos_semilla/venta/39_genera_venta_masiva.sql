@@ -82,8 +82,8 @@ FROM plan_orden o
 CROSS JOIN base b
 ORDER BY o.orden;
 
-INSERT INTO detalle_orden (detalle_orden_id, orden_id, catalogo_precio_id, asiento_id)
-SELECT b.detalle_orden_id + row_number() OVER (ORDER BY x.orden, x.linea, x.k), b.orden_id + x.orden, cp.catalogo_precio_id, x.asiento_id
+INSERT INTO detalle_orden (detalle_orden_id, orden_id, catalogo_precio_id, asiento_id, precio)
+SELECT b.detalle_orden_id + row_number() OVER (ORDER BY x.orden, x.linea, x.k), b.orden_id + x.orden, cp.catalogo_precio_id, x.asiento_id, cp.precio_base
 FROM asiento_linea x
 JOIN plan_linea l ON l.orden = x.orden AND l.linea = x.linea
 JOIN detalle_catalogo dc ON dc.tipo_boleto_id = l.tipo_boleto_id AND dc.partido_id = l.partido_id
@@ -99,9 +99,8 @@ END;
 $$;
 
 CREATE TEMP TABLE total_orden AS
-SELECT d.orden_id, sum(cp.precio_unitario) AS total
+SELECT d.orden_id, sum(d.precio) AS total
 FROM detalle_orden d
-JOIN catalogo_precio cp ON cp.catalogo_precio_id = d.catalogo_precio_id
 WHERE d.orden_id > (SELECT orden_id FROM base)
 GROUP BY d.orden_id;
 

@@ -48,7 +48,6 @@
 \i datos_semilla/venta/28_seed_cuenta_20.sql
 \i datos_semilla/venta/28_seed_cuenta_21.sql
 \i datos_semilla/venta/28_seed_cuenta_22.sql
-\i datos_semilla/venta/28_seed_cuenta_23.sql
 \i datos_semilla/venta/29_seed_metodo_pago.sql
 \i datos_semilla/venta/30_seed_tipo_boleto.sql
 \i datos_semilla/venta/31_seed_detalle_catalogo.sql

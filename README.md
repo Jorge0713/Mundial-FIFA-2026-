@@ -16,9 +16,9 @@ createdb -U postgres mundial
 psql -U postgres -d mundial -v ON_ERROR_STOP=1 -f datos_semilla/00_cargar_todo.sql
 ```
 
-La venta tiene 4,500,000 cuentas de 62 países, todos los asientos de cada partido (6,828,969: la capacidad FIFA de su estadio) y 1,468,502 órdenes con 5,724,293 boletos: cada categoría de cada partido queda vendida entre 80 % y 90 %, más cerca del 90 % mientras más demanda tiene el partido (la final es la más vendida). Los 36 casos explícitos (pruebas/casos_venta.md) pasan por los procedimientos y triggers de esquema/03_venta.sql; el resto se carga en bloque (39_genera_venta_masiva.sql) quitando y recreando llaves e índices. La carga completa tarda unos 30 minutos y la base pesa unos 4.5 GB.
+La venta tiene 4,256,968 cuentas de 62 países (se generan 4,500,000 y se borran 243,032 que no compraron ni recibieron boletos), todos los asientos de cada partido (6,828,969: la capacidad FIFA de su estadio) y 1,468,502 órdenes con 5,724,293 boletos: cada categoría de cada partido queda vendida entre 80 % y 90 %, más cerca del 90 % mientras más demanda tiene el partido (la final es la más vendida). Los 36 casos explícitos (pruebas/casos_venta.md) pasan por los procedimientos y triggers de esquema/03_venta.sql; el resto se carga en bloque (39_genera_venta_masiva.sql) quitando y recreando llaves e índices. La carga completa tarda unos 30 minutos y la base pesa unos 4.5 GB.
 
-Revisar la congruencia de los datos (87 reglas que las constraints no cubren; todas deben dar 0 violaciones, unos 8 minutos):
+Revisar la congruencia de los datos (88 reglas que las constraints no cubren; todas deben dar 0 violaciones, unos 8 minutos):
 
 ```bash
 psql -U postgres -d mundial -f pruebas/validaciones.sql
@@ -52,7 +52,7 @@ node scraper/scrapear.js
 - `tipo_boleto` (6): Individual, Boleto de estadio, Boleto de equipo, Single Match, Venue Series y Follow My Team. La sede sale del estadio del partido y la selección de quien lo juega.
 - `detalle_catalogo` (555): qué partidos trae cada tipo. `catalogo_precio` (5,271): precio aproximado por partido, categoría y fase (ver PRECIOS.md).
 - `bloque_categoria` (49,190) y `asiento` (6,828,969): los bloques de los mapas oficiales en cada partido y todos sus asientos. El reparto de las suites entre las 5 categorías de hospitalidad es inventado.
-- `cuenta` (4,500,000): compradores generados, no son personas reales.
+- `cuenta` (4,256,968): compradores generados, no son personas reales; la contraseña va en texto plano (8 a 12 letras y dígitos).
 - `orden` (1,468,502), `detalle_orden` (6,028,500, uno por asiento), `transaccion` (1,534,286), `boleto` (5,724,293) y `movimiento` (11): venta simulada. El precio del detalle se congela al comprar.
 
 Toda compra de los casos explícitos pasa por `comprar` (siempre un partido; un paquete se compra partido por partido y al pagar `paquete_completo` revisa que traiga todos), `pagar` y `liberar_orden`; los movimientos, por `transferir`, `revender` y `responder_movimiento`.
