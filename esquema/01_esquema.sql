@@ -251,7 +251,8 @@ CREATE TABLE cuenta (
     direccion         varchar(200) NOT NULL,
     codigo_postal     varchar(10)  NOT NULL,
     ciudad            varchar(100) NOT NULL,
-    pais              varchar(100) NOT NULL
+    pais              varchar(100) NOT NULL,
+    aficionado_de     varchar(100) NOT NULL
 );
 
 CREATE TABLE metodo_pago (

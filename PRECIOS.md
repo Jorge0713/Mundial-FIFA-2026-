@@ -100,7 +100,7 @@ El `factor_delantera` es **1.25** y aplica únicamente a las categorías 1, 2 y 
 | serie multipartido | los 3 de Estados Unidos y la final | hospitalidad | Hospitalidad | 1 | 22,275 | 56,100 |
 | camino a la final | semifinales y final | hospitalidad | Hospitalidad | 1 | 25,650 | 64,600 |
 
-Las categorías normales tienen **2,860 ofertas** (cada partido x las categorías con bloques x 4 fases; Toronto no tiene Categoría 2 Delantera ni Boston Categoría 3 Delantera). La fase de aficionados de federaciones no lleva ofertas.
+Las categorías normales tienen **2,860 ofertas** (cada partido x las categorías con bloques x 4 fases; Toronto no tiene Categoría 2 Delantera ni Boston Categoría 3 Delantera).
 
 ### Ejemplos de precios por partido (fase Sorteo aleatorio)
 

@@ -17,6 +17,9 @@ BEGIN
         ELSE
             CALL liberar_orden(o, r.paso::estado_orden);
         END IF;
+        IF r.plan_venta_id % 1000 = 0 THEN
+            COMMIT;
+        END IF;
     END LOOP;
 END;
 $$;
@@ -27,17 +30,17 @@ CREATE TEMP TABLE plan_movimiento (movimiento integer, orden integer, partido_id
     tipo tipo_movimiento, destino integer, monto numeric(10,2), fecha timestamp, respuesta estado_movimiento);
 
 INSERT INTO plan_movimiento (movimiento, orden, partido_id, boleto, tipo, destino, monto, fecha, respuesta) VALUES
-    (1, 23, 15, 1, 'transferencia', 308, 0, '2026-01-08 17:27:25', 'aceptada'),
-    (2, 23, 15, 2, 'transferencia', 1365, 0, '2026-01-13 17:27:25', 'rechazada'),
-    (3, 43, 29, 1, 'transferencia', 1840, 0, '2026-05-12 05:53:04', 'pendiente'),
-    (4, 44, 104, 1, 'reventa', 549, 9500, '2026-05-16 05:02:33', 'aceptada'),
-    (5, 44, 104, 2, 'reventa', 1197, 11000, '2026-05-11 05:02:33', 'rechazada'),
-    (6, 44, 104, 2, 'transferencia', 1006, 0, '2026-05-16 05:02:33', 'aceptada'),
-    (7, 15, 53, 1, 'reventa', 869, 750, '2025-11-29 01:38:13', 'aceptada'),
-    (8, 15, 53, 1, 'reventa', 109, 1100, '2026-01-08 01:38:13', 'aceptada'),
-    (9, 18, 19, 1, 'reventa', 1766, 400, '2025-12-29 11:27:25', 'aceptada'),
-    (10, 21, 22, 1, 'transferencia', 775, 0, '2025-12-29 16:28:51', 'aceptada'),
-    (11, 21, 22, 1, 'reventa', 808, 380, '2026-01-06 16:28:51', 'pendiente');
+    (1, 19, 15, 1, 'transferencia', 177349, 0, '2026-01-08 17:28:02', 'aceptada'),
+    (2, 19, 15, 2, 'transferencia', 132088, 0, '2026-01-13 17:28:02', 'rechazada'),
+    (3, 30, 29, 1, 'transferencia', 3050266, 0, '2026-05-12 05:55:48', 'pendiente'),
+    (4, 31, 104, 1, 'reventa', 3357699, 9500, '2026-05-16 05:01:01', 'aceptada'),
+    (5, 31, 104, 2, 'reventa', 3897066, 11000, '2026-05-11 05:01:01', 'rechazada'),
+    (6, 31, 104, 2, 'transferencia', 4222125, 0, '2026-05-16 05:01:01', 'aceptada'),
+    (7, 13, 53, 1, 'reventa', 69779, 750, '2025-11-29 01:38:23', 'aceptada'),
+    (8, 13, 53, 1, 'reventa', 1066365, 1100, '2026-01-08 01:38:23', 'aceptada'),
+    (9, 15, 19, 1, 'reventa', 3471412, 400, '2025-12-29 11:29:05', 'aceptada'),
+    (10, 17, 22, 1, 'transferencia', 353883, 0, '2025-12-29 16:30:34', 'aceptada'),
+    (11, 17, 22, 1, 'reventa', 2874757, 380, '2026-01-06 16:30:34', 'pendiente');
 
 DO $$
 DECLARE

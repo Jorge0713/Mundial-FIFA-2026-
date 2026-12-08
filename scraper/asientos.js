@@ -104,10 +104,11 @@ function planEstadio(nombreEstadio, estadio, F, capacidad) {
   return salida;
 }
 
-// Muestra de asientos (filas.json → muestra): en cada partido solo los primeros bloques de cada categoría
+// Muestra de asientos (filas.json → muestra). Con todos: true van todos los asientos; si no, en cada partido solo los primeros bloques de cada categoría
 // (en el orden del plan, que es el de bloque_categoria_id) y solo sus primeras filas. Devuelve las partes
 // que llevan asientos, con la fila hasta recortada.
 function muestraPlan(plan, M) {
+  if (M.todos) return plan;
   const vistos = new Map();
   const out = [];
   for (const p of plan) {

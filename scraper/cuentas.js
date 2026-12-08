@@ -15,8 +15,28 @@ function generador(semilla) { // mulberry32
 
 const sinAcentos = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z]/g, '');
 
+function eligePorPeso(opciones, pesoTotal, azarAficion) {
+  let restante = azarAficion() * pesoTotal;
+  for (const [nombre, peso] of opciones) {
+    if (restante < peso) return nombre;
+    restante -= peso;
+  }
+  return opciones[opciones.length - 1][0];
+}
+
 function generarCuentas(C) {
+  for (const { pais, aficionados } of C.paises) {
+    if (!Array.isArray(aficionados) || aficionados.length === 0) {
+      throw new Error(`cuentas.json: falta una lista no vacía de aficionados para ${pais}`);
+    }
+    for (const opcion of aficionados) {
+      if (!Array.isArray(opcion) || !Number.isFinite(opcion[1]) || opcion[1] <= 0) {
+        throw new Error(`cuentas.json: cada selección de aficionados para ${pais} debe tener un peso positivo`);
+      }
+    }
+  }
   const azar = generador(C.semilla);
+  const azarAficion = generador(C.semilla + 1);
   const elige = lista => lista[Math.floor(azar() * lista.length)];
   const entre = (a, b) => a + Math.floor(azar() * (b - a + 1));
   const desde = Date.parse(C.nacimiento_desde + 'T00:00:00Z'), hasta = Date.parse(C.nacimiento_hasta + 'T00:00:00Z');
@@ -37,6 +57,7 @@ function generarCuentas(C) {
 
   const filas = [];
   for (const { p, n } of cupos) {
+    const pesoTotal = p.aficionados.reduce((suma, [, peso]) => suma + peso, 0);
     for (let k = 0; k < n; k++) {
       const id = filas.length + 1;
       const nombre = elige(p.nombres);
@@ -44,14 +65,19 @@ function generarCuentas(C) {
       const [ciudad, codigoPostal, lada] = elige(p.ciudades);
       const correo = `${sinAcentos(nombre)}.${sinAcentos(apellido.split(' ')[0])}${id}@${elige(C.dominios)}`;
       const nacimiento = new Date(desde + entre(0, dias) * 86400000).toISOString().slice(0, 10);
-      const digitos = 10 - lada.length; // números de 10 dígitos con la lada
+      // número nacional de p.digitos dígitos (10 si no se da) contando la lada; sin lada va todo el número
+      const digitos = (p.digitos || 10) - lada.length;
       const local = String(entre(2, 9)) + String(entre(0, 10 ** (digitos - 1) - 1)).padStart(digitos - 1, '0');
-      const telefono = `${p.telefono} ${lada} ${local.slice(0, digitos - 4)} ${local.slice(-4)}`;
+      const telefono = `${p.telefono}${lada ? ' ' + lada : ''} ${local.slice(0, digitos - 4)} ${local.slice(-4)}`;
       const calle = elige(p.calles), numero = entre(1, 9999);
-      const direccion = p.colonias.length
-        ? `${calle} ${numero}, Col. ${elige(p.colonias)}`
-        : `${numero} ${calle}`;
-      filas.push([id, correo, nombre, apellido, nacimiento, telefono, direccion, codigoPostal, ciudad, p.pais]);
+      // formato del país (calle_numero o numero_calle); sin formato: México "Calle 123, Col. X", EE. UU. y Canadá "123 Calle"
+      const barrio = p.colonias.length ? elige(p.colonias) : null;
+      const direccion = !p.formato
+        ? (barrio ? `${calle} ${numero}, Col. ${barrio}` : `${numero} ${calle}`)
+        : (p.formato === 'calle_numero' ? `${calle} ${numero}` : `${numero} ${calle}`) + (barrio ? `, ${barrio}` : '');
+      if (telefono.length > 20 || direccion.length > 200 || codigoPostal.length > 10) throw new Error(`cuentas.json: datos muy largos en ${p.pais}`);
+      const aficionadoDe = eligePorPeso(p.aficionados, pesoTotal, azarAficion);
+      filas.push([id, correo, nombre, apellido, nacimiento, telefono, direccion, codigoPostal, ciudad, p.pais, aficionadoDe]);
     }
   }
   return filas;

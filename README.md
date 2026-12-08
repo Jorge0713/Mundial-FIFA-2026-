@@ -16,9 +16,9 @@ createdb -U postgres mundial
 psql -U postgres -d mundial -v ON_ERROR_STOP=1 -f datos_semilla/00_cargar_todo.sql
 ```
 
-La carga completa tarda unos segundos: la venta es una muestra (2,000 cuentas, 21,403 asientos y 250 órdenes de prueba; catálogo en pruebas/casos_venta.md).
+La venta tiene 4,500,000 cuentas de 62 países, todos los asientos de cada partido (6,828,969: la capacidad FIFA de su estadio) y 1,468,502 órdenes con 5,724,293 boletos: cada categoría de cada partido queda vendida entre 80 % y 90 %, más cerca del 90 % mientras más demanda tiene el partido (la final es la más vendida). Los 36 casos explícitos (pruebas/casos_venta.md) pasan por los procedimientos y triggers de esquema/03_venta.sql; el resto se carga en bloque (39_genera_venta_masiva.sql) quitando y recreando llaves e índices. La carga completa tarda unos 30 minutos y la base pesa unos 4.5 GB.
 
-Revisar la congruencia de los datos (67 reglas que las constraints no cubren; todas deben dar 0 violaciones):
+Revisar la congruencia de los datos (87 reglas que las constraints no cubren; todas deben dar 0 violaciones, unos 8 minutos):
 
 ```bash
 psql -U postgres -d mundial -f pruebas/validaciones.sql
@@ -49,13 +49,12 @@ node scraper/scrapear.js
 
 ## Tablas de venta
 
-- `tipo_boleto` (6) y `paquete` (83): un solo paquete `Individual` para los boletos sueltos, 16 de estadio, 48 de equipo, 16 series de sede, 1 serie multipartido y 1 camino a la final. `detalle_paquete` (338) dice qué partidos trae cada uno; `Individual` no tiene filas, su partido sale de la oferta.
-- `oferta_boleto` (3,380): un precio aproximado por partido, categoría y fase (ver PRECIOS.md). Un paquete cuesta la suma de sus partidos.
-- `categoria` (12): las 7 normales y 5 de hospitalidad (`hospitalidad = true`), que solo se venden en la fase Hospitalidad.
-- `bloque_categoria` (49,190): los bloques de los mapas oficiales en cada partido. El reparto de las suites entre las 5 categorías de hospitalidad es inventado. `asiento` (21,403): una muestra, la primera fila del primer bloque de cada categoría en cada partido.
-- `cuenta` (2,000): compradores generados, no son personas reales.
-- `orden` (250), `detalle_orden` (537, uno por partido), `boleto` (981) y `movimiento` (11): venta simulada, sin pasar del 80 % de los asientos de cada categoría en cada partido. La cantidad y el total se calculan: `count(boleto_id)` y `oferta_boleto.precio`. El precio de una oferta ya vendida no se modifica.
+- `tipo_boleto` (6): Individual, Boleto de estadio, Boleto de equipo, Single Match, Venue Series y Follow My Team. La sede sale del estadio del partido y la selección de quien lo juega.
+- `detalle_catalogo` (555): qué partidos trae cada tipo. `catalogo_precio` (5,271): precio aproximado por partido, categoría y fase (ver PRECIOS.md).
+- `bloque_categoria` (49,190) y `asiento` (6,828,969): los bloques de los mapas oficiales en cada partido y todos sus asientos. El reparto de las suites entre las 5 categorías de hospitalidad es inventado.
+- `cuenta` (4,500,000): compradores generados, no son personas reales.
+- `orden` (1,468,502), `detalle_orden` (6,028,500, uno por asiento), `transaccion` (1,534,286), `boleto` (5,724,293) y `movimiento` (11): venta simulada. El precio del detalle se congela al comprar.
 
-Toda compra pasa por `comprar(cuenta, paquete, oferta_boleto, cantidad, fecha_hora, metodo_pago, numero_operacion, orden)`. En un paquete la oferta es la de cualquiera de sus partidos: dice la categoría y la fase, y se crea un detalle por partido. Los movimientos se crean con `transferir`, `revender` y `responder_movimiento`.
+Toda compra de los casos explícitos pasa por `comprar` (siempre un partido; un paquete se compra partido por partido y al pagar `paquete_completo` revisa que traiga todos), `pagar` y `liberar_orden`; los movimientos, por `transferir`, `revender` y `responder_movimiento`.
 
 Consultas: `consultas/resumen_orden.sql` (resumen de una orden por partido, con precio, subtotal, total y asientos; ejemplo FWC26-00000074) y `consultas/compras_varios_partidos.sql`.

@@ -1,3 +1,4 @@
+DROP FUNCTION IF EXISTS validar_bloques_partido(integer);
 DROP FUNCTION IF EXISTS cronologia_partido(integer);
 DROP FUNCTION IF EXISTS ficha_partido(integer);
 DROP FUNCTION IF EXISTS estadisticas_partido(integer);
@@ -502,4 +503,76 @@ AS $$
     ) t
     WHERE p_seleccion IS NULL OR equipo = p_seleccion
     ORDER BY puesto, equipo;
+$$;
+
+CREATE FUNCTION validar_bloques_partido(p_estadio_id integer DEFAULT NULL)
+RETURNS TABLE (estadio varchar, partido integer, bloques bigint, bloques_estadio bigint,
+               faltan text, sobran text, cambios_categoria text, resultado text)
+LANGUAGE sql STABLE
+AS $$
+    WITH nivel_categoria AS (
+        SELECT categoria_id, hospitalidad,
+               CASE WHEN hospitalidad THEN row_number() OVER (PARTITION BY hospitalidad ORDER BY categoria_id)
+                    ELSE substring(nombre FROM '[0-9]+')::integer END AS nivel
+        FROM categoria
+    ),
+    bloque_partido AS (
+        SELECT p.estadio_id, bc.partido_id, bc.nombre,
+               min(bc.ingreso) AS ingreso, count(DISTINCT bc.ingreso) AS ingresos,
+               bool_or(n.hospitalidad) AS hospitalidad,
+               min(n.nivel) AS nivel_min, max(n.nivel) AS nivel_max
+        FROM bloque_categoria bc
+        JOIN partido p ON p.partido_id = bc.partido_id
+        JOIN nivel_categoria n ON n.categoria_id = bc.categoria_id
+        GROUP BY p.estadio_id, bc.partido_id, bc.nombre
+    ),
+    partidos_estadio AS (
+        SELECT estadio_id, count(*) AS partidos
+        FROM partido
+        GROUP BY estadio_id
+    ),
+    bloque_estadio AS (
+        SELECT b.estadio_id, b.nombre, count(*) AS veces,
+               count(DISTINCT b.ingreso) + max(b.ingresos) - 1 AS ingresos,
+               count(DISTINCT b.hospitalidad) AS tipos,
+               min(b.nivel_min) AS min_min, max(b.nivel_min) AS max_min,
+               min(b.nivel_max) AS min_max, max(b.nivel_max) AS max_max,
+               count(*) * 2 > max(pe.partidos) AS del_estadio
+        FROM bloque_partido b
+        JOIN partidos_estadio pe ON pe.estadio_id = b.estadio_id
+        GROUP BY b.estadio_id, b.nombre
+    ),
+    revision AS (
+        SELECT p.estadio_id, p.partido_id,
+               (SELECT count(*) FROM bloque_partido b WHERE b.partido_id = p.partido_id) AS bloques,
+               (SELECT count(*) FROM bloque_estadio be WHERE be.estadio_id = p.estadio_id AND be.del_estadio) AS bloques_estadio,
+               (SELECT string_agg(be.nombre, ', ' ORDER BY be.nombre)
+                FROM bloque_estadio be
+                WHERE be.estadio_id = p.estadio_id AND be.del_estadio
+                  AND NOT EXISTS (SELECT 1 FROM bloque_partido b WHERE b.partido_id = p.partido_id AND b.nombre = be.nombre)) AS faltan,
+               (SELECT string_agg(b.nombre, ', ' ORDER BY b.nombre)
+                FROM bloque_partido b
+                JOIN bloque_estadio be ON be.estadio_id = b.estadio_id AND be.nombre = b.nombre
+                WHERE b.partido_id = p.partido_id AND NOT be.del_estadio) AS sobran,
+               (SELECT string_agg(b.nombre || ' (' ||
+                       CASE WHEN be.tipos > 1 THEN 'hospitalidad en unos partidos y normal en otros'
+                            WHEN be.ingresos > 1 THEN 'ingreso distinto entre partidos'
+                            ELSE 'nivel ' || b.nivel_min || CASE WHEN b.nivel_max <> b.nivel_min THEN '-' || b.nivel_max ELSE '' END
+                                 || ' aquí, de ' || be.min_min || ' a ' || be.max_max || ' en el estadio' END || ')',
+                       ', ' ORDER BY b.nombre)
+                FROM bloque_partido b
+                JOIN bloque_estadio be ON be.estadio_id = b.estadio_id AND be.nombre = b.nombre
+                WHERE b.partido_id = p.partido_id
+                  AND (be.tipos > 1 OR be.ingresos > 1
+                       OR b.nivel_min - be.min_min > 1 OR be.max_min - b.nivel_min > 1
+                       OR b.nivel_max - be.min_max > 1 OR be.max_max - b.nivel_max > 1)) AS cambios_categoria
+        FROM partido p
+        WHERE p_estadio_id IS NULL OR p.estadio_id = p_estadio_id
+    )
+    SELECT e.nombre, r.partido_id, r.bloques, r.bloques_estadio, r.faltan, r.sobran, r.cambios_categoria,
+           CASE WHEN r.bloques = r.bloques_estadio AND r.faltan IS NULL AND r.sobran IS NULL AND r.cambios_categoria IS NULL
+                THEN 'OK' ELSE 'REVISAR' END
+    FROM revision r
+    JOIN estadio e ON e.estadio_id = r.estadio_id
+    ORDER BY e.nombre, r.partido_id;
 $$;

@@ -1,19 +1,53 @@
 {
   "_fuentes": {
-    "decision": "Venta de prueba (decisión del usuario, 05/12/2026): 200 boletos exactos, variados como la prueba de escritorio del Excel (órdenes con varios boletos de varias sedes y varios partidos). Los casos explícitos de scraper/casos_venta.js cubren varios partidos y sedes en una orden, paquetes (equipo y estadio), hospitalidad de un partido y en serie, pagos rechazados y reintentados, órdenes expiradas y canceladas, una cuenta con varias órdenes y movimientos (transferencias y reventas aceptadas, rechazadas y pendientes); el resto son órdenes al azar con semilla fija de 2 o 3 partidos en sedes distintas hasta llegar a 200 boletos. Ninguna categoría de un partido pasa del 80 % de los asientos de la muestra (el profe pidió no vender todos). Catálogo de órdenes: pruebas/casos_venta.md.",
-    "repartos": "Los porcentajes del relleno son supuestos de prueba."
+    "decision": "Venta (decisión del usuario, 07/12/2026): cada partido vende más del 80 % y menos del 90 % de los asientos de cada categoría, más cerca del 90 % mientras más demanda tiene; el resto queda libre como margen. Una orden es solo de boletos normales o solo de hospitalidad, la hospitalidad no tiene movimientos y no se maneja el límite de boletos. Tipos: Individual, Boleto de estadio y Boleto de equipo; hospitalidad Single Match, Venue Series y Follow My Team. Primero van los casos explícitos de scraper/venta.js (pasan por los procedimientos de esquema/03_venta.sql) y luego el relleno por demanda con semilla fija, que se carga en bloque. Catálogo de los casos: pruebas/casos_venta.md.",
+    "demanda": "Demanda del partido = 0.5 × peso de la ronda + 0.5 × promedio de la popularidad de sus dos selecciones + extra si juega un anfitrión (recortada a 0..1). Meta de cada categoría = meta_min + meta_rango × demanda ± ruido, dentro de límite. La popularidad sigue el top 10 de compradores que publicó la FIFA en la preventa (octubre de 2025; https://www.nbcnews.com/sports/soccer/1-million-tickets-sold-2026-fifa-world-cup-hosted-north-america-rcna238039) y luego los niveles de fuentes/cuentas.json; los valores son supuestos.",
+    "repartos": "Cuotas de boletos por tipo, reparto de compradores, fases, líneas, combinadas y porcentajes de órdenes expiradas, canceladas y con rechazo: supuestos de prueba."
   },
   "semilla": 2026,
-  "boletos": 200,
-  "relleno_tres_partidos": 0.35,
-  "relleno_hospitalidad": 0.15,
-  "relleno_rechazo": 0.12,
-  "fases_relleno": {
-    "Sorteo preferente de Visa": 0.1,
-    "Sorteo anticipado": 0.15,
-    "Sorteo aleatorio": 0.45,
-    "Venta de última hora": 0.3
+  "demanda": {
+    "popularidad": {
+      "México": 1, "EE. UU.": 1, "Argentina": 1, "Brasil": 1, "Inglaterra": 1, "España": 1, "Francia": 1, "Alemania": 1, "Portugal": 1, "Colombia": 1,
+      "Canadá": 0.8,
+      "Países Bajos": 0.6, "Japón": 0.6, "República de Corea": 0.6, "Ecuador": 0.6, "Uruguay": 0.6, "Marruecos": 0.6, "Bélgica": 0.6,
+      "Croacia": 0.35, "Suiza": 0.35, "Australia": 0.35, "Escocia": 0.35, "Noruega": 0.35, "Suecia": 0.35, "Austria": 0.35, "Turquía": 0.35,
+      "Paraguay": 0.35, "Panamá": 0.35, "Arabia Saudí": 0.35, "RI de Irán": 0.35, "Senegal": 0.35, "Egipto": 0.35, "Haití": 0.35, "Chequia": 0.35,
+      "Argelia": 0.15, "Costa de Marfil": 0.15, "Ghana": 0.15, "Islas de Cabo Verde": 0.15, "RD Congo": 0.15, "Sudáfrica": 0.15, "Túnez": 0.15,
+      "Catar": 0.15, "Irak": 0.15, "Jordania": 0.15, "Uzbekistán": 0.15, "Bosnia y Herzegovina": 0.15, "Curazao": 0.15, "Nueva Zelanda": 0.15
+    },
+    "ronda": {
+      "Fase de grupos": 0, "Dieciseisavos de final": 0.35, "Octavos de final": 0.5, "Partido por el tercer lugar": 0.55,
+      "Cuartos de final": 0.65, "Semifinales": 0.75, "Final": 1
+    },
+    "inauguracion": 0.9,
+    "anfitrion": 0.1,
+    "meta_min": 0.805,
+    "meta_rango": 0.09,
+    "ruido": 0.002,
+    "limite": [0.803, 0.897]
   },
-  "tope_vendido": 0.8,
-  "ordenes_por_archivo": 200000
+  "cuotas": {
+    "_nota": "Boletos vendidos (pagados) por tipo de paquete; Single Match e Individual llenan el resto hasta la meta.",
+    "estadio": 277000,
+    "equipo": 390000,
+    "venue series": 64000,
+    "follow my team": 39000
+  },
+  "compradores": {
+    "reparto": { "aficion": 0.47, "sede": 0.35, "otras": 0.17, "sin_seleccion": 0.01 },
+    "seleccion_de_pais": { "EEUU": "EE. UU.", "Cabo Verde": "Islas de Cabo Verde", "Qatar": "Catar", "RD del Congo": "RD Congo" },
+    "pais_sede": { "Estados Unidos": "EEUU" }
+  },
+  "relleno": {
+    "lineas": { "1": 0.6, "2": 0.25, "3": 0.15 },
+    "fases": { "Sorteo preferente de Visa": 0.1, "Sorteo anticipado": 0.15, "Sorteo aleatorio": 0.45, "Venta de última hora": 0.3 },
+    "max_boletos": 4,
+    "max_hospitalidad": 2,
+    "single_dos": 0.3,
+    "combinadas": { "paquete_individual": 0.15, "venue_single": 0.1, "venue_max": 0.4 },
+    "expirada": 0.03,
+    "cancelada": 0.02,
+    "rechazo": 0.1
+  },
+  "filas_por_archivo": 200000
 }

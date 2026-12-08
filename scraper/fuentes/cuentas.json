@@ -1,61 +1,9925 @@
 {
-  "_fuentes": {
-    "descripcion": "Cuentas de compradores generadas (no son personas reales): nombres y apellidos comunes de cada país, ciudades reales con un código postal y lada reales de esa ciudad. Generador pseudoaleatorio con semilla fija, así cada corrida da las mismas cuentas (decisión del usuario, 30/11/2026: 2 millones, 25 % México, 25 % Canadá, 50 % Estados Unidos, en 10 scripts de 200,000; luego 183,490 más al final, con el mismo reparto, en un script 11, para que no quede un número cerrado). Recorte (decisión del usuario, 30/11/2026): solo 2,000 cuentas en un archivo, con el mismo reparto por país.",
-    "consultado": "2026-11-30"
+ "_fuentes": {
+  "descripcion": "Cuentas de compradores generadas (no son personas reales), 4,500,000 de 62 países (decisión del usuario, 07/12/2026). Reparto por país: los anfitriones primero y luego el top 10 de compradores que publicó la FIFA en la preventa (oct. 2025: EE. UU., Canadá y México; luego Inglaterra, Alemania, Brasil, España, Colombia, Argentina y Francia; https://www.nbcnews.com/sports/soccer/1-million-tickets-sold-2026-fifa-world-cup-hosted-north-america-rcna238039); los porcentajes por país son supuestos. Ningún país sin selección tiene más cuentas que uno con selección. aficionado_de siempre es una de las 48 selecciones. Nombres, apellidos, calles, barrios y ciudades (con código postal y lada) de los 59 países nuevos: borrador de Antigravity y Codex revisado por Claude. Generador pseudoaleatorio con semilla fija.",
+  "consultado": "2026-11-30"
+ },
+ "total": 4500000,
+ "lotes": [
+  4500000
+ ],
+ "por_archivo": 200000,
+ "semilla": 2026,
+ "nacimiento_desde": "1946-01-01",
+ "nacimiento_hasta": "2008-03-31",
+ "dominios": [
+  "gmail.com",
+  "hotmail.com",
+  "outlook.com",
+  "yahoo.com",
+  "icloud.com",
+  "live.com",
+  "proton.me"
+ ],
+ "paises": [
+  {
+   "pais": "EEUU",
+   "parte": 0.4,
+   "telefono": "+1",
+   "aficionados": [
+    [
+     "EE. UU.",
+     45
+    ],
+    [
+     "México",
+     22
+    ],
+    [
+     "Argentina",
+     5
+    ],
+    [
+     "Colombia",
+     4
+    ],
+    [
+     "Brasil",
+     4
+    ],
+    [
+     "Inglaterra",
+     3
+    ],
+    [
+     "Alemania",
+     2
+    ],
+    [
+     "Ecuador",
+     1
+    ],
+    [
+     "República de Corea",
+     1
+    ],
+    [
+     "Japón",
+     1
+    ],
+    [
+     "Haití",
+     0.5
+    ]
+   ],
+   "nombres": [
+    "James",
+    "Michael",
+    "Robert",
+    "John",
+    "David",
+    "William",
+    "Richard",
+    "Joseph",
+    "Thomas",
+    "Christopher",
+    "Charles",
+    "Daniel",
+    "Matthew",
+    "Anthony",
+    "Mark",
+    "Andrew",
+    "Joshua",
+    "Kevin",
+    "Brian",
+    "Tyler",
+    "Brandon",
+    "Justin",
+    "Jose",
+    "Luis",
+    "Carlos",
+    "Mary",
+    "Patricia",
+    "Jennifer",
+    "Linda",
+    "Elizabeth",
+    "Barbara",
+    "Susan",
+    "Jessica",
+    "Sarah",
+    "Karen",
+    "Lisa",
+    "Nancy",
+    "Ashley",
+    "Emily",
+    "Michelle",
+    "Amanda",
+    "Stephanie",
+    "Nicole",
+    "Megan",
+    "Rachel",
+    "Lauren",
+    "Olivia",
+    "Sophia",
+    "Isabella",
+    "Maria"
+   ],
+   "apellidos": [
+    "Smith",
+    "Johnson",
+    "Williams",
+    "Brown",
+    "Jones",
+    "Garcia",
+    "Miller",
+    "Davis",
+    "Rodriguez",
+    "Martinez",
+    "Hernandez",
+    "Lopez",
+    "Gonzalez",
+    "Wilson",
+    "Anderson",
+    "Thomas",
+    "Taylor",
+    "Moore",
+    "Jackson",
+    "Martin",
+    "Lee",
+    "Perez",
+    "Thompson",
+    "White",
+    "Harris",
+    "Sanchez",
+    "Clark",
+    "Ramirez",
+    "Lewis",
+    "Robinson",
+    "Walker",
+    "Young",
+    "Allen",
+    "King",
+    "Wright",
+    "Scott",
+    "Torres",
+    "Nguyen",
+    "Hill",
+    "Flores",
+    "Green",
+    "Adams",
+    "Nelson",
+    "Baker",
+    "Hall",
+    "Rivera",
+    "Campbell",
+    "Mitchell",
+    "Carter",
+    "Roberts"
+   ],
+   "dos_apellidos": false,
+   "calles": [
+    "Main St",
+    "Oak St",
+    "Maple Ave",
+    "Park Ave",
+    "Elm St",
+    "Washington Blvd",
+    "Lake St",
+    "Cedar Ln",
+    "Pine St",
+    "Sunset Blvd",
+    "Broadway",
+    "Market St",
+    "Lincoln Ave",
+    "Highland Ave",
+    "Peachtree St"
+   ],
+   "colonias": [],
+   "ciudades": [
+    [
+     "New York",
+     "10001",
+     "212"
+    ],
+    [
+     "Los Angeles",
+     "90012",
+     "213"
+    ],
+    [
+     "Chicago",
+     "60601",
+     "312"
+    ],
+    [
+     "Houston",
+     "77002",
+     "713"
+    ],
+    [
+     "Phoenix",
+     "85004",
+     "602"
+    ],
+    [
+     "Philadelphia",
+     "19103",
+     "215"
+    ],
+    [
+     "San Antonio",
+     "78205",
+     "210"
+    ],
+    [
+     "San Diego",
+     "92101",
+     "619"
+    ],
+    [
+     "Dallas",
+     "75201",
+     "214"
+    ],
+    [
+     "Austin",
+     "78701",
+     "512"
+    ],
+    [
+     "Miami",
+     "33130",
+     "305"
+    ],
+    [
+     "Atlanta",
+     "30303",
+     "404"
+    ],
+    [
+     "Boston",
+     "02108",
+     "617"
+    ],
+    [
+     "Seattle",
+     "98101",
+     "206"
+    ],
+    [
+     "Denver",
+     "80202",
+     "303"
+    ],
+    [
+     "Kansas City",
+     "64106",
+     "816"
+    ],
+    [
+     "San Francisco",
+     "94103",
+     "415"
+    ],
+    [
+     "Newark",
+     "07102",
+     "973"
+    ],
+    [
+     "Orlando",
+     "32801",
+     "407"
+    ],
+    [
+     "Charlotte",
+     "28202",
+     "704"
+    ],
+    [
+     "Las Vegas",
+     "89101",
+     "702"
+    ],
+    [
+     "Portland",
+     "97204",
+     "503"
+    ],
+    [
+     "Nashville",
+     "37203",
+     "615"
+    ],
+    [
+     "Detroit",
+     "48226",
+     "313"
+    ],
+    [
+     "Minneapolis",
+     "55401",
+     "612"
+    ]
+   ],
+   "digitos": 10
   },
-  "total": 2000,
-  "lotes": [2000],
-  "por_archivo": 2000,
-  "semilla": 2026,
-  "nacimiento_desde": "1946-01-01",
-  "nacimiento_hasta": "2008-03-31",
-  "dominios": ["gmail.com", "hotmail.com", "outlook.com", "yahoo.com", "icloud.com", "live.com", "proton.me"],
-  "paises": [
-    {
-      "pais": "México", "parte": 0.25, "telefono": "+52",
-      "nombres": ["José", "Juan", "Luis", "Carlos", "Jorge", "Miguel", "Francisco", "Alejandro", "Fernando", "Ricardo", "Eduardo", "Roberto", "Daniel", "Sergio", "Arturo", "Javier", "Raúl", "Diego", "Emiliano", "Santiago", "Mateo", "Rafael", "Óscar", "Héctor", "Iván",
-                  "María", "Guadalupe", "Ana", "Sofía", "Fernanda", "Valeria", "Daniela", "Gabriela", "Alejandra", "Mariana", "Ximena", "Regina", "Camila", "Andrea", "Paola", "Verónica", "Leticia", "Patricia", "Claudia", "Lucía", "Diana", "Karla", "Itzel", "Renata", "Elena"],
-      "apellidos": ["Hernández", "García", "Martínez", "López", "González", "Pérez", "Rodríguez", "Sánchez", "Ramírez", "Cruz", "Flores", "Gómez", "Morales", "Vázquez", "Reyes", "Jiménez", "Torres", "Díaz", "Gutiérrez", "Ruiz", "Mendoza", "Aguilar", "Ortiz", "Moreno", "Castillo", "Romero", "Álvarez", "Méndez", "Chávez", "Rivera", "Juárez", "Ramos", "Domínguez", "Herrera", "Medina", "Castro", "Vargas", "Guzmán", "Velázquez", "Salazar", "Rojas", "Contreras", "Luna", "Ríos", "Ortega", "Delgado", "Estrada", "Cortés", "Soto", "Navarro"],
-      "dos_apellidos": true,
-      "calles": ["Av. Juárez", "Av. Insurgentes", "Calle Hidalgo", "Av. Reforma", "Calle Morelos", "Av. Revolución", "Calle 5 de Mayo", "Av. Universidad", "Calle Zaragoza", "Av. Constitución", "Calle Allende", "Av. Vallarta", "Calle Guerrero", "Av. López Mateos", "Calle Madero"],
-      "colonias": ["Centro", "Del Valle", "Roma Norte", "Americana", "Obispado", "Chapalita", "Narvarte", "Polanco", "Providencia", "Mitras Centro", "Jardines del Bosque", "Coyoacán", "Moderna", "Las Águilas", "San Ángel"],
-      "ciudades": [
-        ["Ciudad de México", "06000", "55"], ["Guadalajara", "44100", "33"], ["Monterrey", "64000", "81"], ["Puebla", "72000", "222"], ["Zapopan", "45100", "33"],
-        ["Tijuana", "22000", "664"], ["León", "37000", "477"], ["Querétaro", "76000", "442"], ["Mérida", "97000", "999"], ["San Luis Potosí", "78000", "444"],
-        ["Aguascalientes", "20000", "449"], ["Toluca", "50000", "722"], ["Chihuahua", "31000", "614"], ["Hermosillo", "83000", "662"], ["Morelia", "58000", "443"],
-        ["Veracruz", "91700", "229"], ["Xalapa", "91000", "228"], ["Cancún", "77500", "998"], ["Culiacán", "80000", "667"], ["Saltillo", "25000", "844"]
-      ]
-    },
-    {
-      "pais": "Canadá", "parte": 0.25, "telefono": "+1",
-      "nombres": ["Liam", "Noah", "William", "Benjamin", "Lucas", "Ethan", "Jacob", "Logan", "Owen", "Nathan", "Samuel", "Gabriel", "Thomas", "Alexandre", "Félix", "Olivier", "Mathis", "Ryan", "Daniel", "Matthew", "Connor", "Dylan", "Hunter", "Jack", "Marc",
-                  "Olivia", "Emma", "Charlotte", "Amelia", "Sophia", "Chloé", "Léa", "Florence", "Alice", "Zoé", "Ava", "Emily", "Abigail", "Madison", "Hannah", "Isabelle", "Camille", "Juliette", "Sarah", "Megan", "Grace", "Rose", "Élodie", "Maya", "Claire"],
-      "apellidos": ["Smith", "Brown", "Tremblay", "Martin", "Roy", "Wilson", "Macdonald", "Gagnon", "Johnson", "Taylor", "Côté", "Campbell", "Anderson", "Leblanc", "Lee", "Jones", "White", "Williams", "Miller", "Thompson", "Gauthier", "Young", "Van", "Morin", "Bouchard", "Scott", "Stewart", "Belanger", "Reid", "Pelletier", "Moore", "Lavoie", "King", "Robinson", "Levesque", "Murphy", "Fortin", "Gagné", "Wong", "Clarke", "Johnston", "Ouellet", "Kelly", "Sullivan", "Fraser", "Bergeron", "Chen", "Patel", "Singh", "Nguyen"],
-      "dos_apellidos": false,
-      "calles": ["King St W", "Queen St E", "Yonge St", "Bloor St W", "Rue Sainte-Catherine", "Boulevard Saint-Laurent", "Granville St", "Robson St", "Jasper Ave", "Portage Ave", "Bank St", "Barrington St", "Main St", "Victoria Ave", "Dundas St W"],
-      "colonias": [],
-      "ciudades": [
-        ["Toronto", "M5V 2T6", "416"], ["Montreal", "H3B 4W8", "514"], ["Vancouver", "V6B 1A1", "604"], ["Calgary", "T2P 2M5", "403"], ["Edmonton", "T5J 0N3", "780"],
-        ["Ottawa", "K1P 5J2", "613"], ["Winnipeg", "R3C 0V8", "204"], ["Quebec", "G1R 4P5", "418"], ["Hamilton", "L8P 4R5", "905"], ["Mississauga", "L5B 3C2", "905"],
-        ["Surrey", "V3T 1V8", "604"], ["Halifax", "B3J 3K5", "902"], ["Laval", "H7N 5H9", "450"], ["London", "N6A 3K7", "519"], ["Victoria", "V8W 1P6", "250"],
-        ["Saskatoon", "S7K 0J5", "306"], ["Regina", "S4P 3Y2", "306"], ["Kitchener", "N2G 4G7", "519"], ["Gatineau", "J8X 3X7", "819"], ["Burnaby", "V5H 4N2", "604"]
-      ]
-    },
-    {
-      "pais": "Estados Unidos", "parte": 0.5, "telefono": "+1",
-      "nombres": ["James", "Michael", "Robert", "John", "David", "William", "Richard", "Joseph", "Thomas", "Christopher", "Charles", "Daniel", "Matthew", "Anthony", "Mark", "Andrew", "Joshua", "Kevin", "Brian", "Tyler", "Brandon", "Justin", "Jose", "Luis", "Carlos",
-                  "Mary", "Patricia", "Jennifer", "Linda", "Elizabeth", "Barbara", "Susan", "Jessica", "Sarah", "Karen", "Lisa", "Nancy", "Ashley", "Emily", "Michelle", "Amanda", "Stephanie", "Nicole", "Megan", "Rachel", "Lauren", "Olivia", "Sophia", "Isabella", "Maria"],
-      "apellidos": ["Smith", "Johnson", "Williams", "Brown", "Jones", "Garcia", "Miller", "Davis", "Rodriguez", "Martinez", "Hernandez", "Lopez", "Gonzalez", "Wilson", "Anderson", "Thomas", "Taylor", "Moore", "Jackson", "Martin", "Lee", "Perez", "Thompson", "White", "Harris", "Sanchez", "Clark", "Ramirez", "Lewis", "Robinson", "Walker", "Young", "Allen", "King", "Wright", "Scott", "Torres", "Nguyen", "Hill", "Flores", "Green", "Adams", "Nelson", "Baker", "Hall", "Rivera", "Campbell", "Mitchell", "Carter", "Roberts"],
-      "dos_apellidos": false,
-      "calles": ["Main St", "Oak St", "Maple Ave", "Park Ave", "Elm St", "Washington Blvd", "Lake St", "Cedar Ln", "Pine St", "Sunset Blvd", "Broadway", "Market St", "Lincoln Ave", "Highland Ave", "Peachtree St"],
-      "colonias": [],
-      "ciudades": [
-        ["New York", "10001", "212"], ["Los Angeles", "90012", "213"], ["Chicago", "60601", "312"], ["Houston", "77002", "713"], ["Phoenix", "85004", "602"],
-        ["Philadelphia", "19103", "215"], ["San Antonio", "78205", "210"], ["San Diego", "92101", "619"], ["Dallas", "75201", "214"], ["Austin", "78701", "512"],
-        ["Miami", "33130", "305"], ["Atlanta", "30303", "404"], ["Boston", "02108", "617"], ["Seattle", "98101", "206"], ["Denver", "80202", "303"],
-        ["Kansas City", "64106", "816"], ["San Francisco", "94103", "415"], ["Newark", "07102", "973"], ["Orlando", "32801", "407"], ["Charlotte", "28202", "704"],
-        ["Las Vegas", "89101", "702"], ["Portland", "97204", "503"], ["Nashville", "37203", "615"], ["Detroit", "48226", "313"], ["Minneapolis", "55401", "612"]
-      ]
-    }
-  ]
+  {
+   "pais": "México",
+   "parte": 0.13,
+   "telefono": "+52",
+   "aficionados": [
+    [
+     "México",
+     80
+    ],
+    [
+     "Argentina",
+     5
+    ],
+    [
+     "España",
+     4
+    ],
+    [
+     "Brasil",
+     3
+    ],
+    [
+     "Francia",
+     2
+    ],
+    [
+     "Alemania",
+     1.5
+    ],
+    [
+     "Portugal",
+     1.5
+    ],
+    [
+     "Inglaterra",
+     1
+    ],
+    [
+     "Colombia",
+     0.8
+    ]
+   ],
+   "nombres": [
+    "José",
+    "Juan",
+    "Luis",
+    "Carlos",
+    "Jorge",
+    "Miguel",
+    "Francisco",
+    "Alejandro",
+    "Fernando",
+    "Ricardo",
+    "Eduardo",
+    "Roberto",
+    "Daniel",
+    "Sergio",
+    "Arturo",
+    "Javier",
+    "Raúl",
+    "Diego",
+    "Emiliano",
+    "Santiago",
+    "Mateo",
+    "Rafael",
+    "Óscar",
+    "Héctor",
+    "Iván",
+    "María",
+    "Guadalupe",
+    "Ana",
+    "Sofía",
+    "Fernanda",
+    "Valeria",
+    "Daniela",
+    "Gabriela",
+    "Alejandra",
+    "Mariana",
+    "Ximena",
+    "Regina",
+    "Camila",
+    "Andrea",
+    "Paola",
+    "Verónica",
+    "Leticia",
+    "Patricia",
+    "Claudia",
+    "Lucía",
+    "Diana",
+    "Karla",
+    "Itzel",
+    "Renata",
+    "Elena"
+   ],
+   "apellidos": [
+    "Hernández",
+    "García",
+    "Martínez",
+    "López",
+    "González",
+    "Pérez",
+    "Rodríguez",
+    "Sánchez",
+    "Ramírez",
+    "Cruz",
+    "Flores",
+    "Gómez",
+    "Morales",
+    "Vázquez",
+    "Reyes",
+    "Jiménez",
+    "Torres",
+    "Díaz",
+    "Gutiérrez",
+    "Ruiz",
+    "Mendoza",
+    "Aguilar",
+    "Ortiz",
+    "Moreno",
+    "Castillo",
+    "Romero",
+    "Álvarez",
+    "Méndez",
+    "Chávez",
+    "Rivera",
+    "Juárez",
+    "Ramos",
+    "Domínguez",
+    "Herrera",
+    "Medina",
+    "Castro",
+    "Vargas",
+    "Guzmán",
+    "Velázquez",
+    "Salazar",
+    "Rojas",
+    "Contreras",
+    "Luna",
+    "Ríos",
+    "Ortega",
+    "Delgado",
+    "Estrada",
+    "Cortés",
+    "Soto",
+    "Navarro"
+   ],
+   "dos_apellidos": true,
+   "calles": [
+    "Av. Juárez",
+    "Av. Insurgentes",
+    "Calle Hidalgo",
+    "Av. Reforma",
+    "Calle Morelos",
+    "Av. Revolución",
+    "Calle 5 de Mayo",
+    "Av. Universidad",
+    "Calle Zaragoza",
+    "Av. Constitución",
+    "Calle Allende",
+    "Av. Vallarta",
+    "Calle Guerrero",
+    "Av. López Mateos",
+    "Calle Madero"
+   ],
+   "colonias": [
+    "Centro",
+    "Del Valle",
+    "Roma Norte",
+    "Americana",
+    "Obispado",
+    "Chapalita",
+    "Narvarte",
+    "Polanco",
+    "Providencia",
+    "Mitras Centro",
+    "Jardines del Bosque",
+    "Coyoacán",
+    "Moderna",
+    "Las Águilas",
+    "San Ángel"
+   ],
+   "ciudades": [
+    [
+     "Ciudad de México",
+     "06000",
+     "55"
+    ],
+    [
+     "Guadalajara",
+     "44100",
+     "33"
+    ],
+    [
+     "Monterrey",
+     "64000",
+     "81"
+    ],
+    [
+     "Puebla",
+     "72000",
+     "222"
+    ],
+    [
+     "Zapopan",
+     "45100",
+     "33"
+    ],
+    [
+     "Tijuana",
+     "22000",
+     "664"
+    ],
+    [
+     "León",
+     "37000",
+     "477"
+    ],
+    [
+     "Querétaro",
+     "76000",
+     "442"
+    ],
+    [
+     "Mérida",
+     "97000",
+     "999"
+    ],
+    [
+     "San Luis Potosí",
+     "78000",
+     "444"
+    ],
+    [
+     "Aguascalientes",
+     "20000",
+     "449"
+    ],
+    [
+     "Toluca",
+     "50000",
+     "722"
+    ],
+    [
+     "Chihuahua",
+     "31000",
+     "614"
+    ],
+    [
+     "Hermosillo",
+     "83000",
+     "662"
+    ],
+    [
+     "Morelia",
+     "58000",
+     "443"
+    ],
+    [
+     "Veracruz",
+     "91700",
+     "229"
+    ],
+    [
+     "Xalapa",
+     "91000",
+     "228"
+    ],
+    [
+     "Cancún",
+     "77500",
+     "998"
+    ],
+    [
+     "Culiacán",
+     "80000",
+     "667"
+    ],
+    [
+     "Saltillo",
+     "25000",
+     "844"
+    ]
+   ],
+   "digitos": 10
+  },
+  {
+   "pais": "Canadá",
+   "parte": 0.09,
+   "telefono": "+1",
+   "aficionados": [
+    [
+     "Canadá",
+     55
+    ],
+    [
+     "Portugal",
+     6
+    ],
+    [
+     "Inglaterra",
+     6
+    ],
+    [
+     "Francia",
+     5
+    ],
+    [
+     "Croacia",
+     3
+    ],
+    [
+     "Escocia",
+     3
+    ],
+    [
+     "Países Bajos",
+     2
+    ],
+    [
+     "Alemania",
+     2
+    ],
+    [
+     "República de Corea",
+     2
+    ],
+    [
+     "RI de Irán",
+     2
+    ],
+    [
+     "Brasil",
+     2
+    ],
+    [
+     "Argentina",
+     2
+    ],
+    [
+     "México",
+     2
+    ]
+   ],
+   "nombres": [
+    "Liam",
+    "Noah",
+    "William",
+    "Benjamin",
+    "Lucas",
+    "Ethan",
+    "Jacob",
+    "Logan",
+    "Owen",
+    "Nathan",
+    "Samuel",
+    "Gabriel",
+    "Thomas",
+    "Alexandre",
+    "Félix",
+    "Olivier",
+    "Mathis",
+    "Ryan",
+    "Daniel",
+    "Matthew",
+    "Connor",
+    "Dylan",
+    "Hunter",
+    "Jack",
+    "Marc",
+    "Olivia",
+    "Emma",
+    "Charlotte",
+    "Amelia",
+    "Sophia",
+    "Chloé",
+    "Léa",
+    "Florence",
+    "Alice",
+    "Zoé",
+    "Ava",
+    "Emily",
+    "Abigail",
+    "Madison",
+    "Hannah",
+    "Isabelle",
+    "Camille",
+    "Juliette",
+    "Sarah",
+    "Megan",
+    "Grace",
+    "Rose",
+    "Élodie",
+    "Maya",
+    "Claire"
+   ],
+   "apellidos": [
+    "Smith",
+    "Brown",
+    "Tremblay",
+    "Martin",
+    "Roy",
+    "Wilson",
+    "Macdonald",
+    "Gagnon",
+    "Johnson",
+    "Taylor",
+    "Côté",
+    "Campbell",
+    "Anderson",
+    "Leblanc",
+    "Lee",
+    "Jones",
+    "White",
+    "Williams",
+    "Miller",
+    "Thompson",
+    "Gauthier",
+    "Young",
+    "Van",
+    "Morin",
+    "Bouchard",
+    "Scott",
+    "Stewart",
+    "Belanger",
+    "Reid",
+    "Pelletier",
+    "Moore",
+    "Lavoie",
+    "King",
+    "Robinson",
+    "Levesque",
+    "Murphy",
+    "Fortin",
+    "Gagné",
+    "Wong",
+    "Clarke",
+    "Johnston",
+    "Ouellet",
+    "Kelly",
+    "Sullivan",
+    "Fraser",
+    "Bergeron",
+    "Chen",
+    "Patel",
+    "Singh",
+    "Nguyen"
+   ],
+   "dos_apellidos": false,
+   "calles": [
+    "King St W",
+    "Queen St E",
+    "Yonge St",
+    "Bloor St W",
+    "Rue Sainte-Catherine",
+    "Boulevard Saint-Laurent",
+    "Granville St",
+    "Robson St",
+    "Jasper Ave",
+    "Portage Ave",
+    "Bank St",
+    "Barrington St",
+    "Main St",
+    "Victoria Ave",
+    "Dundas St W"
+   ],
+   "colonias": [],
+   "ciudades": [
+    [
+     "Toronto",
+     "M5V 2T6",
+     "416"
+    ],
+    [
+     "Montreal",
+     "H3B 4W8",
+     "514"
+    ],
+    [
+     "Vancouver",
+     "V6B 1A1",
+     "604"
+    ],
+    [
+     "Calgary",
+     "T2P 2M5",
+     "403"
+    ],
+    [
+     "Edmonton",
+     "T5J 0N3",
+     "780"
+    ],
+    [
+     "Ottawa",
+     "K1P 5J2",
+     "613"
+    ],
+    [
+     "Winnipeg",
+     "R3C 0V8",
+     "204"
+    ],
+    [
+     "Quebec",
+     "G1R 4P5",
+     "418"
+    ],
+    [
+     "Hamilton",
+     "L8P 4R5",
+     "905"
+    ],
+    [
+     "Mississauga",
+     "L5B 3C2",
+     "905"
+    ],
+    [
+     "Surrey",
+     "V3T 1V8",
+     "604"
+    ],
+    [
+     "Halifax",
+     "B3J 3K5",
+     "902"
+    ],
+    [
+     "Laval",
+     "H7N 5H9",
+     "450"
+    ],
+    [
+     "London",
+     "N6A 3K7",
+     "519"
+    ],
+    [
+     "Victoria",
+     "V8W 1P6",
+     "250"
+    ],
+    [
+     "Saskatoon",
+     "S7K 0J5",
+     "306"
+    ],
+    [
+     "Regina",
+     "S4P 3Y2",
+     "306"
+    ],
+    [
+     "Kitchener",
+     "N2G 4G7",
+     "519"
+    ],
+    [
+     "Gatineau",
+     "J8X 3X7",
+     "819"
+    ],
+    [
+     "Burnaby",
+     "V5H 4N2",
+     "604"
+    ]
+   ],
+   "digitos": 10
+  },
+  {
+   "pais": "Inglaterra",
+   "parte": 0.03,
+   "telefono": "+44",
+   "digitos": 10,
+   "formato": "numero_calle",
+   "aficionados": [
+    [
+     "Inglaterra",
+     85
+    ],
+    [
+     "Argentina",
+     3
+    ],
+    [
+     "Brasil",
+     3
+    ],
+    [
+     "España",
+     2.5
+    ],
+    [
+     "Francia",
+     2
+    ],
+    [
+     "México",
+     1.5
+    ],
+    [
+     "Portugal",
+     1
+    ]
+   ],
+   "nombres": [
+    "Oliver",
+    "George",
+    "Harry",
+    "Jack",
+    "Charlie",
+    "Thomas",
+    "James",
+    "William",
+    "Arthur",
+    "Henry",
+    "Noah",
+    "Leo",
+    "Olivia",
+    "Amelia",
+    "Isla",
+    "Ava",
+    "Emily",
+    "Sophia",
+    "Grace",
+    "Mia",
+    "Lily",
+    "Poppy",
+    "Charlotte",
+    "Ella"
+   ],
+   "apellidos": [
+    "Smith",
+    "Jones",
+    "Taylor",
+    "Brown",
+    "Williams",
+    "Wilson",
+    "Johnson",
+    "Davies",
+    "Robinson",
+    "Wright",
+    "Thompson",
+    "Evans",
+    "Walker",
+    "White",
+    "Roberts",
+    "Green",
+    "Hall",
+    "Wood",
+    "Jackson",
+    "Clarke",
+    "Patel",
+    "Khan",
+    "Lewis",
+    "Harris"
+   ],
+   "dos_apellidos": false,
+   "calles": [
+    "Oxford Street",
+    "Regent Street",
+    "Baker Street",
+    "Abbey Road",
+    "Downing Street",
+    "Fleet Street",
+    "Piccadilly",
+    "Bond Street",
+    "High Street",
+    "Victoria Road"
+   ],
+   "colonias": [],
+   "ciudades": [
+    [
+     "London",
+     "SW1A 1AA",
+     "20"
+    ],
+    [
+     "Manchester",
+     "M1 1AE",
+     "161"
+    ],
+    [
+     "Birmingham",
+     "B1 1BB",
+     "121"
+    ],
+    [
+     "Liverpool",
+     "L1 8JQ",
+     "151"
+    ],
+    [
+     "Leeds",
+     "LS1 1UR",
+     "113"
+    ],
+    [
+     "Bristol",
+     "BS1 4TR",
+     "117"
+    ],
+    [
+     "Sheffield",
+     "S1 2HH",
+     "114"
+    ],
+    [
+     "Newcastle upon Tyne",
+     "NE1 4ST",
+     "191"
+    ]
+   ]
+  },
+  {
+   "pais": "Alemania",
+   "parte": 0.026000000000000002,
+   "telefono": "+49",
+   "digitos": 10,
+   "formato": "calle_numero",
+   "aficionados": [
+    [
+     "Alemania",
+     85
+    ],
+    [
+     "Argentina",
+     3
+    ],
+    [
+     "Brasil",
+     3
+    ],
+    [
+     "España",
+     2.5
+    ],
+    [
+     "Francia",
+     2
+    ],
+    [
+     "Inglaterra",
+     2
+    ],
+    [
+     "México",
+     1.5
+    ],
+    [
+     "Portugal",
+     1
+    ]
+   ],
+   "nombres": [
+    "Lukas",
+    "Maximilian",
+    "Paul",
+    "Leon",
+    "Jonas",
+    "Felix",
+    "Noah",
+    "Elias",
+    "Tim",
+    "Julian",
+    "Finn",
+    "Moritz",
+    "Emma",
+    "Mia",
+    "Hannah",
+    "Sofia",
+    "Emilia",
+    "Lina",
+    "Marie",
+    "Lena",
+    "Anna",
+    "Lea",
+    "Laura",
+    "Clara"
+   ],
+   "apellidos": [
+    "Müller",
+    "Schmidt",
+    "Schneider",
+    "Fischer",
+    "Weber",
+    "Meyer",
+    "Wagner",
+    "Becker",
+    "Schulz",
+    "Hoffmann",
+    "Schäfer",
+    "Koch",
+    "Bauer",
+    "Richter",
+    "Klein",
+    "Wolf",
+    "Schröder",
+    "Neumann",
+    "Schwarz",
+    "Zimmermann",
+    "Braun",
+    "Krüger",
+    "Hofmann",
+    "Hartmann"
+   ],
+   "dos_apellidos": false,
+   "calles": [
+    "Friedrichstraße",
+    "Kurfürstendamm",
+    "Unter den Linden",
+    "Maximilianstraße",
+    "Königsallee",
+    "Zeil",
+    "Hauptstraße",
+    "Bahnhofstraße",
+    "Goethestraße",
+    "Schillerstraße"
+   ],
+   "colonias": [],
+   "ciudades": [
+    [
+     "Berlin",
+     "10115",
+     "30"
+    ],
+    [
+     "Hamburg",
+     "20095",
+     "40"
+    ],
+    [
+     "München",
+     "80331",
+     "89"
+    ],
+    [
+     "Köln",
+     "50667",
+     "221"
+    ],
+    [
+     "Frankfurt am Main",
+     "60311",
+     "69"
+    ],
+    [
+     "Stuttgart",
+     "70173",
+     "711"
+    ],
+    [
+     "Düsseldorf",
+     "40213",
+     "211"
+    ],
+    [
+     "Leipzig",
+     "04109",
+     "341"
+    ]
+   ]
+  },
+  {
+   "pais": "Brasil",
+   "parte": 0.024,
+   "telefono": "+55",
+   "digitos": 11,
+   "formato": "calle_numero",
+   "aficionados": [
+    [
+     "Brasil",
+     85
+    ],
+    [
+     "Argentina",
+     3
+    ],
+    [
+     "España",
+     2.5
+    ],
+    [
+     "Francia",
+     2
+    ],
+    [
+     "Inglaterra",
+     2
+    ],
+    [
+     "México",
+     1.5
+    ],
+    [
+     "Portugal",
+     1
+    ]
+   ],
+   "nombres": [
+    "Miguel",
+    "Arthur",
+    "Gabriel",
+    "Lucas",
+    "Pedro",
+    "Matheus",
+    "Rafael",
+    "Gustavo",
+    "Felipe",
+    "Bruno",
+    "Rodrigo",
+    "Tiago",
+    "Helena",
+    "Alice",
+    "Laura",
+    "Maria",
+    "Sofia",
+    "Julia",
+    "Beatriz",
+    "Camila",
+    "Mariana",
+    "Larissa",
+    "Fernanda",
+    "Gabriela"
+   ],
+   "apellidos": [
+    "Silva",
+    "Santos",
+    "Oliveira",
+    "Souza",
+    "Rodrigues",
+    "Ferreira",
+    "Alves",
+    "Pereira",
+    "Lima",
+    "Gomes",
+    "Costa",
+    "Ribeiro",
+    "Martins",
+    "Carvalho",
+    "Almeida",
+    "Lopes",
+    "Soares",
+    "Fernandes",
+    "Vieira",
+    "Barbosa",
+    "Rocha",
+    "Dias",
+    "Nascimento",
+    "Araújo"
+   ],
+   "dos_apellidos": true,
+   "calles": [
+    "Avenida Paulista",
+    "Avenida Atlântica",
+    "Rua Augusta",
+    "Avenida Brasil",
+    "Rua Oscar Freire",
+    "Avenida Brigadeiro Faria Lima",
+    "Avenida Afonso Pena",
+    "Rua da Consolação",
+    "Avenida Presidente Vargas",
+    "Avenida Beira Mar"
+   ],
+   "colonias": [
+    "Copacabana",
+    "Ipanema",
+    "Pinheiros",
+    "Moema",
+    "Savassi",
+    "Batel",
+    "Moinhos de Vento",
+    "Meireles"
+   ],
+   "ciudades": [
+    [
+     "São Paulo",
+     "01001-000",
+     "11"
+    ],
+    [
+     "Rio de Janeiro",
+     "20010-000",
+     "21"
+    ],
+    [
+     "Belo Horizonte",
+     "30110-000",
+     "31"
+    ],
+    [
+     "Brasília",
+     "70040-010",
+     "61"
+    ],
+    [
+     "Salvador",
+     "40010-000",
+     "71"
+    ],
+    [
+     "Curitiba",
+     "80010-000",
+     "41"
+    ],
+    [
+     "Fortaleza",
+     "60010-000",
+     "85"
+    ],
+    [
+     "Porto Alegre",
+     "90010-000",
+     "51"
+    ]
+   ]
+  },
+  {
+   "pais": "España",
+   "parte": 0.022000000000000002,
+   "telefono": "+34",
+   "digitos": 9,
+   "formato": "calle_numero",
+   "aficionados": [
+    [
+     "España",
+     85
+    ],
+    [
+     "Argentina",
+     3
+    ],
+    [
+     "Brasil",
+     3
+    ],
+    [
+     "Francia",
+     2
+    ],
+    [
+     "Inglaterra",
+     2
+    ],
+    [
+     "México",
+     1.5
+    ],
+    [
+     "Portugal",
+     1
+    ]
+   ],
+   "nombres": [
+    "Hugo",
+    "Mateo",
+    "Martín",
+    "Lucas",
+    "Leo",
+    "Daniel",
+    "Alejandro",
+    "Pablo",
+    "Álvaro",
+    "Adrián",
+    "Javier",
+    "Carlos",
+    "Lucía",
+    "Sofía",
+    "Martina",
+    "María",
+    "Julia",
+    "Paula",
+    "Valeria",
+    "Daniela",
+    "Alba",
+    "Carmen",
+    "Sara",
+    "Laura"
+   ],
+   "apellidos": [
+    "García",
+    "Rodríguez",
+    "González",
+    "Fernández",
+    "López",
+    "Martínez",
+    "Sánchez",
+    "Pérez",
+    "Gómez",
+    "Martín",
+    "Jiménez",
+    "Ruiz",
+    "Hernández",
+    "Díaz",
+    "Moreno",
+    "Muñoz",
+    "Álvarez",
+    "Romero",
+    "Alonso",
+    "Gutiérrez",
+    "Navarro",
+    "Torres",
+    "Domínguez",
+    "Vázquez"
+   ],
+   "dos_apellidos": true,
+   "calles": [
+    "Gran Vía",
+    "Paseo de la Castellana",
+    "Calle de Alcalá",
+    "Paseo de Gracia",
+    "Calle Mayor",
+    "Avenida Diagonal",
+    "Calle de Serrano",
+    "Rambla de Cataluña",
+    "Calle de Velázquez",
+    "Avenida de la Constitución"
+   ],
+   "colonias": [],
+   "ciudades": [
+    [
+     "Madrid",
+     "28001",
+     "91"
+    ],
+    [
+     "Barcelona",
+     "08001",
+     "93"
+    ],
+    [
+     "Valencia",
+     "46001",
+     "96"
+    ],
+    [
+     "Sevilla",
+     "41001",
+     "95"
+    ],
+    [
+     "Zaragoza",
+     "50001",
+     "976"
+    ],
+    [
+     "Málaga",
+     "29001",
+     "95"
+    ],
+    [
+     "Bilbao",
+     "48001",
+     "94"
+    ],
+    [
+     "Alicante",
+     "03001",
+     "96"
+    ]
+   ]
+  },
+  {
+   "pais": "Colombia",
+   "parte": 0.02,
+   "telefono": "+57",
+   "digitos": 10,
+   "formato": "calle_numero",
+   "aficionados": [
+    [
+     "Colombia",
+     85
+    ],
+    [
+     "Argentina",
+     3
+    ],
+    [
+     "Brasil",
+     3
+    ],
+    [
+     "España",
+     2.5
+    ],
+    [
+     "Francia",
+     2
+    ],
+    [
+     "Inglaterra",
+     2
+    ],
+    [
+     "México",
+     1.5
+    ],
+    [
+     "Portugal",
+     1
+    ]
+   ],
+   "nombres": [
+    "Santiago",
+    "Mateo",
+    "Sebastián",
+    "Juan",
+    "Andrés",
+    "Camilo",
+    "Nicolás",
+    "Felipe",
+    "Diego",
+    "Alejandro",
+    "Julián",
+    "Samuel",
+    "Sofía",
+    "Valentina",
+    "Isabella",
+    "Mariana",
+    "Camila",
+    "Valeria",
+    "Juliana",
+    "Daniela",
+    "Natalia",
+    "Laura",
+    "Paula",
+    "Gabriela"
+   ],
+   "apellidos": [
+    "Rodríguez",
+    "Martínez",
+    "Gómez",
+    "López",
+    "González",
+    "García",
+    "Hernández",
+    "Sánchez",
+    "Ramírez",
+    "Díaz",
+    "Torres",
+    "Rojas",
+    "Vargas",
+    "Moreno",
+    "Castro",
+    "Ortiz",
+    "Ruiz",
+    "Jiménez",
+    "Álvarez",
+    "Suárez",
+    "Muñoz",
+    "Romero",
+    "Gutiérrez",
+    "Mendoza"
+   ],
+   "dos_apellidos": true,
+   "calles": [
+    "Avenida El Dorado",
+    "Avenida Caracas",
+    "Avenida Boyacá",
+    "Avenida Chile",
+    "Avenida Las Vegas",
+    "Avenida Circunvalar",
+    "Avenida Santander",
+    "Avenida Jiménez",
+    "Avenida Roosevelt",
+    "Autopista Norte"
+   ],
+   "colonias": [
+    "Chapinero",
+    "El Poblado",
+    "Laureles",
+    "Usaquén",
+    "Bocagrande",
+    "El Prado",
+    "Granada",
+    "Teusaquillo"
+   ],
+   "ciudades": [
+    [
+     "Bogotá",
+     "110111",
+     "601"
+    ],
+    [
+     "Medellín",
+     "050001",
+     "604"
+    ],
+    [
+     "Cali",
+     "760001",
+     "602"
+    ],
+    [
+     "Barranquilla",
+     "080001",
+     "605"
+    ],
+    [
+     "Cartagena",
+     "130001",
+     "605"
+    ],
+    [
+     "Bucaramanga",
+     "680001",
+     "607"
+    ],
+    [
+     "Pereira",
+     "660001",
+     "606"
+    ],
+    [
+     "Santa Marta",
+     "470001",
+     "605"
+    ]
+   ]
+  },
+  {
+   "pais": "Argentina",
+   "parte": 0.02,
+   "telefono": "+54",
+   "digitos": 10,
+   "formato": "calle_numero",
+   "aficionados": [
+    [
+     "Argentina",
+     85
+    ],
+    [
+     "Brasil",
+     3
+    ],
+    [
+     "España",
+     2.5
+    ],
+    [
+     "Francia",
+     2
+    ],
+    [
+     "Inglaterra",
+     2
+    ],
+    [
+     "México",
+     1.5
+    ],
+    [
+     "Portugal",
+     1
+    ]
+   ],
+   "nombres": [
+    "Mateo",
+    "Bautista",
+    "Juan",
+    "Santiago",
+    "Benjamín",
+    "Tomás",
+    "Joaquín",
+    "Nicolás",
+    "Agustín",
+    "Lucas",
+    "Ignacio",
+    "Federico",
+    "Sofía",
+    "Martina",
+    "Valentina",
+    "Lucía",
+    "Camila",
+    "Emilia",
+    "Victoria",
+    "Florencia",
+    "Julieta",
+    "Milagros",
+    "Paula",
+    "Agustina"
+   ],
+   "apellidos": [
+    "González",
+    "Rodríguez",
+    "Gómez",
+    "Fernández",
+    "López",
+    "Díaz",
+    "Martínez",
+    "Pérez",
+    "García",
+    "Sánchez",
+    "Romero",
+    "Sosa",
+    "Álvarez",
+    "Torres",
+    "Ruiz",
+    "Ramírez",
+    "Flores",
+    "Benítez",
+    "Acosta",
+    "Medina",
+    "Herrera",
+    "Suárez",
+    "Aguirre",
+    "Giménez"
+   ],
+   "dos_apellidos": true,
+   "calles": [
+    "Avenida Corrientes",
+    "Avenida Santa Fe",
+    "Avenida de Mayo",
+    "Avenida Rivadavia",
+    "Avenida Córdoba",
+    "Avenida Libertador",
+    "Avenida Belgrano",
+    "Calle Florida",
+    "Avenida San Martín",
+    "Avenida Independencia"
+   ],
+   "colonias": [],
+   "ciudades": [
+    [
+     "Buenos Aires",
+     "C1001",
+     "11"
+    ],
+    [
+     "Córdoba",
+     "X5000",
+     "351"
+    ],
+    [
+     "Rosario",
+     "S2000",
+     "341"
+    ],
+    [
+     "Mendoza",
+     "M5500",
+     "261"
+    ],
+    [
+     "La Plata",
+     "B1900",
+     "221"
+    ],
+    [
+     "San Miguel de Tucumán",
+     "T4000",
+     "381"
+    ],
+    [
+     "Mar del Plata",
+     "B7600",
+     "223"
+    ],
+    [
+     "Salta",
+     "A4400",
+     "387"
+    ]
+   ]
+  },
+  {
+   "pais": "Francia",
+   "parte": 0.018000000000000002,
+   "telefono": "+33",
+   "digitos": 9,
+   "formato": "numero_calle",
+   "aficionados": [
+    [
+     "Francia",
+     85
+    ],
+    [
+     "Argentina",
+     3
+    ],
+    [
+     "Brasil",
+     3
+    ],
+    [
+     "España",
+     2.5
+    ],
+    [
+     "Inglaterra",
+     2
+    ],
+    [
+     "México",
+     1.5
+    ],
+    [
+     "Portugal",
+     1
+    ]
+   ],
+   "nombres": [
+    "Gabriel",
+    "Léo",
+    "Raphaël",
+    "Arthur",
+    "Louis",
+    "Lucas",
+    "Adam",
+    "Jules",
+    "Hugo",
+    "Maël",
+    "Nathan",
+    "Thomas",
+    "Emma",
+    "Jade",
+    "Louise",
+    "Alice",
+    "Chloé",
+    "Léa",
+    "Manon",
+    "Rose",
+    "Anna",
+    "Camille",
+    "Sarah",
+    "Juliette"
+   ],
+   "apellidos": [
+    "Martin",
+    "Bernard",
+    "Thomas",
+    "Petit",
+    "Robert",
+    "Richard",
+    "Durand",
+    "Dubois",
+    "Moreau",
+    "Laurent",
+    "Simon",
+    "Michel",
+    "Lefebvre",
+    "Leroy",
+    "Roux",
+    "David",
+    "Bertrand",
+    "Morel",
+    "Fournier",
+    "Girard",
+    "Bonnet",
+    "Dupont",
+    "Lambert",
+    "Fontaine"
+   ],
+   "dos_apellidos": false,
+   "calles": [
+    "Rue de Rivoli",
+    "Avenue des Champs-Élysées",
+    "Boulevard Saint-Germain",
+    "Boulevard Haussmann",
+    "Rue du Faubourg Saint-Honoré",
+    "Avenue Montaigne",
+    "Rue Victor Hugo",
+    "Avenue Jean Jaurès",
+    "Rue de la République",
+    "Rue Nationale"
+   ],
+   "colonias": [],
+   "ciudades": [
+    [
+     "Paris",
+     "75001",
+     "1"
+    ],
+    [
+     "Marseille",
+     "13001",
+     "4"
+    ],
+    [
+     "Lyon",
+     "69001",
+     "4"
+    ],
+    [
+     "Toulouse",
+     "31000",
+     "5"
+    ],
+    [
+     "Nice",
+     "06000",
+     "4"
+    ],
+    [
+     "Nantes",
+     "44000",
+     "2"
+    ],
+    [
+     "Strasbourg",
+     "67000",
+     "3"
+    ],
+    [
+     "Bordeaux",
+     "33000",
+     "5"
+    ]
+   ]
+  },
+  {
+   "pais": "Portugal",
+   "parte": 0.01,
+   "telefono": "+351",
+   "digitos": 9,
+   "formato": "calle_numero",
+   "aficionados": [
+    [
+     "Portugal",
+     85
+    ],
+    [
+     "Argentina",
+     3
+    ],
+    [
+     "Brasil",
+     3
+    ],
+    [
+     "España",
+     2.5
+    ],
+    [
+     "Francia",
+     2
+    ],
+    [
+     "Inglaterra",
+     2
+    ],
+    [
+     "México",
+     1.5
+    ]
+   ],
+   "nombres": [
+    "João",
+    "Francisco",
+    "Santiago",
+    "Afonso",
+    "Duarte",
+    "Tomás",
+    "Rodrigo",
+    "Martim",
+    "Lourenço",
+    "Gabriel",
+    "Diogo",
+    "Pedro",
+    "Maria",
+    "Leonor",
+    "Matilde",
+    "Beatriz",
+    "Carolina",
+    "Mariana",
+    "Inês",
+    "Sofia",
+    "Margarida",
+    "Lara",
+    "Francisca",
+    "Catarina"
+   ],
+   "apellidos": [
+    "Silva",
+    "Santos",
+    "Ferreira",
+    "Pereira",
+    "Oliveira",
+    "Costa",
+    "Rodrigues",
+    "Martins",
+    "Jesus",
+    "Sousa",
+    "Fernandes",
+    "Gonçalves",
+    "Gomes",
+    "Lopes",
+    "Marques",
+    "Alves",
+    "Almeida",
+    "Ribeiro",
+    "Pinto",
+    "Carvalho",
+    "Teixeira",
+    "Moreira",
+    "Correia",
+    "Mendes"
+   ],
+   "dos_apellidos": false,
+   "calles": [
+    "Avenida da Liberdade",
+    "Rua Augusta",
+    "Rua de Santa Catarina",
+    "Avenida dos Aliados",
+    "Rua Garrett",
+    "Avenida da Boavista",
+    "Rua do Ouro",
+    "Avenida da República",
+    "Rua da Prata",
+    "Avenida Almirante Reis"
+   ],
+   "colonias": [],
+   "ciudades": [
+    [
+     "Lisboa",
+     "1100-148",
+     "21"
+    ],
+    [
+     "Porto",
+     "4000-007",
+     "22"
+    ],
+    [
+     "Coimbra",
+     "3000-001",
+     "239"
+    ],
+    [
+     "Braga",
+     "4700-001",
+     "253"
+    ],
+    [
+     "Faro",
+     "8000-001",
+     "289"
+    ],
+    [
+     "Aveiro",
+     "3800-001",
+     "234"
+    ],
+    [
+     "Évora",
+     "7000-001",
+     "266"
+    ],
+    [
+     "Funchal",
+     "9000-001",
+     "291"
+    ]
+   ]
+  },
+  {
+   "pais": "Países Bajos",
+   "parte": 0.01,
+   "telefono": "+31",
+   "digitos": 9,
+   "formato": "calle_numero",
+   "aficionados": [
+    [
+     "Países Bajos",
+     85
+    ],
+    [
+     "Argentina",
+     3
+    ],
+    [
+     "Brasil",
+     3
+    ],
+    [
+     "España",
+     2.5
+    ],
+    [
+     "Francia",
+     2
+    ],
+    [
+     "Inglaterra",
+     2
+    ],
+    [
+     "México",
+     1.5
+    ],
+    [
+     "Portugal",
+     1
+    ]
+   ],
+   "nombres": [
+    "Noah",
+    "Sem",
+    "Lucas",
+    "Levi",
+    "Finn",
+    "Daan",
+    "Milan",
+    "Bram",
+    "Jesse",
+    "Luuk",
+    "Thijs",
+    "Stijn",
+    "Emma",
+    "Julia",
+    "Mila",
+    "Sophie",
+    "Zoë",
+    "Tess",
+    "Sara",
+    "Lotte",
+    "Anna",
+    "Eva",
+    "Noor",
+    "Fleur"
+   ],
+   "apellidos": [
+    "De Jong",
+    "Jansen",
+    "De Vries",
+    "Van den Berg",
+    "Van Dijk",
+    "Bakker",
+    "Janssen",
+    "Visser",
+    "Smit",
+    "Meijer",
+    "De Boer",
+    "Mulder",
+    "De Groot",
+    "Bos",
+    "Vos",
+    "Peters",
+    "Hendriks",
+    "Van Leeuwen",
+    "Dekker",
+    "Brouwer",
+    "De Wit",
+    "Dijkstra",
+    "Smits",
+    "De Graaf"
+   ],
+   "dos_apellidos": false,
+   "calles": [
+    "Kalverstraat",
+    "Herengracht",
+    "Keizersgracht",
+    "Prinsengracht",
+    "Coolsingel",
+    "Lijnbaan",
+    "Oudegracht",
+    "Lange Voorhout",
+    "Damrak",
+    "Spuistraat"
+   ],
+   "colonias": [],
+   "ciudades": [
+    [
+     "Amsterdam",
+     "1012 JS",
+     "20"
+    ],
+    [
+     "Rotterdam",
+     "3011 AA",
+     "10"
+    ],
+    [
+     "Den Haag",
+     "2511 AA",
+     "70"
+    ],
+    [
+     "Utrecht",
+     "3511 AA",
+     "30"
+    ],
+    [
+     "Eindhoven",
+     "5611 AA",
+     "40"
+    ],
+    [
+     "Groningen",
+     "9711 AA",
+     "50"
+    ],
+    [
+     "Tilburg",
+     "5011 AA",
+     "13"
+    ],
+    [
+     "Haarlem",
+     "2011 AA",
+     "23"
+    ]
+   ]
+  },
+  {
+   "pais": "Japón",
+   "parte": 0.01,
+   "telefono": "+81",
+   "digitos": 10,
+   "formato": "calle_numero",
+   "aficionados": [
+    [
+     "Japón",
+     85
+    ],
+    [
+     "Argentina",
+     3
+    ],
+    [
+     "Brasil",
+     3
+    ],
+    [
+     "España",
+     2.5
+    ],
+    [
+     "Francia",
+     2
+    ],
+    [
+     "Inglaterra",
+     2
+    ],
+    [
+     "México",
+     1.5
+    ],
+    [
+     "Portugal",
+     1
+    ]
+   ],
+   "nombres": [
+    "Haruto",
+    "Ren",
+    "Minato",
+    "Yuto",
+    "Sota",
+    "Kaito",
+    "Asahi",
+    "Takumi",
+    "Kenji",
+    "Daiki",
+    "Hiroto",
+    "Ryota",
+    "Himari",
+    "Hina",
+    "Mei",
+    "Yui",
+    "Aoi",
+    "Sakura",
+    "Rin",
+    "Akari",
+    "Koharu",
+    "Yuna",
+    "Haruka",
+    "Nanami"
+   ],
+   "apellidos": [
+    "Sato",
+    "Suzuki",
+    "Takahashi",
+    "Tanaka",
+    "Watanabe",
+    "Ito",
+    "Yamamoto",
+    "Nakamura",
+    "Kobayashi",
+    "Kato",
+    "Yoshida",
+    "Yamada",
+    "Sasaki",
+    "Yamaguchi",
+    "Matsumoto",
+    "Inoue",
+    "Kimura",
+    "Hayashi",
+    "Shimizu",
+    "Yamazaki",
+    "Mori",
+    "Abe",
+    "Ikeda",
+    "Hashimoto"
+   ],
+   "dos_apellidos": false,
+   "calles": [
+    "Omotesando",
+    "Chuo-dori",
+    "Meiji-dori",
+    "Showa-dori",
+    "Midosuji",
+    "Shijo-dori",
+    "Kawaramachi-dori",
+    "Kokusai-dori",
+    "Watanabe-dori",
+    "Aoyama-dori"
+   ],
+   "colonias": [
+    "Shibuya",
+    "Shinjuku",
+    "Ginza",
+    "Roppongi",
+    "Asakusa",
+    "Akihabara",
+    "Namba",
+    "Gion"
+   ],
+   "ciudades": [
+    [
+     "Tokyo",
+     "100-0001",
+     "3"
+    ],
+    [
+     "Yokohama",
+     "220-0001",
+     "45"
+    ],
+    [
+     "Osaka",
+     "530-0001",
+     "6"
+    ],
+    [
+     "Nagoya",
+     "460-0001",
+     "52"
+    ],
+    [
+     "Sapporo",
+     "060-0001",
+     "11"
+    ],
+    [
+     "Fukuoka",
+     "810-0001",
+     "92"
+    ],
+    [
+     "Kobe",
+     "650-0001",
+     "78"
+    ],
+    [
+     "Kyoto",
+     "600-8001",
+     "75"
+    ]
+   ]
+  },
+  {
+   "pais": "República de Corea",
+   "parte": 0.01,
+   "telefono": "+82",
+   "digitos": 10,
+   "formato": "calle_numero",
+   "aficionados": [
+    [
+     "República de Corea",
+     85
+    ],
+    [
+     "Argentina",
+     3
+    ],
+    [
+     "Brasil",
+     3
+    ],
+    [
+     "España",
+     2.5
+    ],
+    [
+     "Francia",
+     2
+    ],
+    [
+     "Inglaterra",
+     2
+    ],
+    [
+     "México",
+     1.5
+    ],
+    [
+     "Portugal",
+     1
+    ]
+   ],
+   "nombres": [
+    "Min-jun",
+    "Seo-jun",
+    "Do-yun",
+    "Ha-jun",
+    "Ju-won",
+    "Ji-ho",
+    "Hyun-woo",
+    "Jun-seo",
+    "Ye-jun",
+    "Tae-hyun",
+    "Ji-hoon",
+    "Seung-min",
+    "Seo-yeon",
+    "Seo-yun",
+    "Ji-woo",
+    "Ha-eun",
+    "Ha-yun",
+    "Min-seo",
+    "Ji-yoon",
+    "Soo-jin",
+    "Ye-jin",
+    "Eun-ji",
+    "Ji-hye",
+    "Da-hye"
+   ],
+   "apellidos": [
+    "Kim",
+    "Lee",
+    "Park",
+    "Choi",
+    "Jung",
+    "Kang",
+    "Cho",
+    "Yoon",
+    "Jang",
+    "Lim",
+    "Han",
+    "Oh",
+    "Seo",
+    "Shin",
+    "Kwon",
+    "Hwang",
+    "Ahn",
+    "Song",
+    "Jeon",
+    "Hong",
+    "Yoo",
+    "Ko",
+    "Moon",
+    "Yang"
+   ],
+   "dos_apellidos": false,
+   "calles": [
+    "Sejong-daero",
+    "Teheran-ro",
+    "Gangnam-daero",
+    "Jong-ro",
+    "Eulji-ro",
+    "Itaewon-ro",
+    "Banpo-daero",
+    "Olympic-ro",
+    "Dongdaegu-ro",
+    "Jungang-daero"
+   ],
+   "colonias": [
+    "Gangnam",
+    "Hongdae",
+    "Itaewon",
+    "Myeongdong",
+    "Insadong",
+    "Jamsil",
+    "Haeundae",
+    "Seomyeon"
+   ],
+   "ciudades": [
+    [
+     "Seoul",
+     "03141",
+     "2"
+    ],
+    [
+     "Busan",
+     "48058",
+     "51"
+    ],
+    [
+     "Incheon",
+     "21554",
+     "32"
+    ],
+    [
+     "Daegu",
+     "41911",
+     "53"
+    ],
+    [
+     "Daejeon",
+     "35242",
+     "42"
+    ],
+    [
+     "Gwangju",
+     "61945",
+     "62"
+    ],
+    [
+     "Ulsan",
+     "44675",
+     "52"
+    ],
+    [
+     "Suwon",
+     "16490",
+     "31"
+    ]
+   ]
+  },
+  {
+   "pais": "Ecuador",
+   "parte": 0.01,
+   "telefono": "+593",
+   "digitos": 9,
+   "formato": "calle_numero",
+   "aficionados": [
+    [
+     "Ecuador",
+     85
+    ],
+    [
+     "Argentina",
+     3
+    ],
+    [
+     "Brasil",
+     3
+    ],
+    [
+     "España",
+     2.5
+    ],
+    [
+     "Francia",
+     2
+    ],
+    [
+     "Inglaterra",
+     2
+    ],
+    [
+     "México",
+     1.5
+    ],
+    [
+     "Portugal",
+     1
+    ]
+   ],
+   "nombres": [
+    "Mateo",
+    "Sebastián",
+    "Santiago",
+    "Nicolás",
+    "Andrés",
+    "José",
+    "Luis",
+    "Carlos",
+    "Diego",
+    "Alejandro",
+    "Gabriel",
+    "Daniel",
+    "Sofía",
+    "Valentina",
+    "Camila",
+    "Gabriela",
+    "Valeria",
+    "María",
+    "Daniela",
+    "Paula",
+    "Alejandra",
+    "Andrea",
+    "Natalia",
+    "Carolina"
+   ],
+   "apellidos": [
+    "Zambrano",
+    "Sánchez",
+    "García",
+    "Rodríguez",
+    "López",
+    "Martínez",
+    "Torres",
+    "Mendoza",
+    "Vera",
+    "Cedeño",
+    "Chávez",
+    "Macías",
+    "Salazar",
+    "Morales",
+    "Paredes",
+    "Espinoza",
+    "Herrera",
+    "Castro",
+    "Flores",
+    "Pérez",
+    "Silva",
+    "Andrade",
+    "Cevallos",
+    "Vásquez"
+   ],
+   "dos_apellidos": true,
+   "calles": [
+    "Avenida Amazonas",
+    "Avenida Naciones Unidas",
+    "Avenida Shyris",
+    "Avenida Patria",
+    "Avenida Nueve de Octubre",
+    "Malecón Simón Bolívar",
+    "Avenida Francisco de Orellana",
+    "Avenida González Suárez",
+    "Avenida Gran Colombia",
+    "Avenida Remigio Crespo"
+   ],
+   "colonias": [
+    "La Mariscal",
+    "Cumbayá",
+    "González Suárez",
+    "Urdesa",
+    "Samborondón",
+    "Las Peñas",
+    "El Batán",
+    "Miraflores"
+   ],
+   "ciudades": [
+    [
+     "Quito",
+     "170150",
+     "2"
+    ],
+    [
+     "Guayaquil",
+     "090150",
+     "4"
+    ],
+    [
+     "Cuenca",
+     "010150",
+     "7"
+    ],
+    [
+     "Santo Domingo",
+     "230150",
+     "2"
+    ],
+    [
+     "Ambato",
+     "180150",
+     "3"
+    ],
+    [
+     "Manta",
+     "130201",
+     "5"
+    ],
+    [
+     "Portoviejo",
+     "130105",
+     "5"
+    ],
+    [
+     "Loja",
+     "110150",
+     "7"
+    ]
+   ]
+  },
+  {
+   "pais": "Uruguay",
+   "parte": 0.01,
+   "telefono": "+598",
+   "digitos": 8,
+   "formato": "calle_numero",
+   "aficionados": [
+    [
+     "Uruguay",
+     85
+    ],
+    [
+     "Argentina",
+     3
+    ],
+    [
+     "Brasil",
+     3
+    ],
+    [
+     "España",
+     2.5
+    ],
+    [
+     "Francia",
+     2
+    ],
+    [
+     "Inglaterra",
+     2
+    ],
+    [
+     "México",
+     1.5
+    ],
+    [
+     "Portugal",
+     1
+    ]
+   ],
+   "nombres": [
+    "Mateo",
+    "Santiago",
+    "Lucas",
+    "Joaquín",
+    "Benjamín",
+    "Agustín",
+    "Juan",
+    "Martín",
+    "Nicolás",
+    "Federico",
+    "Ignacio",
+    "Tomás",
+    "Sofía",
+    "Valentina",
+    "Lucía",
+    "Martina",
+    "Julieta",
+    "Camila",
+    "Emilia",
+    "Victoria",
+    "Agustina",
+    "Florencia",
+    "Paula",
+    "Carolina"
+   ],
+   "apellidos": [
+    "Rodríguez",
+    "González",
+    "Martínez",
+    "Fernández",
+    "García",
+    "López",
+    "Pérez",
+    "Silva",
+    "Sosa",
+    "Pereira",
+    "Díaz",
+    "Suárez",
+    "Gómez",
+    "Techera",
+    "Núñez",
+    "Bentancor",
+    "Cabrera",
+    "Machado",
+    "Méndez",
+    "Olivera",
+    "Acosta",
+    "Morales",
+    "Torres",
+    "Ramírez"
+   ],
+   "dos_apellidos": true,
+   "calles": [
+    "Avenida Dieciocho de Julio",
+    "Rambla República del Perú",
+    "Avenida Italia",
+    "Bulevar Artigas",
+    "Avenida Brasil",
+    "Avenida Rivera",
+    "Avenida Libertador",
+    "Calle Sarandí",
+    "Avenida Ocho de Octubre",
+    "Bulevar España"
+   ],
+   "colonias": [],
+   "ciudades": [
+    [
+     "Montevideo",
+     "11000",
+     "2"
+    ],
+    [
+     "Salto",
+     "50000",
+     "473"
+    ],
+    [
+     "Paysandú",
+     "60000",
+     "472"
+    ],
+    [
+     "Las Piedras",
+     "90200",
+     "2"
+    ],
+    [
+     "Rivera",
+     "40000",
+     "462"
+    ],
+    [
+     "Maldonado",
+     "20000",
+     "42"
+    ],
+    [
+     "Tacuarembó",
+     "45000",
+     "463"
+    ],
+    [
+     "Melo",
+     "37000",
+     "464"
+    ]
+   ]
+  },
+  {
+   "pais": "Marruecos",
+   "parte": 0.01,
+   "telefono": "+212",
+   "digitos": 9,
+   "formato": "calle_numero",
+   "aficionados": [
+    [
+     "Marruecos",
+     85
+    ],
+    [
+     "Argentina",
+     3
+    ],
+    [
+     "Brasil",
+     3
+    ],
+    [
+     "España",
+     2.5
+    ],
+    [
+     "Francia",
+     2
+    ],
+    [
+     "Inglaterra",
+     2
+    ],
+    [
+     "México",
+     1.5
+    ],
+    [
+     "Portugal",
+     1
+    ]
+   ],
+   "nombres": [
+    "Mohamed",
+    "Youssef",
+    "Amine",
+    "Mehdi",
+    "Omar",
+    "Hamza",
+    "Karim",
+    "Rachid",
+    "Tariq",
+    "Samir",
+    "Adam",
+    "Rayan",
+    "Fatima",
+    "Salma",
+    "Khadija",
+    "Sara",
+    "Yasmine",
+    "Nadia",
+    "Amina",
+    "Meriem",
+    "Imane",
+    "Sofia",
+    "Zineb",
+    "Kenza"
+   ],
+   "apellidos": [
+    "Alami",
+    "Bennani",
+    "El Idrissi",
+    "Tazi",
+    "Berrada",
+    "Fassi",
+    "Benjelloun",
+    "Chraibi",
+    "Lahlou",
+    "Kettani",
+    "Benali",
+    "Mansouri",
+    "Alaoui",
+    "Bennis",
+    "Tahiri",
+    "El Amrani",
+    "Filali",
+    "Ziani",
+    "Idrissi",
+    "Bouazza",
+    "Amrani",
+    "Chaoui",
+    "Skalli",
+    "Kadiri"
+   ],
+   "dos_apellidos": false,
+   "calles": [
+    "Avenue Mohammed V",
+    "Boulevard d'Anfa",
+    "Boulevard Zerktouni",
+    "Avenue Hassan II",
+    "Avenue des Forces Armées Royales",
+    "Boulevard Rachidi",
+    "Avenue Allal Ben Abdellah",
+    "Boulevard Massira Al Khadra",
+    "Avenue Fal Ould Oumeir",
+    "Rue de la Liberté"
+   ],
+   "colonias": [
+    "Maarif",
+    "Agdal",
+    "Gueliz",
+    "Anfa",
+    "Hassan",
+    "Hay Riad",
+    "Sidi Belyout",
+    "Hivernage"
+   ],
+   "ciudades": [
+    [
+     "Casablanca",
+     "20000",
+     "522"
+    ],
+    [
+     "Rabat",
+     "10000",
+     "537"
+    ],
+    [
+     "Marrakech",
+     "40000",
+     "524"
+    ],
+    [
+     "Fès",
+     "30000",
+     "535"
+    ],
+    [
+     "Tanger",
+     "90000",
+     "539"
+    ],
+    [
+     "Agadir",
+     "80000",
+     "528"
+    ],
+    [
+     "Meknès",
+     "50000",
+     "535"
+    ],
+    [
+     "Oujda",
+     "60000",
+     "536"
+    ]
+   ]
+  },
+  {
+   "pais": "Bélgica",
+   "parte": 0.01,
+   "telefono": "+32",
+   "digitos": 9,
+   "formato": "calle_numero",
+   "aficionados": [
+    [
+     "Bélgica",
+     85
+    ],
+    [
+     "Argentina",
+     3
+    ],
+    [
+     "Brasil",
+     3
+    ],
+    [
+     "España",
+     2.5
+    ],
+    [
+     "Francia",
+     2
+    ],
+    [
+     "Inglaterra",
+     2
+    ],
+    [
+     "México",
+     1.5
+    ],
+    [
+     "Portugal",
+     1
+    ]
+   ],
+   "nombres": [
+    "Arthur",
+    "Noah",
+    "Lucas",
+    "Louis",
+    "Liam",
+    "Jules",
+    "Adam",
+    "Victor",
+    "Thomas",
+    "Maxime",
+    "Nathan",
+    "Matteo",
+    "Emma",
+    "Olivia",
+    "Louise",
+    "Mila",
+    "Alice",
+    "Lina",
+    "Sofia",
+    "Elena",
+    "Ella",
+    "Juliette",
+    "Camille",
+    "Laura"
+   ],
+   "apellidos": [
+    "Peeters",
+    "Janssens",
+    "Maes",
+    "Jacobs",
+    "Mertens",
+    "Willems",
+    "Claes",
+    "Goossens",
+    "Wouters",
+    "De Smet",
+    "Vermeulen",
+    "Pauwels",
+    "Dubois",
+    "Hermans",
+    "Aerts",
+    "Michiels",
+    "Lambert",
+    "Martens",
+    "De Vries",
+    "Van Damme",
+    "Coppens",
+    "Bogaert",
+    "De Clercq",
+    "Dupont"
+   ],
+   "dos_apellidos": false,
+   "calles": [
+    "Avenue Louise",
+    "Rue Neuve",
+    "Meir",
+    "Grand-Place",
+    "Rue Royale",
+    "Chaussée de Waterloo",
+    "Avenue de Tervueren",
+    "Rue de la Loi",
+    "Bondgenotenlaan",
+    "Veldstraat"
+   ],
+   "colonias": [],
+   "ciudades": [
+    [
+     "Bruxelles",
+     "1000",
+     "2"
+    ],
+    [
+     "Antwerpen",
+     "2000",
+     "3"
+    ],
+    [
+     "Gent",
+     "9000",
+     "9"
+    ],
+    [
+     "Charleroi",
+     "6000",
+     "71"
+    ],
+    [
+     "Liège",
+     "4000",
+     "4"
+    ],
+    [
+     "Brugge",
+     "8000",
+     "50"
+    ],
+    [
+     "Namur",
+     "5000",
+     "81"
+    ],
+    [
+     "Leuven",
+     "3000",
+     "16"
+    ]
+   ]
+  },
+  {
+   "pais": "Croacia",
+   "parte": 0.005,
+   "telefono": "+385",
+   "digitos": 9,
+   "formato": "calle_numero",
+   "aficionados": [
+    [
+     "Croacia",
+     85
+    ],
+    [
+     "Argentina",
+     3
+    ],
+    [
+     "Brasil",
+     3
+    ],
+    [
+     "España",
+     2.5
+    ],
+    [
+     "Francia",
+     2
+    ],
+    [
+     "Inglaterra",
+     2
+    ],
+    [
+     "México",
+     1.5
+    ],
+    [
+     "Portugal",
+     1
+    ]
+   ],
+   "nombres": [
+    "Luka",
+    "Ivan",
+    "Marko",
+    "Josip",
+    "Filip",
+    "Tomislav",
+    "Petar",
+    "Matej",
+    "Ante",
+    "David",
+    "Karlo",
+    "Jakov",
+    "Ana",
+    "Marija",
+    "Ivana",
+    "Lucija",
+    "Petra",
+    "Mia",
+    "Sara",
+    "Ema",
+    "Lana",
+    "Nika",
+    "Elena",
+    "Marta"
+   ],
+   "apellidos": [
+    "Horvat",
+    "Kovačević",
+    "Babić",
+    "Marić",
+    "Jurić",
+    "Novak",
+    "Kovačić",
+    "Knežević",
+    "Vuković",
+    "Marković",
+    "Petrović",
+    "Matić",
+    "Tomić",
+    "Pavlović",
+    "Kovač",
+    "Božić",
+    "Blažević",
+    "Grgić",
+    "Pavić",
+    "Radić",
+    "Šimić",
+    "Perić",
+    "Lovrić",
+    "Vidović"
+   ],
+   "dos_apellidos": false,
+   "calles": [
+    "Ilica",
+    "Vukovarska ulica",
+    "Savska cesta",
+    "Maksimirska cesta",
+    "Frankopanska ulica",
+    "Gundulićeva ulica",
+    "Marmontova ulica",
+    "Riva",
+    "Korzo",
+    "Stradun"
+   ],
+   "colonias": [],
+   "ciudades": [
+    [
+     "Zagreb",
+     "10000",
+     "1"
+    ],
+    [
+     "Split",
+     "21000",
+     "21"
+    ],
+    [
+     "Rijeka",
+     "51000",
+     "51"
+    ],
+    [
+     "Osijek",
+     "31000",
+     "31"
+    ],
+    [
+     "Zadar",
+     "23000",
+     "23"
+    ],
+    [
+     "Pula",
+     "52100",
+     "52"
+    ],
+    [
+     "Slavonski Brod",
+     "35000",
+     "35"
+    ],
+    [
+     "Dubrovnik",
+     "20000",
+     "20"
+    ]
+   ]
+  },
+  {
+   "pais": "Suiza",
+   "parte": 0.005,
+   "telefono": "+41",
+   "digitos": 9,
+   "formato": "calle_numero",
+   "aficionados": [
+    [
+     "Suiza",
+     85
+    ],
+    [
+     "Argentina",
+     3
+    ],
+    [
+     "Brasil",
+     3
+    ],
+    [
+     "España",
+     2.5
+    ],
+    [
+     "Francia",
+     2
+    ],
+    [
+     "Inglaterra",
+     2
+    ],
+    [
+     "México",
+     1.5
+    ],
+    [
+     "Portugal",
+     1
+    ]
+   ],
+   "nombres": [
+    "Lukas",
+    "Noah",
+    "Matteo",
+    "Leon",
+    "Luca",
+    "Liam",
+    "Jonas",
+    "Julian",
+    "David",
+    "Marc",
+    "Thomas",
+    "Daniel",
+    "Emma",
+    "Mia",
+    "Sofia",
+    "Elena",
+    "Emilia",
+    "Lea",
+    "Laura",
+    "Anna",
+    "Sarah",
+    "Julia",
+    "Lena",
+    "Nina"
+   ],
+   "apellidos": [
+    "Müller",
+    "Meier",
+    "Schmid",
+    "Keller",
+    "Weber",
+    "Huber",
+    "Schneider",
+    "Meyer",
+    "Steiner",
+    "Fischer",
+    "Gerber",
+    "Brunner",
+    "Baumann",
+    "Frei",
+    "Zimmermann",
+    "Widmer",
+    "Moser",
+    "Wyss",
+    "Graf",
+    "Roth",
+    "Schmidlin",
+    "Kaufmann",
+    "Bieri",
+    "Rochat"
+   ],
+   "dos_apellidos": false,
+   "calles": [
+    "Bahnhofstrasse",
+    "Rue du Rhône",
+    "Marktgasse",
+    "Kramgasse",
+    "Freie Strasse",
+    "Seefeldstrasse",
+    "Limmatquai",
+    "Avenue de la Gare",
+    "Via Nassa",
+    "Pilatusstrasse"
+   ],
+   "colonias": [],
+   "ciudades": [
+    [
+     "Zürich",
+     "8001",
+     "44"
+    ],
+    [
+     "Genève",
+     "1201",
+     "22"
+    ],
+    [
+     "Basel",
+     "4001",
+     "61"
+    ],
+    [
+     "Lausanne",
+     "1003",
+     "21"
+    ],
+    [
+     "Bern",
+     "3011",
+     "31"
+    ],
+    [
+     "Winterthur",
+     "8400",
+     "52"
+    ],
+    [
+     "Luzern",
+     "6003",
+     "41"
+    ],
+    [
+     "Lugano",
+     "6900",
+     "91"
+    ]
+   ]
+  },
+  {
+   "pais": "Australia",
+   "parte": 0.005,
+   "telefono": "+61",
+   "digitos": 9,
+   "formato": "numero_calle",
+   "aficionados": [
+    [
+     "Australia",
+     85
+    ],
+    [
+     "Argentina",
+     3
+    ],
+    [
+     "Brasil",
+     3
+    ],
+    [
+     "España",
+     2.5
+    ],
+    [
+     "Francia",
+     2
+    ],
+    [
+     "Inglaterra",
+     2
+    ],
+    [
+     "México",
+     1.5
+    ],
+    [
+     "Portugal",
+     1
+    ]
+   ],
+   "nombres": [
+    "Oliver",
+    "Noah",
+    "Jack",
+    "William",
+    "Leo",
+    "Lucas",
+    "Thomas",
+    "Henry",
+    "Charlie",
+    "Liam",
+    "James",
+    "Ethan",
+    "Charlotte",
+    "Amelia",
+    "Isla",
+    "Olivia",
+    "Mia",
+    "Ava",
+    "Grace",
+    "Chloe",
+    "Ella",
+    "Willow",
+    "Harper",
+    "Sophie"
+   ],
+   "apellidos": [
+    "Smith",
+    "Jones",
+    "Williams",
+    "Brown",
+    "Wilson",
+    "Taylor",
+    "Johnson",
+    "White",
+    "Martin",
+    "Anderson",
+    "Thompson",
+    "Nguyen",
+    "Thomas",
+    "Walker",
+    "Harris",
+    "Lee",
+    "Ryan",
+    "Robinson",
+    "Kelly",
+    "King",
+    "Davis",
+    "Wright",
+    "Evans",
+    "Roberts"
+   ],
+   "dos_apellidos": false,
+   "calles": [
+    "George Street",
+    "Pitt Street",
+    "Collins Street",
+    "Bourke Street",
+    "Flinders Street",
+    "Queen Street",
+    "Hay Street",
+    "King William Street",
+    "Northbourne Avenue",
+    "Macquarie Street"
+   ],
+   "colonias": [],
+   "ciudades": [
+    [
+     "Sydney",
+     "2000",
+     "2"
+    ],
+    [
+     "Melbourne",
+     "3000",
+     "3"
+    ],
+    [
+     "Brisbane",
+     "4000",
+     "7"
+    ],
+    [
+     "Perth",
+     "6000",
+     "8"
+    ],
+    [
+     "Adelaide",
+     "5000",
+     "8"
+    ],
+    [
+     "Canberra",
+     "2601",
+     "2"
+    ],
+    [
+     "Hobart",
+     "7000",
+     "3"
+    ],
+    [
+     "Darwin",
+     "0800",
+     "8"
+    ]
+   ]
+  },
+  {
+   "pais": "Escocia",
+   "parte": 0.005,
+   "telefono": "+44",
+   "digitos": 10,
+   "formato": "numero_calle",
+   "aficionados": [
+    [
+     "Escocia",
+     85
+    ],
+    [
+     "Argentina",
+     3
+    ],
+    [
+     "Brasil",
+     3
+    ],
+    [
+     "España",
+     2.5
+    ],
+    [
+     "Francia",
+     2
+    ],
+    [
+     "Inglaterra",
+     2
+    ],
+    [
+     "México",
+     1.5
+    ],
+    [
+     "Portugal",
+     1
+    ]
+   ],
+   "nombres": [
+    "Jack",
+    "Noah",
+    "Leo",
+    "Harris",
+    "Finlay",
+    "Oliver",
+    "Rory",
+    "James",
+    "Callum",
+    "Lewis",
+    "Charlie",
+    "Alexander",
+    "Isla",
+    "Olivia",
+    "Emily",
+    "Freya",
+    "Aria",
+    "Ella",
+    "Sophie",
+    "Grace",
+    "Millie",
+    "Charlotte",
+    "Ava",
+    "Lucy"
+   ],
+   "apellidos": [
+    "Smith",
+    "Brown",
+    "Wilson",
+    "Campbell",
+    "Stewart",
+    "Thomson",
+    "Robertson",
+    "Anderson",
+    "Macdonald",
+    "Scott",
+    "Reid",
+    "Murray",
+    "Taylor",
+    "Clark",
+    "Ross",
+    "Watson",
+    "Morrison",
+    "Paterson",
+    "Young",
+    "Mitchell",
+    "Walker",
+    "Fraser",
+    "McLean",
+    "Henderson"
+   ],
+   "dos_apellidos": false,
+   "calles": [
+    "Princes Street",
+    "Royal Mile",
+    "Buchanan Street",
+    "Sauchiehall Street",
+    "Argyle Street",
+    "Union Street",
+    "George Street",
+    "Byres Road",
+    "Lothian Road",
+    "Rose Street"
+   ],
+   "colonias": [],
+   "ciudades": [
+    [
+     "Edinburgh",
+     "EH1 1YZ",
+     "131"
+    ],
+    [
+     "Glasgow",
+     "G1 1XQ",
+     "141"
+    ],
+    [
+     "Aberdeen",
+     "AB10 1XG",
+     "1224"
+    ],
+    [
+     "Dundee",
+     "DD1 1DB",
+     "1382"
+    ],
+    [
+     "Inverness",
+     "IV1 1AA",
+     "1463"
+    ],
+    [
+     "Stirling",
+     "FK8 1EA",
+     "1786"
+    ],
+    [
+     "Perth",
+     "PH1 5PL",
+     "1738"
+    ],
+    [
+     "Dunfermline",
+     "KY12 7AA",
+     "1383"
+    ]
+   ]
+  },
+  {
+   "pais": "Noruega",
+   "parte": 0.005,
+   "telefono": "+47",
+   "digitos": 8,
+   "formato": "calle_numero",
+   "aficionados": [
+    [
+     "Noruega",
+     85
+    ],
+    [
+     "Argentina",
+     3
+    ],
+    [
+     "Brasil",
+     3
+    ],
+    [
+     "España",
+     2.5
+    ],
+    [
+     "Francia",
+     2
+    ],
+    [
+     "Inglaterra",
+     2
+    ],
+    [
+     "México",
+     1.5
+    ],
+    [
+     "Portugal",
+     1
+    ]
+   ],
+   "nombres": [
+    "Lucas",
+    "Noah",
+    "Oliver",
+    "Emil",
+    "Jakob",
+    "Filip",
+    "Aksel",
+    "Henrik",
+    "Oskar",
+    "Tobias",
+    "Liam",
+    "Kasper",
+    "Nora",
+    "Emma",
+    "Olivia",
+    "Ella",
+    "Sofie",
+    "Maja",
+    "Astrid",
+    "Ingrid",
+    "Leah",
+    "Ada",
+    "Frida",
+    "Alma"
+   ],
+   "apellidos": [
+    "Hansen",
+    "Johansen",
+    "Olsen",
+    "Larsen",
+    "Andersen",
+    "Pedersen",
+    "Nilsen",
+    "Kristiansen",
+    "Jensen",
+    "Karlsen",
+    "Johnsen",
+    "Pettersen",
+    "Eriksen",
+    "Berg",
+    "Haugen",
+    "Hagen",
+    "Johannessen",
+    "Andreassen",
+    "Jacobsen",
+    "Dahl",
+    "Jørgensen",
+    "Halvorsen",
+    "Lund",
+    "Solberg"
+   ],
+   "dos_apellidos": false,
+   "calles": [
+    "Karl Johans gate",
+    "Bogstadveien",
+    "Torggata",
+    "Storgata",
+    "Akersgata",
+    "Bygdøy allé",
+    "Kongens gate",
+    "Dronningens gate",
+    "Strandgaten",
+    "Munkegata"
+   ],
+   "colonias": [],
+   "ciudades": [
+    [
+     "Oslo",
+     "0150",
+     ""
+    ],
+    [
+     "Bergen",
+     "5003",
+     ""
+    ],
+    [
+     "Trondheim",
+     "7010",
+     ""
+    ],
+    [
+     "Stavanger",
+     "4005",
+     ""
+    ],
+    [
+     "Drammen",
+     "3015",
+     ""
+    ],
+    [
+     "Fredrikstad",
+     "1607",
+     ""
+    ],
+    [
+     "Kristiansand",
+     "4611",
+     ""
+    ],
+    [
+     "Tromsø",
+     "9008",
+     ""
+    ]
+   ]
+  },
+  {
+   "pais": "Suecia",
+   "parte": 0.005,
+   "telefono": "+46",
+   "digitos": 9,
+   "formato": "calle_numero",
+   "aficionados": [
+    [
+     "Suecia",
+     85
+    ],
+    [
+     "Argentina",
+     3
+    ],
+    [
+     "Brasil",
+     3
+    ],
+    [
+     "España",
+     2.5
+    ],
+    [
+     "Francia",
+     2
+    ],
+    [
+     "Inglaterra",
+     2
+    ],
+    [
+     "México",
+     1.5
+    ],
+    [
+     "Portugal",
+     1
+    ]
+   ],
+   "nombres": [
+    "Noah",
+    "William",
+    "Hugo",
+    "Liam",
+    "Adam",
+    "Oliver",
+    "Elias",
+    "Lucas",
+    "Oscar",
+    "Alexander",
+    "Axel",
+    "Viktor",
+    "Astrid",
+    "Maja",
+    "Alma",
+    "Vera",
+    "Freja",
+    "Elsa",
+    "Alice",
+    "Olivia",
+    "Selma",
+    "Stella",
+    "Lilly",
+    "Saga"
+   ],
+   "apellidos": [
+    "Andersson",
+    "Johansson",
+    "Karlsson",
+    "Nilsson",
+    "Eriksson",
+    "Larsson",
+    "Olsson",
+    "Persson",
+    "Svensson",
+    "Gustafsson",
+    "Pettersson",
+    "Jonsson",
+    "Jansson",
+    "Hansson",
+    "Bengtsson",
+    "Jönsson",
+    "Lindberg",
+    "Jakobsson",
+    "Magnusson",
+    "Olofsson",
+    "Lindström",
+    "Lindqvist",
+    "Lindgren",
+    "Berg"
+   ],
+   "dos_apellidos": false,
+   "calles": [
+    "Drottninggatan",
+    "Kungsgatan",
+    "Sveavägen",
+    "Vasagatan",
+    "Strandvägen",
+    "Götgatan",
+    "Kungsportsavenyn",
+    "Storgatan",
+    "Hamngatan",
+    "Biblioteksgatan"
+   ],
+   "colonias": [],
+   "ciudades": [
+    [
+     "Stockholm",
+     "111 22",
+     "8"
+    ],
+    [
+     "Göteborg",
+     "411 04",
+     "31"
+    ],
+    [
+     "Malmö",
+     "211 19",
+     "40"
+    ],
+    [
+     "Uppsala",
+     "753 20",
+     "18"
+    ],
+    [
+     "Västerås",
+     "722 11",
+     "21"
+    ],
+    [
+     "Örebro",
+     "702 11",
+     "19"
+    ],
+    [
+     "Linköping",
+     "582 22",
+     "13"
+    ],
+    [
+     "Helsingborg",
+     "252 20",
+     "42"
+    ]
+   ]
+  },
+  {
+   "pais": "Austria",
+   "parte": 0.005,
+   "telefono": "+43",
+   "digitos": 10,
+   "formato": "calle_numero",
+   "aficionados": [
+    [
+     "Austria",
+     85
+    ],
+    [
+     "Argentina",
+     3
+    ],
+    [
+     "Brasil",
+     3
+    ],
+    [
+     "España",
+     2.5
+    ],
+    [
+     "Francia",
+     2
+    ],
+    [
+     "Inglaterra",
+     2
+    ],
+    [
+     "México",
+     1.5
+    ],
+    [
+     "Portugal",
+     1
+    ]
+   ],
+   "nombres": [
+    "Paul",
+    "Jakob",
+    "Maximilian",
+    "Elias",
+    "Felix",
+    "Lukas",
+    "Jonas",
+    "Tobias",
+    "David",
+    "Leon",
+    "Alexander",
+    "Julian",
+    "Emilia",
+    "Marie",
+    "Emma",
+    "Anna",
+    "Mia",
+    "Lena",
+    "Laura",
+    "Sophia",
+    "Valentina",
+    "Hannah",
+    "Elena",
+    "Johanna"
+   ],
+   "apellidos": [
+    "Gruber",
+    "Huber",
+    "Bauer",
+    "Wagner",
+    "Müller",
+    "Pichler",
+    "Steiner",
+    "Moser",
+    "Mayer",
+    "Hofer",
+    "Leitner",
+    "Berger",
+    "Fuchs",
+    "Eder",
+    "Fischer",
+    "Schmid",
+    "Winkler",
+    "Weber",
+    "Schwarz",
+    "Maier",
+    "Schneider",
+    "Reiter",
+    "Mayr",
+    "Wimmer"
+   ],
+   "dos_apellidos": false,
+   "calles": [
+    "Kärntner Straße",
+    "Mariahilfer Straße",
+    "Graben",
+    "Herrengasse",
+    "Landstraßer Hauptstraße",
+    "Ringstraße",
+    "Getreidegasse",
+    "Maria-Theresien-Straße",
+    "Sporgasse",
+    "Praterstraße"
+   ],
+   "colonias": [],
+   "ciudades": [
+    [
+     "Wien",
+     "1010",
+     "1"
+    ],
+    [
+     "Graz",
+     "8010",
+     "316"
+    ],
+    [
+     "Linz",
+     "4020",
+     "732"
+    ],
+    [
+     "Salzburg",
+     "5020",
+     "662"
+    ],
+    [
+     "Innsbruck",
+     "6020",
+     "512"
+    ],
+    [
+     "Klagenfurt",
+     "9020",
+     "463"
+    ],
+    [
+     "Villach",
+     "9500",
+     "4242"
+    ],
+    [
+     "Wels",
+     "4600",
+     "7242"
+    ]
+   ]
+  },
+  {
+   "pais": "Turquía",
+   "parte": 0.005,
+   "telefono": "+90",
+   "digitos": 10,
+   "formato": "calle_numero",
+   "aficionados": [
+    [
+     "Turquía",
+     85
+    ],
+    [
+     "Argentina",
+     3
+    ],
+    [
+     "Brasil",
+     3
+    ],
+    [
+     "España",
+     2.5
+    ],
+    [
+     "Francia",
+     2
+    ],
+    [
+     "Inglaterra",
+     2
+    ],
+    [
+     "México",
+     1.5
+    ],
+    [
+     "Portugal",
+     1
+    ]
+   ],
+   "nombres": [
+    "Yusuf",
+    "Alparslan",
+    "Miraç",
+    "Ömer",
+    "Eymen",
+    "Kerem",
+    "Mustafa",
+    "Mehmet",
+    "Ahmet",
+    "Ali",
+    "Emre",
+    "Burak",
+    "Defne",
+    "Asel",
+    "Zeynep",
+    "Asya",
+    "Gökçe",
+    "Elif",
+    "Azra",
+    "Nehir",
+    "Yağmur",
+    "Ecrin",
+    "Ayşe",
+    "Fatma"
+   ],
+   "apellidos": [
+    "Yılmaz",
+    "Kaya",
+    "Demir",
+    "Çelik",
+    "Şahin",
+    "Yıldız",
+    "Yıldırım",
+    "Öztürk",
+    "Aydın",
+    "Özdemir",
+    "Arslan",
+    "Doğan",
+    "Kılıç",
+    "Aslan",
+    "Çetin",
+    "Kara",
+    "Koç",
+    "Kurt",
+    "Özkan",
+    "Şimşek",
+    "Polat",
+    "Özcan",
+    "Korkmaz",
+    "Çakır"
+   ],
+   "dos_apellidos": false,
+   "calles": [
+    "İstiklal Caddesi",
+    "Bağdat Caddesi",
+    "Atatürk Bulvarı",
+    "Cumhuriyet Caddesi",
+    "Barbaros Bulvarı",
+    "Halaskargazi Caddesi",
+    "Tunalı Hilmi Caddesi",
+    "Kordonboyu",
+    "Abdi İpekçi Caddesi",
+    "Vatan Caddesi"
+   ],
+   "colonias": [
+    "Moda Mahallesi",
+    "Bebek Mahallesi",
+    "Nişantaşı Mahallesi",
+    "Kızılay Mahallesi",
+    "Bahçelievler Mahallesi",
+    "Alsancak Mahallesi",
+    "Bostanlı Mahallesi",
+    "Çankaya Mahallesi"
+   ],
+   "ciudades": [
+    [
+     "İstanbul",
+     "34010",
+     "212"
+    ],
+    [
+     "Ankara",
+     "06100",
+     "312"
+    ],
+    [
+     "İzmir",
+     "35220",
+     "232"
+    ],
+    [
+     "Bursa",
+     "16010",
+     "224"
+    ],
+    [
+     "Antalya",
+     "07100",
+     "242"
+    ],
+    [
+     "Adana",
+     "01120",
+     "322"
+    ],
+    [
+     "Konya",
+     "42010",
+     "332"
+    ],
+    [
+     "Gaziantep",
+     "27010",
+     "342"
+    ]
+   ]
+  },
+  {
+   "pais": "Paraguay",
+   "parte": 0.005,
+   "telefono": "+595",
+   "digitos": 9,
+   "formato": "calle_numero",
+   "aficionados": [
+    [
+     "Paraguay",
+     85
+    ],
+    [
+     "Argentina",
+     3
+    ],
+    [
+     "Brasil",
+     3
+    ],
+    [
+     "España",
+     2.5
+    ],
+    [
+     "Francia",
+     2
+    ],
+    [
+     "Inglaterra",
+     2
+    ],
+    [
+     "México",
+     1.5
+    ],
+    [
+     "Portugal",
+     1
+    ]
+   ],
+   "nombres": [
+    "Mateo",
+    "Santiago",
+    "Thiago",
+    "Sebastián",
+    "Lucas",
+    "Benjamín",
+    "Nicolás",
+    "Diego",
+    "Alejandro",
+    "José",
+    "Carlos",
+    "Juan",
+    "Sofía",
+    "Valentina",
+    "Isabella",
+    "Camila",
+    "Lucía",
+    "María",
+    "Martina",
+    "Victoria",
+    "Gabriela",
+    "Andrea",
+    "Paula",
+    "Ana"
+   ],
+   "apellidos": [
+    "González",
+    "Benítez",
+    "Martínez",
+    "López",
+    "Giménez",
+    "Vera",
+    "Duarte",
+    "Ramírez",
+    "Villalba",
+    "Gómez",
+    "Fernández",
+    "Acosta",
+    "Rojas",
+    "Ortiz",
+    "Cáceres",
+    "Rodríguez",
+    "Sánchez",
+    "Silva",
+    "Cardozo",
+    "Ayala",
+    "Torres",
+    "Núñez",
+    "Cabrera",
+    "Franco"
+   ],
+   "dos_apellidos": true,
+   "calles": [
+    "Avenida Mariscal López",
+    "Avenida España",
+    "Avenida Eusebio Ayala",
+    "Calle Palma",
+    "Avenida Aviadores del Chaco",
+    "Avenida Santa Teresa",
+    "Avenida Carlos Antonio López",
+    "Avenida Artigas",
+    "Avenida Perú",
+    "Avenida Brasilia"
+   ],
+   "colonias": [
+    "Villa Morra",
+    "Las Mercedes",
+    "Sajonia",
+    "Carmelitas",
+    "San Cristóbal",
+    "Recoleta",
+    "Mburucuyá",
+    "Trinidad"
+   ],
+   "ciudades": [
+    [
+     "Asunción",
+     "1209",
+     "21"
+    ],
+    [
+     "Ciudad del Este",
+     "7000",
+     "61"
+    ],
+    [
+     "Encarnación",
+     "6000",
+     "71"
+    ],
+    [
+     "Luque",
+     "2060",
+     "21"
+    ],
+    [
+     "San Lorenzo",
+     "2160",
+     "21"
+    ],
+    [
+     "Fernando de la Mora",
+     "2300",
+     "21"
+    ],
+    [
+     "Pedro Juan Caballero",
+     "8500",
+     "336"
+    ],
+    [
+     "Concepción",
+     "8700",
+     "331"
+    ]
+   ]
+  },
+  {
+   "pais": "Panamá",
+   "parte": 0.005,
+   "telefono": "+507",
+   "digitos": 8,
+   "formato": "calle_numero",
+   "aficionados": [
+    [
+     "Panamá",
+     85
+    ],
+    [
+     "Argentina",
+     3
+    ],
+    [
+     "Brasil",
+     3
+    ],
+    [
+     "España",
+     2.5
+    ],
+    [
+     "Francia",
+     2
+    ],
+    [
+     "Inglaterra",
+     2
+    ],
+    [
+     "México",
+     1.5
+    ],
+    [
+     "Portugal",
+     1
+    ]
+   ],
+   "nombres": [
+    "Mateo",
+    "Sebastián",
+    "Santiago",
+    "Lucas",
+    "Gabriel",
+    "Carlos",
+    "José",
+    "Luis",
+    "Juan",
+    "Miguel",
+    "Andrés",
+    "Daniel",
+    "Sofía",
+    "Valentina",
+    "Isabella",
+    "Camila",
+    "Victoria",
+    "María",
+    "Lucía",
+    "Valeria",
+    "Gabriela",
+    "Ana",
+    "Andrea",
+    "Carmen"
+   ],
+   "apellidos": [
+    "Rodríguez",
+    "González",
+    "Pérez",
+    "Sánchez",
+    "García",
+    "Martínez",
+    "Díaz",
+    "López",
+    "Hernández",
+    "Gómez",
+    "Morales",
+    "Castillo",
+    "Herrera",
+    "Vargas",
+    "Mendoza",
+    "Ríos",
+    "Quintero",
+    "Batista",
+    "Espinosa",
+    "Cedeño",
+    "Domínguez",
+    "Moreno",
+    "De León",
+    "Navarro"
+   ],
+   "dos_apellidos": true,
+   "calles": [
+    "Avenida Balboa",
+    "Vía España",
+    "Calle Uruguay",
+    "Vía Argentina",
+    "Avenida Central",
+    "Vía Ricardo Alfaro",
+    "Avenida Samuel Lewis",
+    "Cinta Costera",
+    "Vía Israel",
+    "Avenida Federico Boyd"
+   ],
+   "colonias": [
+    "Bella Vista",
+    "San Francisco",
+    "Obarrio",
+    "El Cangrejo",
+    "Marbella",
+    "Costa del Este",
+    "Punta Pacífica",
+    "Casco Antiguo"
+   ],
+   "ciudades": [
+    [
+     "Ciudad de Panamá",
+     "0801",
+     ""
+    ],
+    [
+     "Colón",
+     "0301",
+     ""
+    ],
+    [
+     "David",
+     "0401",
+     ""
+    ],
+    [
+     "Santiago",
+     "0901",
+     ""
+    ],
+    [
+     "Chitré",
+     "0601",
+     ""
+    ],
+    [
+     "Penonomé",
+     "0201",
+     ""
+    ],
+    [
+     "La Chorrera",
+     "1001",
+     ""
+    ],
+    [
+     "Las Tablas",
+     "0701",
+     ""
+    ]
+   ]
+  },
+  {
+   "pais": "Arabia Saudí",
+   "parte": 0.005,
+   "telefono": "+966",
+   "digitos": 9,
+   "formato": "numero_calle",
+   "aficionados": [
+    [
+     "Arabia Saudí",
+     85
+    ],
+    [
+     "Argentina",
+     3
+    ],
+    [
+     "Brasil",
+     3
+    ],
+    [
+     "España",
+     2.5
+    ],
+    [
+     "Francia",
+     2
+    ],
+    [
+     "Inglaterra",
+     2
+    ],
+    [
+     "México",
+     1.5
+    ],
+    [
+     "Portugal",
+     1
+    ]
+   ],
+   "nombres": [
+    "Mohammed",
+    "Abdullah",
+    "Salman",
+    "Fahad",
+    "Khalid",
+    "Abdulaziz",
+    "Faisal",
+    "Omar",
+    "Sultan",
+    "Tariq",
+    "Nasser",
+    "Saud",
+    "Noura",
+    "Sara",
+    "Reem",
+    "Lama",
+    "Maha",
+    "Hessa",
+    "Latifa",
+    "Aljohara",
+    "Amal",
+    "Abeer",
+    "Fatima",
+    "Maryam"
+   ],
+   "apellidos": [
+    "Al-Saud",
+    "Al-Qahtani",
+    "Al-Ghamdi",
+    "Al-Otaibi",
+    "Al-Harbi",
+    "Al-Zahrani",
+    "Al-Dosari",
+    "Al-Shammari",
+    "Al-Mutairi",
+    "Al-Anazi",
+    "Al-Subaie",
+    "Al-Shehri",
+    "Al-Juhani",
+    "Al-Malki",
+    "Al-Amri",
+    "Al-Asmari",
+    "Al-Rashed",
+    "Al-Mansour",
+    "Al-Sulaiman",
+    "Al-Tamimi",
+    "Al-Rajhi",
+    "Al-Khatib",
+    "Al-Sharif",
+    "Al-Zamil"
+   ],
+   "dos_apellidos": false,
+   "calles": [
+    "King Fahd Road",
+    "King Abdullah Road",
+    "Olaya Street",
+    "Tahlia Street",
+    "Prince Mohammed Bin Abdulaziz Road",
+    "King Abdulaziz Road",
+    "Makkah Al Mukarramah Road",
+    "Al Madinah Al Munawwarah Road",
+    "Khurais Road",
+    "Prince Sultan Road"
+   ],
+   "colonias": [
+    "Al Olaya",
+    "Al Malaz",
+    "Al Rawdah",
+    "Al Hamra",
+    "Al Sulimaniyah",
+    "Al Murabba",
+    "Al Yasmin",
+    "Al Nakheel"
+   ],
+   "ciudades": [
+    [
+     "Riyadh",
+     "11564",
+     "11"
+    ],
+    [
+     "Jeddah",
+     "21442",
+     "12"
+    ],
+    [
+     "Makkah",
+     "21955",
+     "12"
+    ],
+    [
+     "Madinah",
+     "41311",
+     "14"
+    ],
+    [
+     "Dammam",
+     "31411",
+     "13"
+    ],
+    [
+     "Khobar",
+     "31952",
+     "13"
+    ],
+    [
+     "Taif",
+     "21944",
+     "12"
+    ],
+    [
+     "Abha",
+     "61411",
+     "17"
+    ]
+   ]
+  },
+  {
+   "pais": "RI de Irán",
+   "parte": 0.005,
+   "telefono": "+98",
+   "digitos": 10,
+   "formato": "calle_numero",
+   "aficionados": [
+    [
+     "RI de Irán",
+     85
+    ],
+    [
+     "Argentina",
+     3
+    ],
+    [
+     "Brasil",
+     3
+    ],
+    [
+     "España",
+     2.5
+    ],
+    [
+     "Francia",
+     2
+    ],
+    [
+     "Inglaterra",
+     2
+    ],
+    [
+     "México",
+     1.5
+    ],
+    [
+     "Portugal",
+     1
+    ]
+   ],
+   "nombres": [
+    "Amir",
+    "Ali",
+    "Mohammad",
+    "Hossein",
+    "Reza",
+    "Mahdi",
+    "Kian",
+    "Parsa",
+    "Radin",
+    "Arash",
+    "Sina",
+    "Dariush",
+    "Fatemeh",
+    "Zahra",
+    "Maryam",
+    "Sara",
+    "Narges",
+    "Ava",
+    "Baran",
+    "Mahsa",
+    "Yasmin",
+    "Tara",
+    "Kimia",
+    "Parisa"
+   ],
+   "apellidos": [
+    "Mohammadi",
+    "Hosseini",
+    "Ahmadi",
+    "Karimi",
+    "Moradi",
+    "Rahimi",
+    "Mousavi",
+    "Rezaei",
+    "Alizadeh",
+    "Jafari",
+    "Ghasemi",
+    "Sadeghi",
+    "Heydari",
+    "Bahrami",
+    "Rostami",
+    "Taheri",
+    "Bagheri",
+    "Farhadi",
+    "Shirazi",
+    "Tabatabaei",
+    "Azizi",
+    "Ebrahimi",
+    "Kazemi",
+    "Najafi"
+   ],
+   "dos_apellidos": false,
+   "calles": [
+    "Valiasr Street",
+    "Enghelab Street",
+    "Azadi Street",
+    "Shariati Street",
+    "Taleghani Street",
+    "Keshavarz Boulevard",
+    "Pasdaran Street",
+    "Ferdowsi Street",
+    "Karimkhan Zand Boulevard",
+    "Jordan Boulevard"
+   ],
+   "colonias": [
+    "Vanak",
+    "Tajrish",
+    "Niavaran",
+    "Saadat Abad",
+    "Elahieh",
+    "Shahrak-e Gharb",
+    "Yousef Abad",
+    "Gisha"
+   ],
+   "ciudades": [
+    [
+     "Tehran",
+     "1136913111",
+     "21"
+    ],
+    [
+     "Mashhad",
+     "9137613111",
+     "51"
+    ],
+    [
+     "Isfahan",
+     "8146513111",
+     "31"
+    ],
+    [
+     "Shiraz",
+     "7134613111",
+     "71"
+    ],
+    [
+     "Tabriz",
+     "5136813111",
+     "41"
+    ],
+    [
+     "Karaj",
+     "3134613111",
+     "26"
+    ],
+    [
+     "Qom",
+     "3715613111",
+     "25"
+    ],
+    [
+     "Ahvaz",
+     "6133713111",
+     "61"
+    ]
+   ]
+  },
+  {
+   "pais": "Senegal",
+   "parte": 0.005,
+   "telefono": "+221",
+   "digitos": 9,
+   "formato": "numero_calle",
+   "aficionados": [
+    [
+     "Senegal",
+     85
+    ],
+    [
+     "Argentina",
+     3
+    ],
+    [
+     "Brasil",
+     3
+    ],
+    [
+     "España",
+     2.5
+    ],
+    [
+     "Francia",
+     2
+    ],
+    [
+     "Inglaterra",
+     2
+    ],
+    [
+     "México",
+     1.5
+    ],
+    [
+     "Portugal",
+     1
+    ]
+   ],
+   "nombres": [
+    "Mamadou",
+    "Moussa",
+    "Ibrahima",
+    "Cheikh",
+    "Ousmane",
+    "Abdoulaye",
+    "Modou",
+    "Amadou",
+    "Pape",
+    "Babacar",
+    "Alioune",
+    "Lamine",
+    "Fatou",
+    "Aminata",
+    "Awa",
+    "Khady",
+    "Mariama",
+    "Aïssatou",
+    "Ndeye",
+    "Mame",
+    "Sokhna",
+    "Dieynaba",
+    "Coumba",
+    "Bineta"
+   ],
+   "apellidos": [
+    "Ndiaye",
+    "Diop",
+    "Fall",
+    "Diallo",
+    "Ba",
+    "Sow",
+    "Sy",
+    "Gueye",
+    "Faye",
+    "Mbaye",
+    "Seck",
+    "Thiam",
+    "Cissé",
+    "Sarr",
+    "Diouf",
+    "Kane",
+    "Wade",
+    "Touré",
+    "Niang",
+    "Camara",
+    "Samb",
+    "Lo",
+    "Diagne",
+    "Ndoye"
+   ],
+   "dos_apellidos": false,
+   "calles": [
+    "Avenue Léopold Sédar Senghor",
+    "Avenue Cheikh Anta Diop",
+    "Boulevard de la République",
+    "Avenue Blaise Diagne",
+    "Avenue Jean Jaurès",
+    "Route des Almadies",
+    "Corniche Ouest",
+    "Avenue Lamine Guèye",
+    "Avenue Bourguiba",
+    "Boulevard du Centenaire de la Commune de Dakar"
+   ],
+   "colonias": [
+    "Plateau",
+    "Mermoz",
+    "Almadies",
+    "Sacré-Cœur",
+    "Ngor",
+    "Parcelles Assainies",
+    "Médina",
+    "Fann Résidence"
+   ],
+   "ciudades": [
+    [
+     "Dakar",
+     "10000",
+     ""
+    ],
+    [
+     "Thiès",
+     "21000",
+     ""
+    ],
+    [
+     "Mbour",
+     "23000",
+     ""
+    ],
+    [
+     "Ziguinchor",
+     "27000",
+     ""
+    ],
+    [
+     "Saint-Louis",
+     "32000",
+     ""
+    ],
+    [
+     "Diourbel",
+     "30000",
+     ""
+    ],
+    [
+     "Kaolack",
+     "41000",
+     ""
+    ],
+    [
+     "Rufisque",
+     "20000",
+     ""
+    ]
+   ]
+  },
+  {
+   "pais": "Egipto",
+   "parte": 0.005,
+   "telefono": "+20",
+   "digitos": 10,
+   "formato": "numero_calle",
+   "aficionados": [
+    [
+     "Egipto",
+     85
+    ],
+    [
+     "Argentina",
+     3
+    ],
+    [
+     "Brasil",
+     3
+    ],
+    [
+     "España",
+     2.5
+    ],
+    [
+     "Francia",
+     2
+    ],
+    [
+     "Inglaterra",
+     2
+    ],
+    [
+     "México",
+     1.5
+    ],
+    [
+     "Portugal",
+     1
+    ]
+   ],
+   "nombres": [
+    "Mohamed",
+    "Ahmed",
+    "Mahmoud",
+    "Omar",
+    "Youssef",
+    "Mostafa",
+    "Karim",
+    "Tarek",
+    "Khaled",
+    "Hassan",
+    "Amr",
+    "Ibrahim",
+    "Fatima",
+    "Mariam",
+    "Nour",
+    "Salma",
+    "Hagar",
+    "Aya",
+    "Sara",
+    "Yasmin",
+    "Menna",
+    "Dina",
+    "Nada",
+    "Habiba"
+   ],
+   "apellidos": [
+    "El-Sayed",
+    "Hassan",
+    "Mohamed",
+    "Ibrahim",
+    "Ali",
+    "Mahmoud",
+    "Ahmed",
+    "Mostafa",
+    "Abdelrahman",
+    "Mansour",
+    "Farouk",
+    "Soliman",
+    "Nassar",
+    "Tawfik",
+    "Gamal",
+    "El-Din",
+    "Metwally",
+    "El-Masry",
+    "El-Shenawy",
+    "Hegazy",
+    "Saleh",
+    "Ramadan",
+    "Abdelaziz",
+    "Badawi"
+   ],
+   "dos_apellidos": false,
+   "calles": [
+    "Tahrir Street",
+    "Qasr El Nil Street",
+    "Talaat Harb Street",
+    "El Merghany Street",
+    "Abbas El Akkad Street",
+    "Makram Ebeid Street",
+    "El Haram Street",
+    "Corniche El Nil",
+    "Fouad Street",
+    "El Batal Ahmed Abdelaziz Street"
+   ],
+   "colonias": [
+    "Zamalek",
+    "Maadi",
+    "Heliopolis",
+    "Nasr City",
+    "Dokki",
+    "Mohandessin",
+    "Garden City",
+    "Smouha"
+   ],
+   "ciudades": [
+    [
+     "Cairo",
+     "11511",
+     "2"
+    ],
+    [
+     "Alexandria",
+     "21500",
+     "3"
+    ],
+    [
+     "Giza",
+     "12511",
+     "2"
+    ],
+    [
+     "Shubra El Kheima",
+     "13411",
+     "2"
+    ],
+    [
+     "Port Said",
+     "42511",
+     "66"
+    ],
+    [
+     "Suez",
+     "43511",
+     "62"
+    ],
+    [
+     "Luxor",
+     "85951",
+     "95"
+    ],
+    [
+     "Aswan",
+     "81511",
+     "97"
+    ]
+   ]
+  },
+  {
+   "pais": "Haití",
+   "parte": 0.005,
+   "telefono": "+509",
+   "digitos": 8,
+   "formato": "numero_calle",
+   "aficionados": [
+    [
+     "Haití",
+     85
+    ],
+    [
+     "Argentina",
+     3
+    ],
+    [
+     "Brasil",
+     3
+    ],
+    [
+     "España",
+     2.5
+    ],
+    [
+     "Francia",
+     2
+    ],
+    [
+     "Inglaterra",
+     2
+    ],
+    [
+     "México",
+     1.5
+    ],
+    [
+     "Portugal",
+     1
+    ]
+   ],
+   "nombres": [
+    "Jean",
+    "Pierre",
+    "Widler",
+    "Stevenson",
+    "Kensley",
+    "Mackenson",
+    "Samuel",
+    "Emmanuel",
+    "Peterson",
+    "Daniel",
+    "Junior",
+    "David",
+    "Marie",
+    "Esther",
+    "Fabiola",
+    "Daphney",
+    "Rose",
+    "Nadia",
+    "Sarah",
+    "Farah",
+    "Lovelie",
+    "Islande",
+    "Ruth",
+    "Guerline"
+   ],
+   "apellidos": [
+    "Jean",
+    "Pierre",
+    "Joseph",
+    "Louis",
+    "Charles",
+    "Paul",
+    "Baptiste",
+    "François",
+    "Michel",
+    "Augustin",
+    "Désir",
+    "Saint-Louis",
+    "Jean-Baptiste",
+    "Cadet",
+    "Noel",
+    "Exantus",
+    "Alcindor",
+    "Toussaint",
+    "Laurent",
+    "Etienne",
+    "Georges",
+    "Alexis",
+    "Dorvil",
+    "Moïse"
+   ],
+   "dos_apellidos": false,
+   "calles": [
+    "Rue Capois",
+    "Avenue John Brown",
+    "Boulevard Jean-Jacques Dessalines",
+    "Rue Panaméricaine",
+    "Avenue Lamartinière",
+    "Rue Pavée",
+    "Avenue Christophe",
+    "Route de Delmas",
+    "Rue Faubert",
+    "Avenue Magloire Ambroise"
+   ],
+   "colonias": [
+    "Pétion-Ville",
+    "Delmas",
+    "Bourdon",
+    "Turgeau",
+    "Pacot",
+    "Canapé-Vert",
+    "Carrefour",
+    "Tabarre"
+   ],
+   "ciudades": [
+    [
+     "Port-au-Prince",
+     "HT6110",
+     ""
+    ],
+    [
+     "Cap-Haïtien",
+     "HT1110",
+     ""
+    ],
+    [
+     "Gonaïves",
+     "HT4110",
+     ""
+    ],
+    [
+     "Les Cayes",
+     "HT8110",
+     ""
+    ],
+    [
+     "Jacmel",
+     "HT9110",
+     ""
+    ],
+    [
+     "Jérémie",
+     "HT7110",
+     ""
+    ],
+    [
+     "Saint-Marc",
+     "HT4310",
+     ""
+    ],
+    [
+     "Hinche",
+     "HT5110",
+     ""
+    ]
+   ]
+  },
+  {
+   "pais": "Chequia",
+   "parte": 0.005,
+   "telefono": "+420",
+   "digitos": 9,
+   "formato": "calle_numero",
+   "aficionados": [
+    [
+     "Chequia",
+     85
+    ],
+    [
+     "Argentina",
+     3
+    ],
+    [
+     "Brasil",
+     3
+    ],
+    [
+     "España",
+     2.5
+    ],
+    [
+     "Francia",
+     2
+    ],
+    [
+     "Inglaterra",
+     2
+    ],
+    [
+     "México",
+     1.5
+    ],
+    [
+     "Portugal",
+     1
+    ]
+   ],
+   "nombres": [
+    "Jakub",
+    "Jan",
+    "Tomáš",
+    "Matyáš",
+    "Adam",
+    "Filip",
+    "Vojtěch",
+    "Lukáš",
+    "Ondřej",
+    "David",
+    "Petr",
+    "Martin",
+    "Eliška",
+    "Viktorie",
+    "Anna",
+    "Sofie",
+    "Natálie",
+    "Tereza",
+    "Adéla",
+    "Karolína",
+    "Julie",
+    "Ema",
+    "Klára",
+    "Lucie"
+   ],
+   "apellidos": [
+    "Novák",
+    "Svoboda",
+    "Novotný",
+    "Dvořák",
+    "Černý",
+    "Procházka",
+    "Kučera",
+    "Veselý",
+    "Horák",
+    "Němec",
+    "Marek",
+    "Pokorný",
+    "Pospíšil",
+    "Hájek",
+    "Král",
+    "Jelínek",
+    "Růžička",
+    "Beneš",
+    "Fiala",
+    "Sedláček",
+    "Doležal",
+    "Zeman",
+    "Kolář",
+    "Navrátil"
+   ],
+   "dos_apellidos": false,
+   "calles": [
+    "Václavské náměstí",
+    "Národní třída",
+    "Pařížská ulice",
+    "Vinohradská ulice",
+    "Karlova ulice",
+    "Dlouhá ulice",
+    "Masarykova třída",
+    "Nádražní ulice",
+    "Husova ulice",
+    "Nerudova ulice"
+   ],
+   "colonias": [],
+   "ciudades": [
+    [
+     "Praha",
+     "110 00",
+     ""
+    ],
+    [
+     "Brno",
+     "602 00",
+     ""
+    ],
+    [
+     "Ostrava",
+     "702 00",
+     ""
+    ],
+    [
+     "Plzeň",
+     "301 00",
+     ""
+    ],
+    [
+     "Liberec",
+     "460 01",
+     ""
+    ],
+    [
+     "Olomouc",
+     "779 00",
+     ""
+    ],
+    [
+     "České Budějovice",
+     "370 01",
+     ""
+    ],
+    [
+     "Hradec Králové",
+     "500 02",
+     ""
+    ]
+   ]
+  },
+  {
+   "pais": "Argelia",
+   "parte": 0.003,
+   "telefono": "+213",
+   "digitos": 8,
+   "formato": "numero_calle",
+   "aficionados": [
+    [
+     "Argelia",
+     85
+    ],
+    [
+     "Argentina",
+     3
+    ],
+    [
+     "Brasil",
+     3
+    ],
+    [
+     "España",
+     2.5
+    ],
+    [
+     "Francia",
+     2
+    ],
+    [
+     "Inglaterra",
+     2
+    ],
+    [
+     "México",
+     1.5
+    ],
+    [
+     "Portugal",
+     1
+    ]
+   ],
+   "nombres": [
+    "Mohamed",
+    "Ahmed",
+    "Abdelkader",
+    "Yacine",
+    "Amine",
+    "Karim",
+    "Sofiane",
+    "Rachid",
+    "Youcef",
+    "Samir",
+    "Kamel",
+    "Mourad",
+    "Fatima",
+    "Aïcha",
+    "Khadidja",
+    "Djamila",
+    "Samira",
+    "Zohra",
+    "Nadia",
+    "Amel",
+    "Imane",
+    "Lamia",
+    "Souad",
+    "Nassima"
+   ],
+   "apellidos": [
+    "Saïdi",
+    "Brahimi",
+    "Benaïssa",
+    "Bensalem",
+    "Boudiaf",
+    "Messaoudi",
+    "Mansouri",
+    "Hamidi",
+    "Khelifi",
+    "Abbassi",
+    "Belhadj",
+    "Bouzid",
+    "Hamdi",
+    "Taleb",
+    "Kaci",
+    "Meziane",
+    "Haddad",
+    "Benkhelifa",
+    "Amrani",
+    "Belaïd",
+    "Rahmani",
+    "Mokhtari",
+    "Benyahia",
+    "Cherif"
+   ],
+   "dos_apellidos": false,
+   "calles": [
+    "Rue Didouche Mourad",
+    "Rue Larbi Ben M'hidi",
+    "Rue Hassiba Ben Bouali",
+    "Rue Mohamed Belouizdad",
+    "Boulevard Zighoud Youcef",
+    "Boulevard Che Guevara",
+    "Avenue Pasteur",
+    "Rue Ahmed Zabana",
+    "Boulevard Mohamed V",
+    "Rue Abane Ramdane"
+   ],
+   "colonias": [
+    "Bab El Oued",
+    "La Casbah",
+    "Belcourt",
+    "El Biar",
+    "Hydra",
+    "Kouba",
+    "Hussein Dey",
+    "Bab Azzoun"
+   ],
+   "ciudades": [
+    [
+     "Alger",
+     "16000",
+     "21"
+    ],
+    [
+     "Oran",
+     "31000",
+     "41"
+    ],
+    [
+     "Constantine",
+     "25000",
+     "31"
+    ],
+    [
+     "Annaba",
+     "23000",
+     "38"
+    ],
+    [
+     "Blida",
+     "09000",
+     "25"
+    ],
+    [
+     "Sétif",
+     "19000",
+     "36"
+    ],
+    [
+     "Tlemcen",
+     "13000",
+     "43"
+    ],
+    [
+     "Béjaïa",
+     "06000",
+     "34"
+    ]
+   ]
+  },
+  {
+   "pais": "Costa de Marfil",
+   "parte": 0.003,
+   "telefono": "+225",
+   "digitos": 10,
+   "formato": "numero_calle",
+   "aficionados": [
+    [
+     "Costa de Marfil",
+     85
+    ],
+    [
+     "Argentina",
+     3
+    ],
+    [
+     "Brasil",
+     3
+    ],
+    [
+     "España",
+     2.5
+    ],
+    [
+     "Francia",
+     2
+    ],
+    [
+     "Inglaterra",
+     2
+    ],
+    [
+     "México",
+     1.5
+    ],
+    [
+     "Portugal",
+     1
+    ]
+   ],
+   "nombres": [
+    "Yao",
+    "Koffi",
+    "Kouamé",
+    "Kouassi",
+    "Adama",
+    "Moussa",
+    "Souleymane",
+    "Ibrahim",
+    "Abdoulaye",
+    "Ismaël",
+    "Jean-Baptiste",
+    "Serge",
+    "Aya",
+    "Akissi",
+    "Affoué",
+    "Adjoua",
+    "Aminata",
+    "Aïssata",
+    "Fatoumata",
+    "Mariam",
+    "Awa",
+    "Maimouna",
+    "Nadège",
+    "Clarisse"
+   ],
+   "apellidos": [
+    "Koné",
+    "Coulibaly",
+    "Kouassi",
+    "Kouamé",
+    "Koffi",
+    "Yao",
+    "Traoré",
+    "Ouattara",
+    "Bamba",
+    "Touré",
+    "Diabaté",
+    "Bakayoko",
+    "Kouadio",
+    "N'Guessan",
+    "Kouakou",
+    "Konan",
+    "Diomandé",
+    "Doumbia",
+    "Fofana",
+    "Cissé",
+    "Diarra",
+    "Soro",
+    "Méité",
+    "Kamagaté"
+   ],
+   "dos_apellidos": false,
+   "calles": [
+    "Boulevard de la République",
+    "Boulevard de Marseille",
+    "Boulevard de Vridi",
+    "Boulevard de France",
+    "Boulevard Latrille",
+    "Boulevard de la Paix",
+    "Avenue Chardy",
+    "Avenue Noguès",
+    "Rue du Commerce",
+    "Rue des Jardins"
+   ],
+   "colonias": [
+    "Deux Plateaux",
+    "Riviera Palmeraie",
+    "Danga",
+    "Angré",
+    "Blockhauss",
+    "Treichville",
+    "Marcory Résidentiel",
+    "Biétry"
+   ],
+   "ciudades": [
+    [
+     "Abidjan",
+     "",
+     "2720"
+    ],
+    [
+     "Bouaké",
+     "",
+     "2731"
+    ],
+    [
+     "Yamoussoukro",
+     "",
+     "2730"
+    ],
+    [
+     "Daloa",
+     "",
+     "2732"
+    ],
+    [
+     "Korhogo",
+     "",
+     "2736"
+    ],
+    [
+     "Man",
+     "",
+     "2733"
+    ],
+    [
+     "San-Pédro",
+     "",
+     "2734"
+    ],
+    [
+     "Abengourou",
+     "",
+     "2735"
+    ]
+   ]
+  },
+  {
+   "pais": "Ghana",
+   "parte": 0.003,
+   "telefono": "+233",
+   "digitos": 9,
+   "formato": "numero_calle",
+   "aficionados": [
+    [
+     "Ghana",
+     85
+    ],
+    [
+     "Argentina",
+     3
+    ],
+    [
+     "Brasil",
+     3
+    ],
+    [
+     "España",
+     2.5
+    ],
+    [
+     "Francia",
+     2
+    ],
+    [
+     "Inglaterra",
+     2
+    ],
+    [
+     "México",
+     1.5
+    ],
+    [
+     "Portugal",
+     1
+    ]
+   ],
+   "nombres": [
+    "Kwame",
+    "Kofi",
+    "Kwesi",
+    "Kwaku",
+    "Kwabena",
+    "Kwadwo",
+    "Yaw",
+    "Kojo",
+    "Kweku",
+    "Kwasi",
+    "Fiifi",
+    "Kobina",
+    "Ama",
+    "Akosua",
+    "Abena",
+    "Akua",
+    "Yaa",
+    "Afia",
+    "Adwoa",
+    "Efua",
+    "Esi",
+    "Araba",
+    "Adjoa",
+    "Akweley"
+   ],
+   "apellidos": [
+    "Mensah",
+    "Owusu",
+    "Osei",
+    "Boateng",
+    "Asante",
+    "Appiah",
+    "Agyeman",
+    "Adu",
+    "Ofori",
+    "Amoah",
+    "Asamoah",
+    "Frimpong",
+    "Badu",
+    "Darko",
+    "Addo",
+    "Acheampong",
+    "Antwi",
+    "Amponsah",
+    "Quartey",
+    "Ankrah",
+    "Tetteh",
+    "Adjei",
+    "Opoku",
+    "Aidoo"
+   ],
+   "dos_apellidos": false,
+   "calles": [
+    "Oxford Street",
+    "Ring Road Central",
+    "Liberation Road",
+    "Independence Avenue",
+    "Kwame Nkrumah Avenue",
+    "Asafoatse Nettey Road",
+    "Castle Road",
+    "High Street",
+    "Mission Street",
+    "Graphic Road"
+   ],
+   "colonias": [
+    "Osu",
+    "Adabraka",
+    "Labone",
+    "Cantonments",
+    "Nima",
+    "Jamestown",
+    "Asylum Down",
+    "Kaneshie"
+   ],
+   "ciudades": [
+    [
+     "Accra",
+     "GA-144",
+     "302"
+    ],
+    [
+     "Kumasi",
+     "AK-039",
+     "3220"
+    ],
+    [
+     "Tema",
+     "GT-021",
+     "303"
+    ],
+    [
+     "Obuasi",
+     "AO-017",
+     "3225"
+    ],
+    [
+     "Koforidua",
+     "EN-009",
+     "3420"
+    ],
+    [
+     "Nkawkaw",
+     "EJ-0004",
+     "3431"
+    ],
+    [
+     "Konongo",
+     "AC-0017",
+     "3221"
+    ],
+    [
+     "Mampong",
+     "AM-0020",
+     "3222"
+    ]
+   ]
+  },
+  {
+   "pais": "Cabo Verde",
+   "parte": 0.003,
+   "telefono": "+238",
+   "digitos": 7,
+   "formato": "calle_numero",
+   "aficionados": [
+    [
+     "Islas de Cabo Verde",
+     85
+    ],
+    [
+     "Argentina",
+     3
+    ],
+    [
+     "Brasil",
+     3
+    ],
+    [
+     "España",
+     2.5
+    ],
+    [
+     "Francia",
+     2
+    ],
+    [
+     "Inglaterra",
+     2
+    ],
+    [
+     "México",
+     1.5
+    ],
+    [
+     "Portugal",
+     1
+    ]
+   ],
+   "nombres": [
+    "José",
+    "Manuel",
+    "João",
+    "António",
+    "Carlos",
+    "Jorge",
+    "Luís",
+    "Paulo",
+    "Nelson",
+    "Júlio",
+    "Pedro",
+    "Edson",
+    "Maria",
+    "Ana",
+    "Fátima",
+    "Teresa",
+    "Isabel",
+    "Carla",
+    "Sandra",
+    "Cláudia",
+    "Mónica",
+    "Cristina",
+    "Celina",
+    "Lúcia"
+   ],
+   "apellidos": [
+    "Silva",
+    "Tavares",
+    "Lopes",
+    "Gomes",
+    "Pereira",
+    "Fernandes",
+    "Andrade",
+    "Correia",
+    "Monteiro",
+    "Cardoso",
+    "Barbosa",
+    "Semedo",
+    "Varela",
+    "Fortes",
+    "Évora",
+    "Veiga",
+    "Duarte",
+    "Soares",
+    "Rocha",
+    "Santos",
+    "Lima",
+    "Almeida",
+    "Mendes",
+    "Pires"
+   ],
+   "dos_apellidos": false,
+   "calles": [
+    "Rua Cesário Lacerda",
+    "Rua Lomba Branca",
+    "Rua Cristiano Barcelos",
+    "Rua Teodoro Ramos",
+    "Rua da Telha",
+    "Rua Agostinho Neto",
+    "Rua de Cruz de Passos",
+    "Rua 13 de Janeiro",
+    "Rua 5 de Julho",
+    "Avenida Amílcar Cabral"
+   ],
+   "colonias": [
+    "Plateau",
+    "Achada de Santo António",
+    "Fazenda",
+    "Palmarejo",
+    "Terra Branca",
+    "Achadinha",
+    "Ponta d'Água",
+    "Várzea"
+   ],
+   "ciudades": [
+    [
+     "Praia",
+     "7937-049",
+     "261"
+    ],
+    [
+     "Mindelo",
+     "2121-028",
+     "232"
+    ],
+    [
+     "Espargos",
+     "4114-024",
+     "241"
+    ],
+    [
+     "Santa Maria",
+     "4138-048",
+     "242"
+    ],
+    [
+     "Sal Rei",
+     "5121-006",
+     "251"
+    ],
+    [
+     "Assomada",
+     "7448-004",
+     "265"
+    ],
+    [
+     "São Filipe",
+     "8242-044",
+     "281"
+    ],
+    [
+     "Ribeira Grande",
+     "1110-001",
+     "221"
+    ]
+   ]
+  },
+  {
+   "pais": "RD del Congo",
+   "parte": 0.003,
+   "telefono": "+243",
+   "digitos": 9,
+   "formato": "numero_calle",
+   "aficionados": [
+    [
+     "RD Congo",
+     85
+    ],
+    [
+     "Argentina",
+     3
+    ],
+    [
+     "Brasil",
+     3
+    ],
+    [
+     "España",
+     2.5
+    ],
+    [
+     "Francia",
+     2
+    ],
+    [
+     "Inglaterra",
+     2
+    ],
+    [
+     "México",
+     1.5
+    ],
+    [
+     "Portugal",
+     1
+    ]
+   ],
+   "nombres": [
+    "Jean",
+    "Pierre",
+    "Patrick",
+    "Alain",
+    "Joseph",
+    "Emmanuel",
+    "Didier",
+    "Christian",
+    "Fabrice",
+    "Serge",
+    "Dieudonné",
+    "Trésor",
+    "Marie",
+    "Chantal",
+    "Grâce",
+    "Béatrice",
+    "Thérèse",
+    "Esther",
+    "Joséphine",
+    "Claudine",
+    "Nadine",
+    "Patricia",
+    "Martine",
+    "Francine"
+   ],
+   "apellidos": [
+    "Ilunga",
+    "Kabongo",
+    "Mbuyi",
+    "Tshibangu",
+    "Mulumba",
+    "Mutombo",
+    "Kabasele",
+    "Tshibanda",
+    "Kalala",
+    "Mukendi",
+    "Katende",
+    "Nkulu",
+    "Mwamba",
+    "Kazadi",
+    "Kalonji",
+    "Mputu",
+    "Kasongo",
+    "Kanku",
+    "Mabiala",
+    "Mbala",
+    "Lukusa",
+    "Kapinga",
+    "Lutumba",
+    "Tshisekedi"
+   ],
+   "dos_apellidos": false,
+   "calles": [
+    "Boulevard du 30 Juin",
+    "Avenue des Aviateurs",
+    "Boulevard Lumumba",
+    "Avenue de la Justice",
+    "Avenue des Huileries",
+    "Avenue de la Libération",
+    "Avenue du Commerce",
+    "Avenue Kasa-Vubu",
+    "Avenue des Poids Lourds",
+    "Avenue Colonel Mondjiba"
+   ],
+   "colonias": [
+    "Himbi",
+    "Les Volcans",
+    "Katindo",
+    "Keshero",
+    "Mikeno",
+    "Mabanga-Nord",
+    "Virunga",
+    "Majengo"
+   ],
+   "ciudades": [
+    [
+     "Kinshasa",
+     "1003071",
+     "12"
+    ],
+    [
+     "Lubumbashi",
+     "7110100",
+     "22"
+    ],
+    [
+     "Goma",
+     "6110101",
+     "26"
+    ],
+    [
+     "Kisangani",
+     "5110101",
+     "31"
+    ],
+    [
+     "Lusambo",
+     "8310400",
+     "19"
+    ],
+    [
+     "Matadi",
+     "2010101",
+     "11"
+    ],
+    [
+     "Mbanza-Ngungu",
+     "2006011",
+     "11"
+    ],
+    [
+     "Moanda",
+     "2007011",
+     "11"
+    ]
+   ]
+  },
+  {
+   "pais": "Sudáfrica",
+   "parte": 0.003,
+   "telefono": "+27",
+   "digitos": 9,
+   "formato": "numero_calle",
+   "aficionados": [
+    [
+     "Sudáfrica",
+     85
+    ],
+    [
+     "Argentina",
+     3
+    ],
+    [
+     "Brasil",
+     3
+    ],
+    [
+     "España",
+     2.5
+    ],
+    [
+     "Francia",
+     2
+    ],
+    [
+     "Inglaterra",
+     2
+    ],
+    [
+     "México",
+     1.5
+    ],
+    [
+     "Portugal",
+     1
+    ]
+   ],
+   "nombres": [
+    "Thabo",
+    "Sipho",
+    "Siyabonga",
+    "Bongani",
+    "Sibusiso",
+    "Themba",
+    "Mandla",
+    "Mpho",
+    "Pieter",
+    "Johan",
+    "Michael",
+    "David",
+    "Nomsa",
+    "Thandiwe",
+    "Nokuthula",
+    "Zanele",
+    "Lerato",
+    "Naledi",
+    "Zinhle",
+    "Palesa",
+    "Busisiwe",
+    "Annelie",
+    "Elizabeth",
+    "Mary"
+   ],
+   "apellidos": [
+    "Dlamini",
+    "Nkosi",
+    "Ndlovu",
+    "Khumalo",
+    "Sithole",
+    "Mthembu",
+    "Mokoena",
+    "Molefe",
+    "Maseko",
+    "Zulu",
+    "Mkhize",
+    "Tshabalala",
+    "Mahlangu",
+    "Sibiya",
+    "Baloyi",
+    "Naidoo",
+    "Pillay",
+    "Botha",
+    "Jacobs",
+    "Nel",
+    "van der Merwe",
+    "Pretorius",
+    "Williams",
+    "Smith"
+   ],
+   "dos_apellidos": false,
+   "calles": [
+    "Long Street",
+    "Bree Street",
+    "Adderley Street",
+    "Kloof Street",
+    "Loop Street",
+    "Jan Smuts Avenue",
+    "Rivonia Road",
+    "Florida Road",
+    "Vilakazi Street",
+    "Helen Joseph Street"
+   ],
+   "colonias": [
+    "Bo-Kaap",
+    "Sea Point",
+    "Woodstock",
+    "Observatory",
+    "Gardens",
+    "Maboneng",
+    "Melville",
+    "Braamfontein"
+   ],
+   "ciudades": [
+    [
+     "Johannesburg",
+     "2001",
+     "11"
+    ],
+    [
+     "Cape Town",
+     "8001",
+     "21"
+    ],
+    [
+     "Durban",
+     "4001",
+     "31"
+    ],
+    [
+     "Pretoria",
+     "0002",
+     "12"
+    ],
+    [
+     "Gqeberha",
+     "6001",
+     "41"
+    ],
+    [
+     "Bloemfontein",
+     "9301",
+     "51"
+    ],
+    [
+     "KuGompo City",
+     "5201",
+     "43"
+    ],
+    [
+     "Pietermaritzburg",
+     "3201",
+     "33"
+    ]
+   ]
+  },
+  {
+   "pais": "Túnez",
+   "parte": 0.003,
+   "telefono": "+216",
+   "digitos": 8,
+   "formato": "numero_calle",
+   "aficionados": [
+    [
+     "Túnez",
+     85
+    ],
+    [
+     "Argentina",
+     3
+    ],
+    [
+     "Brasil",
+     3
+    ],
+    [
+     "España",
+     2.5
+    ],
+    [
+     "Francia",
+     2
+    ],
+    [
+     "Inglaterra",
+     2
+    ],
+    [
+     "México",
+     1.5
+    ],
+    [
+     "Portugal",
+     1
+    ]
+   ],
+   "nombres": [
+    "Mohamed",
+    "Ahmed",
+    "Youssef",
+    "Ali",
+    "Mehdi",
+    "Amine",
+    "Sami",
+    "Anis",
+    "Hatem",
+    "Karim",
+    "Wassim",
+    "Nizar",
+    "Amel",
+    "Inès",
+    "Sarra",
+    "Meriem",
+    "Emna",
+    "Nourhene",
+    "Leïla",
+    "Rim",
+    "Sonia",
+    "Olfa",
+    "Asma",
+    "Salma"
+   ],
+   "apellidos": [
+    "Trabelsi",
+    "Ben Salah",
+    "Ben Ali",
+    "Mansouri",
+    "Gharbi",
+    "Jaziri",
+    "Ayari",
+    "Hamdi",
+    "Dridi",
+    "Mejri",
+    "Mabrouk",
+    "Chérif",
+    "Saïdi",
+    "Ben Amor",
+    "Ben Salem",
+    "Bouzid",
+    "Laabidi",
+    "Haddad",
+    "Belhaj",
+    "Khelifi",
+    "Tlili",
+    "Nasri",
+    "Abidi",
+    "Jlassi"
+   ],
+   "dos_apellidos": false,
+   "calles": [
+    "Avenue Habib Bourguiba",
+    "Avenue de France",
+    "Avenue de Paris",
+    "Avenue de la Liberté",
+    "Avenue Mohamed V",
+    "Rue Charles de Gaulle",
+    "Rue de Marseille",
+    "Rue de Rome",
+    "Rue de la Kasbah",
+    "Rue du Pacha"
+   ],
+   "colonias": [
+    "La Fayette",
+    "Le Belvédère",
+    "El Menzah",
+    "Mutuelleville",
+    "Bab Souika",
+    "Bab El Khadra",
+    "Montfleury",
+    "La Petite Sicile"
+   ],
+   "ciudades": [
+    [
+     "Tunis",
+     "1000",
+     "71"
+    ],
+    [
+     "Sfax",
+     "3000",
+     "74"
+    ],
+    [
+     "Sousse",
+     "4000",
+     "73"
+    ],
+    [
+     "Kairouan",
+     "3100",
+     "77"
+    ],
+    [
+     "Bizerte",
+     "7000",
+     "72"
+    ],
+    [
+     "Gabès",
+     "6000",
+     "75"
+    ],
+    [
+     "Monastir",
+     "5000",
+     "73"
+    ],
+    [
+     "Nabeul",
+     "8000",
+     "72"
+    ]
+   ]
+  },
+  {
+   "pais": "Qatar",
+   "parte": 0.003,
+   "telefono": "+974",
+   "digitos": 8,
+   "formato": "calle_numero",
+   "aficionados": [
+    [
+     "Catar",
+     85
+    ],
+    [
+     "Argentina",
+     3
+    ],
+    [
+     "Brasil",
+     3
+    ],
+    [
+     "España",
+     2.5
+    ],
+    [
+     "Francia",
+     2
+    ],
+    [
+     "Inglaterra",
+     2
+    ],
+    [
+     "México",
+     1.5
+    ],
+    [
+     "Portugal",
+     1
+    ]
+   ],
+   "nombres": [
+    "Mohammed",
+    "Abdullah",
+    "Hamad",
+    "Khalid",
+    "Ali",
+    "Jassim",
+    "Nasser",
+    "Fahad",
+    "Saad",
+    "Tamim",
+    "Abdulrahman",
+    "Ahmed",
+    "Fatima",
+    "Aisha",
+    "Maryam",
+    "Hessa",
+    "Moza",
+    "Noora",
+    "Latifa",
+    "Reem",
+    "Sara",
+    "Al Anoud",
+    "Amna",
+    "Jawaher"
+   ],
+   "apellidos": [
+    "Al Kuwari",
+    "Al Marri",
+    "Al Sulaiti",
+    "Al Kaabi",
+    "Al Mansoori",
+    "Al Hajri",
+    "Al Naimi",
+    "Al Dosari",
+    "Al Mannai",
+    "Al Mohannadi",
+    "Al Khater",
+    "Al Suwaidi",
+    "Al Maadeed",
+    "Al Jaber",
+    "Al Emadi",
+    "Al Ansari",
+    "Al Malki",
+    "Al Khulaifi",
+    "Al Darwish",
+    "Al Binali",
+    "Al Misnad",
+    "Al Thani",
+    "Al Rumaihi",
+    "Al Hammadi"
+   ],
+   "dos_apellidos": false,
+   "calles": [
+    "Al Corniche Street",
+    "Grand Hamad Street",
+    "Al Funduq Street",
+    "Salwa Road",
+    "C Ring Road",
+    "Al Sadd Street",
+    "Al Waab Street",
+    "Al Markhiya Street",
+    "Al Matar Street",
+    "Al Rayyan Road"
+   ],
+   "colonias": [
+    "Al Sadd",
+    "Msheireb",
+    "Al Najma",
+    "Al Mansoura",
+    "Al Muntazah",
+    "Al Bidda",
+    "Fereej Bin Mahmoud",
+    "Onaiza"
+   ],
+   "ciudades": [
+    [
+     "Doha",
+     "",
+     ""
+    ],
+    [
+     "Al Rayyan",
+     "",
+     ""
+    ],
+    [
+     "Al Wakrah",
+     "",
+     ""
+    ],
+    [
+     "Al Khor",
+     "",
+     ""
+    ],
+    [
+     "Lusail",
+     "",
+     ""
+    ],
+    [
+     "Madinat ash Shamal",
+     "",
+     ""
+    ],
+    [
+     "Mesaieed",
+     "",
+     ""
+    ],
+    [
+     "Dukhan",
+     "",
+     ""
+    ]
+   ]
+  },
+  {
+   "pais": "Irak",
+   "parte": 0.003,
+   "telefono": "+964",
+   "digitos": 8,
+   "formato": "calle_numero",
+   "aficionados": [
+    [
+     "Irak",
+     85
+    ],
+    [
+     "Argentina",
+     3
+    ],
+    [
+     "Brasil",
+     3
+    ],
+    [
+     "España",
+     2.5
+    ],
+    [
+     "Francia",
+     2
+    ],
+    [
+     "Inglaterra",
+     2
+    ],
+    [
+     "México",
+     1.5
+    ],
+    [
+     "Portugal",
+     1
+    ]
+   ],
+   "nombres": [
+    "Ali",
+    "Hussein",
+    "Ahmed",
+    "Mohammed",
+    "Mustafa",
+    "Haider",
+    "Hassan",
+    "Abbas",
+    "Omar",
+    "Yasir",
+    "Karim",
+    "Qasim",
+    "Zahraa",
+    "Fatima",
+    "Zainab",
+    "Maryam",
+    "Noor",
+    "Huda",
+    "Rana",
+    "Rasha",
+    "Hiba",
+    "Sahar",
+    "Amina",
+    "Duaa"
+   ],
+   "apellidos": [
+    "Al Jubouri",
+    "Al Dulaimi",
+    "Al Tamimi",
+    "Al Saadi",
+    "Al Janabi",
+    "Al Shammari",
+    "Al Bayati",
+    "Al Khazraji",
+    "Al Obaidi",
+    "Al Musawi",
+    "Al Rubaie",
+    "Al Mashhadani",
+    "Al Sumeri",
+    "Al Hashemi",
+    "Al Kinani",
+    "Al Asadi",
+    "Al Maliki",
+    "Al Khafaji",
+    "Al Ani",
+    "Al Tikriti",
+    "Al Saffar",
+    "Al Nuaimi",
+    "Al Badri",
+    "Al Abbasi"
+   ],
+   "dos_apellidos": false,
+   "calles": [
+    "Al Rashid Street",
+    "Al Mutanabbi Street",
+    "Saadoun Street",
+    "Abu Nuwas Street",
+    "Palestine Street",
+    "Haifa Street",
+    "Al Nidal Street",
+    "Al Kifah Street",
+    "Al Jumhuriya Street",
+    "Al Rabie Street"
+   ],
+   "colonias": [
+    "Karrada",
+    "Mansour",
+    "Adhamiyah",
+    "Kadhimiyah",
+    "Jadriya",
+    "Yarmouk",
+    "Zayouna",
+    "Al Bataween"
+   ],
+   "ciudades": [
+    [
+     "Baghdad",
+     "10022",
+     "1"
+    ],
+    [
+     "Basra",
+     "61002",
+     "40"
+    ],
+    [
+     "Mosul",
+     "41001",
+     "60"
+    ],
+    [
+     "Kirkuk",
+     "36001",
+     "50"
+    ],
+    [
+     "Najaf",
+     "54001",
+     "33"
+    ],
+    [
+     "Karbala",
+     "56001",
+     "32"
+    ],
+    [
+     "Ramadi",
+     "31001",
+     "24"
+    ],
+    [
+     "Hillah",
+     "51001",
+     "30"
+    ]
+   ]
+  },
+  {
+   "pais": "Jordania",
+   "parte": 0.003,
+   "telefono": "+962",
+   "digitos": 8,
+   "formato": "calle_numero",
+   "aficionados": [
+    [
+     "Jordania",
+     85
+    ],
+    [
+     "Argentina",
+     3
+    ],
+    [
+     "Brasil",
+     3
+    ],
+    [
+     "España",
+     2.5
+    ],
+    [
+     "Francia",
+     2
+    ],
+    [
+     "Inglaterra",
+     2
+    ],
+    [
+     "México",
+     1.5
+    ],
+    [
+     "Portugal",
+     1
+    ]
+   ],
+   "nombres": [
+    "Ahmad",
+    "Mohammad",
+    "Omar",
+    "Yousef",
+    "Abdullah",
+    "Khaled",
+    "Hamza",
+    "Ibrahim",
+    "Tareq",
+    "Zaid",
+    "Mahmoud",
+    "Fadi",
+    "Rania",
+    "Hala",
+    "Lina",
+    "Dima",
+    "Sawsan",
+    "Razan",
+    "Noor",
+    "Hiba",
+    "Reem",
+    "Salma",
+    "Farah",
+    "Amani"
+   ],
+   "apellidos": [
+    "Al Majali",
+    "Al Khatib",
+    "Haddad",
+    "Al Zoubi",
+    "Al Omari",
+    "Al Tarawneh",
+    "Al Momani",
+    "Al Masri",
+    "Al Shami",
+    "Abu Zaid",
+    "Al Khalidi",
+    "Al Rousan",
+    "Al Nabulsi",
+    "Al Qudah",
+    "Al Smadi",
+    "Al Abbadi",
+    "Al Dabbas",
+    "Al Fayez",
+    "Al Tamimi",
+    "Al Rawashdeh",
+    "Al Obeidat",
+    "Al Hiyari",
+    "Al Khasawneh",
+    "Al Shboul"
+   ],
+   "dos_apellidos": false,
+   "calles": [
+    "Rainbow Street",
+    "King Faisal Street",
+    "Queen Rania Street",
+    "Mecca Street",
+    "Abu Bakr Al Siddiq Street",
+    "Zahran Street",
+    "Abdullah Ghosheh Street",
+    "Wasfi Al Tal Street",
+    "Al Madina Al Munawara Street",
+    "King Talal Street"
+   ],
+   "colonias": [
+    "Jabal Amman",
+    "Jabal Al Weibdeh",
+    "Shmeisani",
+    "Abdoun",
+    "Sweifieh",
+    "Tlaa Al Ali",
+    "Jabal Al Hussein",
+    "Umm Uthaina"
+   ],
+   "ciudades": [
+    [
+     "Amman",
+     "11118",
+     "6"
+    ],
+    [
+     "Irbid",
+     "21110",
+     "2"
+    ],
+    [
+     "Zarqa",
+     "13110",
+     "5"
+    ],
+    [
+     "Aqaba",
+     "77110",
+     "3"
+    ],
+    [
+     "Madaba",
+     "17110",
+     "5"
+    ],
+    [
+     "Jerash",
+     "26110",
+     "2"
+    ],
+    [
+     "Ajloun",
+     "26810",
+     "2"
+    ],
+    [
+     "Salt",
+     "19110",
+     "5"
+    ]
+   ]
+  },
+  {
+   "pais": "Uzbekistán",
+   "parte": 0.003,
+   "telefono": "+998",
+   "digitos": 9,
+   "formato": "calle_numero",
+   "aficionados": [
+    [
+     "Uzbekistán",
+     85
+    ],
+    [
+     "Argentina",
+     3
+    ],
+    [
+     "Brasil",
+     3
+    ],
+    [
+     "España",
+     2.5
+    ],
+    [
+     "Francia",
+     2
+    ],
+    [
+     "Inglaterra",
+     2
+    ],
+    [
+     "México",
+     1.5
+    ],
+    [
+     "Portugal",
+     1
+    ]
+   ],
+   "nombres": [
+    "Aziz",
+    "Bekzod",
+    "Sardor",
+    "Javohir",
+    "Jasur",
+    "Akmal",
+    "Alisher",
+    "Jamshid",
+    "Dilshod",
+    "Ulug'bek",
+    "Anvar",
+    "Rustam",
+    "Dilnoza",
+    "Gulnora",
+    "Shahnoza",
+    "Malika",
+    "Madina",
+    "Nigora",
+    "Nargiza",
+    "Zilola",
+    "Sevara",
+    "Feruza",
+    "Lola",
+    "Mohira"
+   ],
+   "apellidos": [
+    "Karimov",
+    "Abdullayeva",
+    "Rahimov",
+    "Aliyeva",
+    "Ismoilov",
+    "Ahmedova",
+    "Usmonov",
+    "Umarova",
+    "Tursunov",
+    "Rasulova",
+    "Qodirov",
+    "Saidova",
+    "Ergashev",
+    "Sobirova",
+    "Yusupov",
+    "Ashurova",
+    "Nazarov",
+    "Sharipova",
+    "Safarov",
+    "Mirzayeva",
+    "Abduvaliyev",
+    "Rustamova",
+    "Oripov",
+    "Rizayeva"
+   ],
+   "dos_apellidos": false,
+   "calles": [
+    "Amir Temur shoh ko'chasi",
+    "Shota Rustaveli ko'chasi",
+    "Nukus ko'chasi",
+    "Oybek ko'chasi",
+    "Afrosiyob ko'chasi",
+    "Bobur ko'chasi",
+    "Furqat ko'chasi",
+    "Shahrisabz ko'chasi",
+    "Navoiy ko'chasi",
+    "Buyuk Ipak Yo'li ko'chasi"
+   ],
+   "colonias": [
+    "Beshyog'och",
+    "Rakatboshi",
+    "Kamolon",
+    "Chaqar",
+    "Qashqar",
+    "Katta Olmazor",
+    "Yangi Kamolon",
+    "Kamolon Darvoza"
+   ],
+   "ciudades": [
+    [
+     "Toshkent",
+     "100000",
+     "71"
+    ],
+    [
+     "Samarqand",
+     "140100",
+     "66"
+    ],
+    [
+     "Buxoro",
+     "200100",
+     "65"
+    ],
+    [
+     "Andijon",
+     "170100",
+     "74"
+    ],
+    [
+     "Namangan",
+     "160100",
+     "69"
+    ],
+    [
+     "Farg'ona",
+     "150100",
+     "73"
+    ],
+    [
+     "Nukus",
+     "230100",
+     "61"
+    ],
+    [
+     "Qarshi",
+     "180100",
+     "75"
+    ]
+   ]
+  },
+  {
+   "pais": "Bosnia y Herzegovina",
+   "parte": 0.003,
+   "telefono": "+387",
+   "digitos": 8,
+   "formato": "calle_numero",
+   "aficionados": [
+    [
+     "Bosnia y Herzegovina",
+     85
+    ],
+    [
+     "Argentina",
+     3
+    ],
+    [
+     "Brasil",
+     3
+    ],
+    [
+     "España",
+     2.5
+    ],
+    [
+     "Francia",
+     2
+    ],
+    [
+     "Inglaterra",
+     2
+    ],
+    [
+     "México",
+     1.5
+    ],
+    [
+     "Portugal",
+     1
+    ]
+   ],
+   "nombres": [
+    "Amir",
+    "Emir",
+    "Adnan",
+    "Haris",
+    "Edin",
+    "Mirza",
+    "Marko",
+    "Nikola",
+    "Dragan",
+    "Ivan",
+    "Josip",
+    "Milan",
+    "Amina",
+    "Lejla",
+    "Emina",
+    "Amra",
+    "Selma",
+    "Jasmina",
+    "Ivana",
+    "Marija",
+    "Jelena",
+    "Milica",
+    "Ana",
+    "Dragana"
+   ],
+   "apellidos": [
+    "Hodžić",
+    "Hadžić",
+    "Delić",
+    "Hadžibegić",
+    "Kovačević",
+    "Babić",
+    "Marković",
+    "Petrović",
+    "Jovanović",
+    "Tomić",
+    "Marić",
+    "Savić",
+    "Ilić",
+    "Kovač",
+    "Knežević",
+    "Mehić",
+    "Softić",
+    "Džafić",
+    "Suljić",
+    "Mujić",
+    "Omerović",
+    "Halilović",
+    "Imamović",
+    "Mujkić"
+   ],
+   "dos_apellidos": false,
+   "calles": [
+    "Ferhadija",
+    "Sarači",
+    "Zelenih beretki",
+    "Maršala Tita",
+    "Obala Kulina bana",
+    "Branilaca Sarajeva",
+    "Hiseta",
+    "Zmaja od Bosne",
+    "Kralja Tvrtka",
+    "Pehlivanuša"
+   ],
+   "colonias": [
+    "Baščaršija",
+    "Bistrik",
+    "Vratnik",
+    "Kovači",
+    "Grbavica",
+    "Marijin Dvor",
+    "Čengić Vila",
+    "Hrasno"
+   ],
+   "ciudades": [
+    [
+     "Sarajevo",
+     "71000",
+     "33"
+    ],
+    [
+     "Banja Luka",
+     "78000",
+     "51"
+    ],
+    [
+     "Mostar",
+     "88000",
+     "36"
+    ],
+    [
+     "Tuzla",
+     "75000",
+     "35"
+    ],
+    [
+     "Zenica",
+     "72000",
+     "32"
+    ],
+    [
+     "Bihać",
+     "77000",
+     "37"
+    ],
+    [
+     "Bijeljina",
+     "76300",
+     "55"
+    ],
+    [
+     "Travnik",
+     "72270",
+     "30"
+    ]
+   ]
+  },
+  {
+   "pais": "Curazao",
+   "parte": 0.003,
+   "telefono": "+599",
+   "digitos": 8,
+   "formato": "calle_numero",
+   "aficionados": [
+    [
+     "Curazao",
+     85
+    ],
+    [
+     "Argentina",
+     3
+    ],
+    [
+     "Brasil",
+     3
+    ],
+    [
+     "España",
+     2.5
+    ],
+    [
+     "Francia",
+     2
+    ],
+    [
+     "Inglaterra",
+     2
+    ],
+    [
+     "México",
+     1.5
+    ],
+    [
+     "Portugal",
+     1
+    ]
+   ],
+   "nombres": [
+    "Franklin",
+    "Robert",
+    "Carlos",
+    "Michael",
+    "Jean",
+    "Ronald",
+    "Juan",
+    "Luis",
+    "Kenneth",
+    "Hubert",
+    "Edsel",
+    "Marlon",
+    "Maria",
+    "Ana",
+    "Ingrid",
+    "Sandra",
+    "Jacqueline",
+    "Marie",
+    "Carmen",
+    "Johanna",
+    "Diana",
+    "Patricia",
+    "Elizabeth",
+    "Angela"
+   ],
+   "apellidos": [
+    "Martina",
+    "Maduro",
+    "Janga",
+    "Martis",
+    "Hooi",
+    "Jansen",
+    "Martha",
+    "Leito",
+    "Daal",
+    "Lourens",
+    "Winklaar",
+    "Cijntje",
+    "Francisca",
+    "Sambo",
+    "Pietersz",
+    "Paulina",
+    "Isenia",
+    "Koeiman",
+    "Doran",
+    "de Windt",
+    "Alberto",
+    "Mercelina",
+    "Juliana",
+    "Willems"
+   ],
+   "dos_apellidos": false,
+   "calles": [
+    "Heerenstraat",
+    "Handelskade",
+    "Keukenstraat",
+    "Hanchi Snoa",
+    "Breedestraat",
+    "Pietermaai",
+    "Penstraat",
+    "Roodeweg",
+    "Weg naar Westpunt",
+    "Schottegatweg Oost"
+   ],
+   "colonias": [
+    "Punda",
+    "Otrobanda",
+    "Pietermaai",
+    "Scharloo",
+    "Julianadorp",
+    "Emmastad",
+    "Brievengat",
+    "Steenrijk"
+   ],
+   "ciudades": [
+    [
+     "Willemstad",
+     "",
+     "9"
+    ],
+    [
+     "Westpunt",
+     "",
+     "9"
+    ],
+    [
+     "Lagun",
+     "",
+     "9"
+    ],
+    [
+     "Barber",
+     "",
+     "9"
+    ],
+    [
+     "Soto",
+     "",
+     "9"
+    ],
+    [
+     "Tera Korá",
+     "",
+     "9"
+    ],
+    [
+     "Sint Willibrordus",
+     "",
+     "9"
+    ],
+    [
+     "Sint Michiel",
+     "",
+     "9"
+    ]
+   ]
+  },
+  {
+   "pais": "Nueva Zelanda",
+   "parte": 0.003,
+   "telefono": "+64",
+   "digitos": 8,
+   "formato": "numero_calle",
+   "aficionados": [
+    [
+     "Nueva Zelanda",
+     85
+    ],
+    [
+     "Argentina",
+     3
+    ],
+    [
+     "Brasil",
+     3
+    ],
+    [
+     "España",
+     2.5
+    ],
+    [
+     "Francia",
+     2
+    ],
+    [
+     "Inglaterra",
+     2
+    ],
+    [
+     "México",
+     1.5
+    ],
+    [
+     "Portugal",
+     1
+    ]
+   ],
+   "nombres": [
+    "James",
+    "William",
+    "Oliver",
+    "Jack",
+    "Thomas",
+    "George",
+    "Daniel",
+    "Samuel",
+    "Liam",
+    "Benjamin",
+    "Joseph",
+    "Wiremu",
+    "Charlotte",
+    "Olivia",
+    "Amelia",
+    "Sophie",
+    "Grace",
+    "Emily",
+    "Isla",
+    "Lucy",
+    "Ella",
+    "Hannah",
+    "Maia",
+    "Aroha"
+   ],
+   "apellidos": [
+    "Smith",
+    "Williams",
+    "Brown",
+    "Wilson",
+    "Taylor",
+    "Anderson",
+    "Thompson",
+    "Walker",
+    "Martin",
+    "Lee",
+    "Harris",
+    "Clark",
+    "Robinson",
+    "King",
+    "Scott",
+    "White",
+    "Campbell",
+    "Thomas",
+    "Young",
+    "Mitchell",
+    "Patel",
+    "Ngata",
+    "Rangi",
+    "Edwards"
+   ],
+   "dos_apellidos": false,
+   "calles": [
+    "Queen Street",
+    "Lambton Quay",
+    "Cuba Street",
+    "Colombo Street",
+    "George Street",
+    "Victoria Street",
+    "Dominion Road",
+    "Karangahape Road",
+    "Devonport Road",
+    "Trafalgar Street"
+   ],
+   "colonias": [
+    "Ponsonby",
+    "Mount Eden",
+    "Parnell",
+    "Grey Lynn",
+    "Te Aro",
+    "Thorndon",
+    "Newtown",
+    "Riccarton"
+   ],
+   "ciudades": [
+    [
+     "Auckland",
+     "1010",
+     "9"
+    ],
+    [
+     "Wellington",
+     "6011",
+     "4"
+    ],
+    [
+     "Christchurch",
+     "8011",
+     "3"
+    ],
+    [
+     "Hamilton",
+     "3204",
+     "7"
+    ],
+    [
+     "Dunedin",
+     "9016",
+     "3"
+    ],
+    [
+     "Tauranga",
+     "3110",
+     "7"
+    ],
+    [
+     "Nelson",
+     "7010",
+     "3"
+    ],
+    [
+     "Invercargill",
+     "9810",
+     "3"
+    ]
+   ]
+  },
+  {
+   "pais": "Italia",
+   "parte": 0.0025,
+   "telefono": "+39",
+   "digitos": 10,
+   "formato": "calle_numero",
+   "aficionados": [
+    [
+     "España",
+     20
+    ],
+    [
+     "Argentina",
+     15
+    ],
+    [
+     "Brasil",
+     15
+    ],
+    [
+     "Alemania",
+     15
+    ],
+    [
+     "Inglaterra",
+     15
+    ],
+    [
+     "Francia",
+     10
+    ],
+    [
+     "Portugal",
+     10
+    ]
+   ],
+   "nombres": [
+    "Marco",
+    "Luca",
+    "Matteo",
+    "Alessandro",
+    "Andrea",
+    "Francesco",
+    "Lorenzo",
+    "Davide",
+    "Simone",
+    "Federico",
+    "Gabriele",
+    "Riccardo",
+    "Giulia",
+    "Chiara",
+    "Francesca",
+    "Sara",
+    "Martina",
+    "Elena",
+    "Silvia",
+    "Valentina",
+    "Alessia",
+    "Federica",
+    "Sofia",
+    "Beatrice"
+   ],
+   "apellidos": [
+    "Rossi",
+    "Russo",
+    "Ferrari",
+    "Esposito",
+    "Bianchi",
+    "Romano",
+    "Colombo",
+    "Ricci",
+    "Marino",
+    "Greco",
+    "Bruno",
+    "Gallo",
+    "Conti",
+    "De Luca",
+    "Mancini",
+    "Costa",
+    "Giordano",
+    "Rizzo",
+    "Lombardi",
+    "Moretti",
+    "Barbieri",
+    "Fontana",
+    "Santoro",
+    "Mariani"
+   ],
+   "dos_apellidos": false,
+   "calles": [
+    "Via Roma",
+    "Via Garibaldi",
+    "Corso Vittorio Emanuele",
+    "Via Dante Alighieri",
+    "Via Mazzini",
+    "Viale della Repubblica",
+    "Via Cavour",
+    "Via Marconi",
+    "Corso Italia",
+    "Via Milano"
+   ],
+   "colonias": [],
+   "ciudades": [
+    [
+     "Roma",
+     "00184",
+     "6"
+    ],
+    [
+     "Milano",
+     "20121",
+     "2"
+    ],
+    [
+     "Napoli",
+     "80132",
+     "81"
+    ],
+    [
+     "Torino",
+     "10121",
+     "11"
+    ],
+    [
+     "Palermo",
+     "90133",
+     "91"
+    ],
+    [
+     "Genova",
+     "16121",
+     "10"
+    ],
+    [
+     "Bologna",
+     "40121",
+     "51"
+    ],
+    [
+     "Firenze",
+     "50122",
+     "55"
+    ]
+   ]
+  },
+  {
+   "pais": "Perú",
+   "parte": 0.0025,
+   "telefono": "+51",
+   "digitos": 9,
+   "formato": "calle_numero",
+   "aficionados": [
+    [
+     "Argentina",
+     35
+    ],
+    [
+     "Brasil",
+     25
+    ],
+    [
+     "México",
+     15
+    ],
+    [
+     "España",
+     10
+    ],
+    [
+     "Colombia",
+     10
+    ],
+    [
+     "Uruguay",
+     5
+    ]
+   ],
+   "nombres": [
+    "Carlos",
+    "José",
+    "Luis",
+    "Juan",
+    "Miguel",
+    "Pedro",
+    "Jorge",
+    "Diego",
+    "César",
+    "Alejandro",
+    "Fernando",
+    "Ricardo",
+    "María",
+    "Rosa",
+    "Ana",
+    "Carmen",
+    "Patricia",
+    "Lucía",
+    "Sofía",
+    "Claudia",
+    "Paola",
+    "Andrea",
+    "Gabriela",
+    "Valeria"
+   ],
+   "apellidos": [
+    "Quispe",
+    "Flores",
+    "Sánchez",
+    "Rodríguez",
+    "García",
+    "Rojas",
+    "Chávez",
+    "Mendoza",
+    "Torres",
+    "Vargas",
+    "Ramírez",
+    "Castillo",
+    "Huamán",
+    "Salazar",
+    "Paredes",
+    "Cruz",
+    "Díaz",
+    "Reyes",
+    "López",
+    "Morales",
+    "Pérez",
+    "Gutiérrez",
+    "Espinoza",
+    "Herrera"
+   ],
+   "dos_apellidos": true,
+   "calles": [
+    "Avenida Arequipa",
+    "Avenida Javier Prado",
+    "Jirón de la Unión",
+    "Avenida Pardo",
+    "Avenida Larco",
+    "Avenida Benavides",
+    "Avenida Brasil",
+    "Avenida Salaverry",
+    "Calle Los Pinos",
+    "Avenida La Marina"
+   ],
+   "colonias": [
+    "Miraflores",
+    "San Isidro",
+    "Barranco",
+    "Surco",
+    "Jesús María",
+    "Lince",
+    "Pueblo Libre",
+    "San Borja"
+   ],
+   "ciudades": [
+    [
+     "Lima",
+     "15001",
+     "1"
+    ],
+    [
+     "Arequipa",
+     "04001",
+     "54"
+    ],
+    [
+     "Trujillo",
+     "13001",
+     "44"
+    ],
+    [
+     "Chiclayo",
+     "14001",
+     "74"
+    ],
+    [
+     "Piura",
+     "20001",
+     "73"
+    ],
+    [
+     "Cusco",
+     "08001",
+     "84"
+    ],
+    [
+     "Huancayo",
+     "12001",
+     "64"
+    ],
+    [
+     "Iquitos",
+     "16001",
+     "65"
+    ]
+   ]
+  },
+  {
+   "pais": "Chile",
+   "parte": 0.002,
+   "telefono": "+56",
+   "digitos": 9,
+   "formato": "calle_numero",
+   "aficionados": [
+    [
+     "Argentina",
+     35
+    ],
+    [
+     "Brasil",
+     25
+    ],
+    [
+     "México",
+     15
+    ],
+    [
+     "España",
+     10
+    ],
+    [
+     "Colombia",
+     10
+    ],
+    [
+     "Uruguay",
+     5
+    ]
+   ],
+   "nombres": [
+    "Matías",
+    "Benjamín",
+    "Vicente",
+    "Joaquín",
+    "Sebastián",
+    "Cristóbal",
+    "Felipe",
+    "Rodrigo",
+    "Tomás",
+    "Ignacio",
+    "Nicolás",
+    "Andrés",
+    "Sofía",
+    "Valentina",
+    "Catalina",
+    "Camila",
+    "Francisca",
+    "Javiera",
+    "Constanza",
+    "Fernanda",
+    "Antonia",
+    "Isidora",
+    "Florencia",
+    "Emilia"
+   ],
+   "apellidos": [
+    "González",
+    "Muñoz",
+    "Rojas",
+    "Díaz",
+    "Pérez",
+    "Soto",
+    "Contreras",
+    "Silva",
+    "Martínez",
+    "Sepúlveda",
+    "Morales",
+    "Rodríguez",
+    "López",
+    "Fuentes",
+    "Hernández",
+    "Torres",
+    "Araya",
+    "Flores",
+    "Espinoza",
+    "Valenzuela",
+    "Castillo",
+    "Tapia",
+    "Reyes",
+    "Gutiérrez"
+   ],
+   "dos_apellidos": true,
+   "calles": [
+    "Avenida Libertador Bernardo O'Higgins",
+    "Avenida Providencia",
+    "Avenida Apoquindo",
+    "Avenida Vicuña Mackenna",
+    "Avenida Irarrázaval",
+    "Calle Huérfanos",
+    "Calle Estado",
+    "Avenida Santa María",
+    "Avenida Grecia",
+    "Avenida Pedro de Valdivia"
+   ],
+   "colonias": [
+    "Providencia",
+    "Las Condes",
+    "Ñuñoa",
+    "Santiago Centro",
+    "Vitacura",
+    "La Reina",
+    "Maipú",
+    "Macul"
+   ],
+   "ciudades": [
+    [
+     "Santiago",
+     "8320000",
+     "2"
+    ],
+    [
+     "Valparaíso",
+     "2340000",
+     "32"
+    ],
+    [
+     "Concepción",
+     "4030000",
+     "41"
+    ],
+    [
+     "La Serena",
+     "1700000",
+     "51"
+    ],
+    [
+     "Antofagasta",
+     "1240000",
+     "55"
+    ],
+    [
+     "Temuco",
+     "4780000",
+     "45"
+    ],
+    [
+     "Rancagua",
+     "2820000",
+     "72"
+    ],
+    [
+     "Puerto Montt",
+     "5480000",
+     "65"
+    ]
+   ]
+  },
+  {
+   "pais": "Costa Rica",
+   "parte": 0.0015,
+   "telefono": "+506",
+   "digitos": 8,
+   "formato": "calle_numero",
+   "aficionados": [
+    [
+     "México",
+     30
+    ],
+    [
+     "Panamá",
+     10
+    ],
+    [
+     "Argentina",
+     35
+    ],
+    [
+     "Brasil",
+     25
+    ],
+    [
+     "España",
+     10
+    ],
+    [
+     "Colombia",
+     10
+    ],
+    [
+     "Uruguay",
+     5
+    ]
+   ],
+   "nombres": [
+    "José",
+    "Carlos",
+    "Luis",
+    "Juan",
+    "Alejandro",
+    "Diego",
+    "Esteban",
+    "Andrés",
+    "Daniel",
+    "Gabriel",
+    "David",
+    "Eduardo",
+    "María",
+    "Sofía",
+    "Valeria",
+    "Daniela",
+    "Paula",
+    "Andrea",
+    "Laura",
+    "Natalia",
+    "Mariana",
+    "Adriana",
+    "Camila",
+    "Carolina"
+   ],
+   "apellidos": [
+    "Rodríguez",
+    "Vargas",
+    "Jiménez",
+    "Mora",
+    "Rojas",
+    "González",
+    "Hernández",
+    "Sánchez",
+    "Ramírez",
+    "Castro",
+    "Chaves",
+    "Morales",
+    "Quesada",
+    "Alvarado",
+    "Solís",
+    "Araya",
+    "Pérez",
+    "Alpízar",
+    "Murillo",
+    "Fernández",
+    "Brenes",
+    "Quirós",
+    "Chacón",
+    "Aguilar"
+   ],
+   "dos_apellidos": true,
+   "calles": [
+    "Avenida Central",
+    "Paseo Colón",
+    "Avenida Escazú",
+    "Calle Blancos",
+    "Avenida Segunda",
+    "Paseo de los Estudiantes",
+    "Avenida de las Américas",
+    "Calle Real",
+    "Bulevar Rohrmoser",
+    "Avenida Primera"
+   ],
+   "colonias": [
+    "Escazú",
+    "Santa Ana",
+    "San Pedro",
+    "Rohrmoser",
+    "Curridabat",
+    "Barrio Amón",
+    "Barrio Escalante",
+    "Los Yoses"
+   ],
+   "ciudades": [
+    [
+     "San José",
+     "10101",
+     ""
+    ],
+    [
+     "Alajuela",
+     "20101",
+     ""
+    ],
+    [
+     "Cartago",
+     "30101",
+     ""
+    ],
+    [
+     "Heredia",
+     "40101",
+     ""
+    ],
+    [
+     "Liberia",
+     "50101",
+     ""
+    ],
+    [
+     "Puntarenas",
+     "60101",
+     ""
+    ],
+    [
+     "Limón",
+     "70101",
+     ""
+    ],
+    [
+     "Pérez Zeledón",
+     "11901",
+     ""
+    ]
+   ]
+  },
+  {
+   "pais": "Venezuela",
+   "parte": 0.0015,
+   "telefono": "+58",
+   "digitos": 10,
+   "formato": "calle_numero",
+   "aficionados": [
+    [
+     "Argentina",
+     35
+    ],
+    [
+     "Brasil",
+     25
+    ],
+    [
+     "México",
+     15
+    ],
+    [
+     "España",
+     10
+    ],
+    [
+     "Colombia",
+     10
+    ],
+    [
+     "Uruguay",
+     5
+    ]
+   ],
+   "nombres": [
+    "José",
+    "Luis",
+    "Carlos",
+    "Juan",
+    "Jesús",
+    "Rafael",
+    "Miguel",
+    "Ángel",
+    "Pedro",
+    "Antonio",
+    "Alejandro",
+    "Gabriel",
+    "María",
+    "Carmen",
+    "Ana",
+    "Rosa",
+    "Alejandra",
+    "Daniela",
+    "Gabriela",
+    "Valentina",
+    "Carolina",
+    "Paola",
+    "Andrea",
+    "Sofía"
+   ],
+   "apellidos": [
+    "González",
+    "Rodríguez",
+    "Pérez",
+    "Hernández",
+    "García",
+    "Martínez",
+    "Sánchez",
+    "López",
+    "Díaz",
+    "Rojas",
+    "Ramírez",
+    "Mendoza",
+    "Torres",
+    "Gómez",
+    "Castillo",
+    "Moreno",
+    "Romero",
+    "Flores",
+    "Suárez",
+    "Jiménez",
+    "Vargas",
+    "Medina",
+    "Salazar",
+    "Contreras"
+   ],
+   "dos_apellidos": true,
+   "calles": [
+    "Avenida Francisco de Miranda",
+    "Avenida Bolívar",
+    "Avenida Libertador",
+    "Avenida Urdaneta",
+    "Paseo Los Próceres",
+    "Avenida Casanova",
+    "Calle París",
+    "Avenida Principal de Las Mercedes",
+    "Avenida Sucre",
+    "Avenida Andrés Bello"
+   ],
+   "colonias": [
+    "Altamira",
+    "Chacao",
+    "Las Mercedes",
+    "El Rosal",
+    "La Castellana",
+    "Los Palos Grandes",
+    "Sabana Grande",
+    "El Paraíso"
+   ],
+   "ciudades": [
+    [
+     "Caracas",
+     "1010",
+     "212"
+    ],
+    [
+     "Maracaibo",
+     "4001",
+     "261"
+    ],
+    [
+     "Valencia",
+     "2001",
+     "241"
+    ],
+    [
+     "Barquisimeto",
+     "3001",
+     "251"
+    ],
+    [
+     "Maracay",
+     "2101",
+     "243"
+    ],
+    [
+     "Ciudad Guayana",
+     "8050",
+     "286"
+    ],
+    [
+     "Barcelona",
+     "6001",
+     "281"
+    ],
+    [
+     "Mérida",
+     "5101",
+     "274"
+    ]
+   ]
+  },
+  {
+   "pais": "Honduras",
+   "parte": 0.0015,
+   "telefono": "+504",
+   "digitos": 8,
+   "formato": "calle_numero",
+   "aficionados": [
+    [
+     "México",
+     30
+    ],
+    [
+     "EE. UU.",
+     10
+    ],
+    [
+     "Argentina",
+     35
+    ],
+    [
+     "Brasil",
+     25
+    ],
+    [
+     "España",
+     10
+    ],
+    [
+     "Colombia",
+     10
+    ],
+    [
+     "Uruguay",
+     5
+    ]
+   ],
+   "nombres": [
+    "José",
+    "Juan",
+    "Carlos",
+    "Luis",
+    "Jorge",
+    "Roberto",
+    "Mario",
+    "Manuel",
+    "Marco",
+    "Héctor",
+    "Javier",
+    "Fernando",
+    "María",
+    "Rosa",
+    "Ana",
+    "Claudia",
+    "Paola",
+    "Sofía",
+    "Karla",
+    "Alejandra",
+    "Gabriela",
+    "Daniela",
+    "Andrea",
+    "Valeria"
+   ],
+   "apellidos": [
+    "Hernández",
+    "Martínez",
+    "López",
+    "García",
+    "Rodríguez",
+    "Flores",
+    "Pérez",
+    "Sánchez",
+    "Mejía",
+    "Cruz",
+    "Reyes",
+    "Gómez",
+    "Ramos",
+    "Díaz",
+    "Castro",
+    "Mendoza",
+    "Rivera",
+    "Zelaya",
+    "Morales",
+    "Pineda",
+    "Vásquez",
+    "Romero",
+    "Alvarado",
+    "Chávez"
+   ],
+   "dos_apellidos": true,
+   "calles": [
+    "Bulevar Morazán",
+    "Bulevar Suyapa",
+    "Bulevar Juan Pablo Segundo",
+    "Avenida Los Próceres",
+    "Avenida La Paz",
+    "Bulevar Centroamérica",
+    "Calle Real",
+    "Avenida Circunvalación",
+    "Avenida Cervantes",
+    "Bulevar del Norte"
+   ],
+   "colonias": [
+    "Colonia Kennedy",
+    "Colonia Palmira",
+    "Colonia Miramontes",
+    "Colonia Humuya",
+    "Colonia América",
+    "Colonia Lomas del Guijarro",
+    "Colonia Trejo",
+    "Colonia Universidad"
+   ],
+   "ciudades": [
+    [
+     "Tegucigalpa",
+     "11101",
+     ""
+    ],
+    [
+     "San Pedro Sula",
+     "21101",
+     ""
+    ],
+    [
+     "Choloma",
+     "21111",
+     ""
+    ],
+    [
+     "La Ceiba",
+     "31101",
+     ""
+    ],
+    [
+     "El Progreso",
+     "23101",
+     ""
+    ],
+    [
+     "Choluteca",
+     "51101",
+     ""
+    ],
+    [
+     "Comayagua",
+     "12101",
+     ""
+    ],
+    [
+     "Danlí",
+     "13101",
+     ""
+    ]
+   ]
+  },
+  {
+   "pais": "El Salvador",
+   "parte": 0.001,
+   "telefono": "+503",
+   "digitos": 8,
+   "formato": "calle_numero",
+   "aficionados": [
+    [
+     "México",
+     30
+    ],
+    [
+     "EE. UU.",
+     10
+    ],
+    [
+     "Argentina",
+     35
+    ],
+    [
+     "Brasil",
+     25
+    ],
+    [
+     "España",
+     10
+    ],
+    [
+     "Colombia",
+     10
+    ],
+    [
+     "Uruguay",
+     5
+    ]
+   ],
+   "nombres": [
+    "José",
+    "Carlos",
+    "Juan",
+    "Luis",
+    "Roberto",
+    "Miguel",
+    "René",
+    "Óscar",
+    "Mario",
+    "Mauricio",
+    "Nelson",
+    "Marvin",
+    "María",
+    "Ana",
+    "Roxana",
+    "Claudia",
+    "Karla",
+    "Sofía",
+    "Gabriela",
+    "Alejandra",
+    "Verónica",
+    "Beatriz",
+    "Sandra",
+    "Patricia"
+   ],
+   "apellidos": [
+    "Hernández",
+    "Martínez",
+    "López",
+    "García",
+    "Rodríguez",
+    "Flores",
+    "Pérez",
+    "Ramírez",
+    "Vásquez",
+    "Sánchez",
+    "Mejía",
+    "Reyes",
+    "Cruz",
+    "Rivera",
+    "González",
+    "Morales",
+    "Escobar",
+    "Portillo",
+    "Romero",
+    "Guzmán",
+    "Campos",
+    "Alfaro",
+    "Rivas",
+    "Ayala"
+   ],
+   "dos_apellidos": true,
+   "calles": [
+    "Alameda Roosevelt",
+    "Paseo General Escalón",
+    "Bulevar de los Próceres",
+    "Avenida Masferrer Norte",
+    "Alameda Manuel Enrique Araujo",
+    "Bulevar Constitución",
+    "Bulevar Venezuela",
+    "Alameda Juan Pablo Segundo",
+    "Calle Arce",
+    "Calle Rubén Darío"
+   ],
+   "colonias": [
+    "Colonia Escalón",
+    "Colonia San Benito",
+    "Colonia Flor Blanca",
+    "Colonia Médica",
+    "Colonia Miramonte",
+    "Colonia Atlacatl",
+    "Ciudad Merliot",
+    "Colonia Zacamil"
+   ],
+   "ciudades": [
+    [
+     "San Salvador",
+     "1101",
+     ""
+    ],
+    [
+     "Santa Ana",
+     "2201",
+     ""
+    ],
+    [
+     "San Miguel",
+     "3301",
+     ""
+    ],
+    [
+     "Soyapango",
+     "1115",
+     ""
+    ],
+    [
+     "Santa Tecla",
+     "1501",
+     ""
+    ],
+    [
+     "Sonsonate",
+     "2301",
+     ""
+    ],
+    [
+     "Usulután",
+     "3401",
+     ""
+    ],
+    [
+     "Ahuachapán",
+     "2101",
+     ""
+    ]
+   ]
+  },
+  {
+   "pais": "Jamaica",
+   "parte": 0.001,
+   "telefono": "+1",
+   "digitos": 10,
+   "formato": "numero_calle",
+   "aficionados": [
+    [
+     "Inglaterra",
+     30
+    ],
+    [
+     "Brasil",
+     25
+    ],
+    [
+     "EE. UU.",
+     20
+    ],
+    [
+     "Argentina",
+     15
+    ],
+    [
+     "Francia",
+     10
+    ]
+   ],
+   "nombres": [
+    "Dwayne",
+    "Andre",
+    "Kemar",
+    "Ricardo",
+    "Sheldon",
+    "Kevin",
+    "Donovan",
+    "Marcus",
+    "Omar",
+    "Devon",
+    "Damian",
+    "Garfield",
+    "Shanice",
+    "Tashana",
+    "Simone",
+    "Kimberley",
+    "Monique",
+    "Sasha",
+    "Camille",
+    "Natasha",
+    "Danielle",
+    "Stacy",
+    "Nadine",
+    "Crystal"
+   ],
+   "apellidos": [
+    "Brown",
+    "Campbell",
+    "Williams",
+    "Smith",
+    "Reid",
+    "Grant",
+    "Taylor",
+    "Robinson",
+    "Edwards",
+    "Thomas",
+    "Daley",
+    "Johnson",
+    "Thompson",
+    "Clarke",
+    "Wilson",
+    "Gordon",
+    "Barrett",
+    "Henry",
+    "Morgan",
+    "Wright",
+    "Stewart",
+    "Walker",
+    "Davis",
+    "Spence"
+   ],
+   "dos_apellidos": false,
+   "calles": [
+    "Knutsford Boulevard",
+    "Half Way Tree Road",
+    "Hope Road",
+    "Old Hope Road",
+    "Constant Spring Road",
+    "Trafalgar Road",
+    "Lady Musgrave Road",
+    "Waterloo Road",
+    "Spanish Town Road",
+    "Marcus Garvey Drive"
+   ],
+   "colonias": [
+    "New Kingston",
+    "Half Way Tree",
+    "Liguanea",
+    "Constant Spring",
+    "Mona",
+    "Hope Pastures",
+    "Barbican",
+    "Portmore"
+   ],
+   "ciudades": [
+    [
+     "Kingston",
+     "",
+     "876"
+    ],
+    [
+     "Spanish Town",
+     "",
+     "876"
+    ],
+    [
+     "Portmore",
+     "",
+     "876"
+    ],
+    [
+     "Montego Bay",
+     "",
+     "876"
+    ],
+    [
+     "Mandeville",
+     "",
+     "876"
+    ],
+    [
+     "May Pen",
+     "",
+     "876"
+    ],
+    [
+     "Ocho Rios",
+     "",
+     "876"
+    ],
+    [
+     "Savanna-la-Mar",
+     "",
+     "876"
+    ]
+   ]
+  },
+  {
+   "pais": "Polonia",
+   "parte": 0.001,
+   "telefono": "+48",
+   "digitos": 9,
+   "formato": "calle_numero",
+   "aficionados": [
+    [
+     "España",
+     20
+    ],
+    [
+     "Argentina",
+     15
+    ],
+    [
+     "Brasil",
+     15
+    ],
+    [
+     "Alemania",
+     15
+    ],
+    [
+     "Inglaterra",
+     15
+    ],
+    [
+     "Francia",
+     10
+    ],
+    [
+     "Portugal",
+     10
+    ]
+   ],
+   "nombres": [
+    "Jan",
+    "Piotr",
+    "Paweł",
+    "Tomasz",
+    "Krzysztof",
+    "Michał",
+    "Marcin",
+    "Jakub",
+    "Adam",
+    "Łukasz",
+    "Mateusz",
+    "Marek",
+    "Anna",
+    "Maria",
+    "Katarzyna",
+    "Małgorzata",
+    "Agnieszka",
+    "Barbara",
+    "Ewa",
+    "Magdalena",
+    "Joanna",
+    "Aleksandra",
+    "Karolina",
+    "Zofia"
+   ],
+   "apellidos": [
+    "Nowak",
+    "Kowalski",
+    "Wiśniewski",
+    "Wójcik",
+    "Kowalczyk",
+    "Kamiński",
+    "Lewandowski",
+    "Zieliński",
+    "Szymański",
+    "Woźniak",
+    "Dąbrowski",
+    "Kozłowski",
+    "Jankowski",
+    "Mazur",
+    "Kwiatkowski",
+    "Krawczyk",
+    "Piotrowski",
+    "Grabowski",
+    "Nowakowski",
+    "Pawłowski",
+    "Michalski",
+    "Adamczyk",
+    "Dudek",
+    "Zając"
+   ],
+   "dos_apellidos": false,
+   "calles": [
+    "ulica Marszałkowska",
+    "Aleje Jerozolimskie",
+    "ulica Nowy Świat",
+    "ulica Piotrkowska",
+    "ulica Floriańska",
+    "ulica Długa",
+    "Aleja Niepodległości",
+    "ulica Krakowska",
+    "ulica Puławska",
+    "ulica Świętokrzyska"
+   ],
+   "colonias": [],
+   "ciudades": [
+    [
+     "Warszawa",
+     "00-001",
+     "22"
+    ],
+    [
+     "Kraków",
+     "30-001",
+     "12"
+    ],
+    [
+     "Łódź",
+     "90-001",
+     "42"
+    ],
+    [
+     "Wrocław",
+     "50-001",
+     "71"
+    ],
+    [
+     "Poznań",
+     "60-001",
+     "61"
+    ],
+    [
+     "Gdańsk",
+     "80-001",
+     "58"
+    ],
+    [
+     "Szczecin",
+     "70-001",
+     "91"
+    ],
+    [
+     "Lublin",
+     "20-001",
+     "81"
+    ]
+   ]
+  },
+  {
+   "pais": "Dinamarca",
+   "parte": 0.001,
+   "telefono": "+45",
+   "digitos": 8,
+   "formato": "calle_numero",
+   "aficionados": [
+    [
+     "España",
+     20
+    ],
+    [
+     "Argentina",
+     15
+    ],
+    [
+     "Brasil",
+     15
+    ],
+    [
+     "Alemania",
+     15
+    ],
+    [
+     "Inglaterra",
+     15
+    ],
+    [
+     "Francia",
+     10
+    ],
+    [
+     "Portugal",
+     10
+    ]
+   ],
+   "nombres": [
+    "Peter",
+    "Jens",
+    "Michael",
+    "Lars",
+    "Henrik",
+    "Thomas",
+    "Søren",
+    "Christian",
+    "Martin",
+    "Niels",
+    "Anders",
+    "Rasmus",
+    "Anne",
+    "Kirsten",
+    "Mette",
+    "Hanne",
+    "Anna",
+    "Helle",
+    "Susanne",
+    "Lene",
+    "Maria",
+    "Camilla",
+    "Louise",
+    "Sofie"
+   ],
+   "apellidos": [
+    "Nielsen",
+    "Jensen",
+    "Hansen",
+    "Pedersen",
+    "Andersen",
+    "Christensen",
+    "Larsen",
+    "Sørensen",
+    "Rasmussen",
+    "Jørgensen",
+    "Petersen",
+    "Madsen",
+    "Kristensen",
+    "Olsen",
+    "Thomsen",
+    "Christiansen",
+    "Poulsen",
+    "Johansen",
+    "Møller",
+    "Mortensen",
+    "Knudsen",
+    "Jakobsen",
+    "Holm",
+    "Mikkelsen"
+   ],
+   "dos_apellidos": false,
+   "calles": [
+    "Strøget",
+    "Bredgade",
+    "Nørrebrogade",
+    "Vesterbrogade",
+    "Østerbrogade",
+    "Amagerbrogade",
+    "Kongens Nytorv",
+    "Frederiksberggade",
+    "Søndergade",
+    "Algade"
+   ],
+   "colonias": [],
+   "ciudades": [
+    [
+     "København",
+     "1050",
+     ""
+    ],
+    [
+     "Aarhus",
+     "8000",
+     ""
+    ],
+    [
+     "Odense",
+     "5000",
+     ""
+    ],
+    [
+     "Aalborg",
+     "9000",
+     ""
+    ],
+    [
+     "Esbjerg",
+     "6700",
+     ""
+    ],
+    [
+     "Randers",
+     "8900",
+     ""
+    ],
+    [
+     "Kolding",
+     "6000",
+     ""
+    ],
+    [
+     "Roskilde",
+     "4000",
+     ""
+    ]
+   ]
+  },
+  {
+   "pais": "Grecia",
+   "parte": 0.001,
+   "telefono": "+30",
+   "digitos": 10,
+   "formato": "calle_numero",
+   "aficionados": [
+    [
+     "España",
+     20
+    ],
+    [
+     "Argentina",
+     15
+    ],
+    [
+     "Brasil",
+     15
+    ],
+    [
+     "Alemania",
+     15
+    ],
+    [
+     "Inglaterra",
+     15
+    ],
+    [
+     "Francia",
+     10
+    ],
+    [
+     "Portugal",
+     10
+    ]
+   ],
+   "nombres": [
+    "Georgios",
+    "Ioannis",
+    "Konstantinos",
+    "Dimitrios",
+    "Nikolaos",
+    "Panagiotis",
+    "Vasileios",
+    "Christos",
+    "Athanasios",
+    "Michail",
+    "Evangelos",
+    "Spyridon",
+    "Maria",
+    "Eleni",
+    "Aikaterini",
+    "Vasiliki",
+    "Sofia",
+    "Angeliki",
+    "Georgia",
+    "Dimitra",
+    "Konstantina",
+    "Ioanna",
+    "Christina",
+    "Anastasia"
+   ],
+   "apellidos": [
+    "Papadopoulos",
+    "Vlahos",
+    "Angelopoulos",
+    "Nikolaidis",
+    "Georgiou",
+    "Petridis",
+    "Athanasiou",
+    "Dimitriadis",
+    "Konstantinidis",
+    "Papageorgiou",
+    "Makris",
+    "Oikonomou",
+    "Pappas",
+    "Karagiannis",
+    "Theodorou",
+    "Giannopoulos",
+    "Michailidis",
+    "Alexiou",
+    "Christodoulou",
+    "Antonopoulos",
+    "Vassiliou",
+    "Sideris",
+    "Panagiotopoulos",
+    "Kouris"
+   ],
+   "dos_apellidos": false,
+   "calles": [
+    "Odos Ermou",
+    "Leoforos Vasilissis Sofias",
+    "Odos Stadiou",
+    "Odos Panepistimiou",
+    "Odos Patision",
+    "Leoforos Kifisias",
+    "Leoforos Syngrou",
+    "Odos Tsimiski",
+    "Odos Egnatia",
+    "Leoforos Nikis"
+   ],
+   "colonias": [],
+   "ciudades": [
+    [
+     "Athina",
+     "10557",
+     "210"
+    ],
+    [
+     "Thessaloniki",
+     "54624",
+     "231"
+    ],
+    [
+     "Patra",
+     "26221",
+     "261"
+    ],
+    [
+     "Irakleio",
+     "71201",
+     "281"
+    ],
+    [
+     "Larisa",
+     "41222",
+     "241"
+    ],
+    [
+     "Volos",
+     "38221",
+     "242"
+    ],
+    [
+     "Ioannina",
+     "45221",
+     "265"
+    ],
+    [
+     "Rodos",
+     "85100",
+     "2241"
+    ]
+   ]
+  },
+  {
+   "pais": "Serbia",
+   "parte": 0.0005,
+   "telefono": "+381",
+   "digitos": 9,
+   "formato": "calle_numero",
+   "aficionados": [
+    [
+     "España",
+     20
+    ],
+    [
+     "Argentina",
+     15
+    ],
+    [
+     "Brasil",
+     15
+    ],
+    [
+     "Alemania",
+     15
+    ],
+    [
+     "Inglaterra",
+     15
+    ],
+    [
+     "Francia",
+     10
+    ],
+    [
+     "Portugal",
+     10
+    ]
+   ],
+   "nombres": [
+    "Dragan",
+    "Milan",
+    "Aleksandar",
+    "Zoran",
+    "Nikola",
+    "Marko",
+    "Goran",
+    "Dejan",
+    "Miloš",
+    "Stefan",
+    "Vladimir",
+    "Nemanja",
+    "Milica",
+    "Jelena",
+    "Marija",
+    "Dragana",
+    "Mirjana",
+    "Snežana",
+    "Gordana",
+    "Ivana",
+    "Jovana",
+    "Ana",
+    "Maja",
+    "Tamara"
+   ],
+   "apellidos": [
+    "Jovanović",
+    "Petrović",
+    "Nikolić",
+    "Marković",
+    "Đorđević",
+    "Stojanović",
+    "Ilić",
+    "Stanković",
+    "Pavlović",
+    "Milošević",
+    "Popović",
+    "Radovanović",
+    "Kovačević",
+    "Živković",
+    "Todorović",
+    "Janković",
+    "Ristić",
+    "Savić",
+    "Tomić",
+    "Stefanović",
+    "Kostić",
+    "Lazarević",
+    "Mladenović",
+    "Filipović"
+   ],
+   "dos_apellidos": false,
+   "calles": [
+    "Knez Mihailova",
+    "Bulevar kralja Aleksandra",
+    "Nemanjina",
+    "Kralja Milana",
+    "Terazije",
+    "Bulevar Mihajla Pupina",
+    "Cara Dušana",
+    "Bulevar oslobođenja",
+    "Svetogorska",
+    "Takovska"
+   ],
+   "colonias": [],
+   "ciudades": [
+    [
+     "Beograd",
+     "11000",
+     "11"
+    ],
+    [
+     "Novi Sad",
+     "21000",
+     "21"
+    ],
+    [
+     "Niš",
+     "18000",
+     "18"
+    ],
+    [
+     "Kragujevac",
+     "34000",
+     "34"
+    ],
+    [
+     "Subotica",
+     "24000",
+     "24"
+    ],
+    [
+     "Zrenjanin",
+     "23000",
+     "23"
+    ],
+    [
+     "Pančevo",
+     "26000",
+     "13"
+    ],
+    [
+     "Čačak",
+     "32000",
+     "32"
+    ]
+   ]
+  },
+  {
+   "pais": "República de Irlanda",
+   "parte": 0.0005,
+   "telefono": "+353",
+   "digitos": 9,
+   "formato": "numero_calle",
+   "aficionados": [
+    [
+     "Inglaterra",
+     30
+    ],
+    [
+     "Escocia",
+     15
+    ],
+    [
+     "España",
+     20
+    ],
+    [
+     "Argentina",
+     15
+    ],
+    [
+     "Brasil",
+     15
+    ],
+    [
+     "Alemania",
+     15
+    ],
+    [
+     "Francia",
+     10
+    ],
+    [
+     "Portugal",
+     10
+    ]
+   ],
+   "nombres": [
+    "Seán",
+    "Patrick",
+    "Michael",
+    "John",
+    "Liam",
+    "Conor",
+    "Cian",
+    "Eoin",
+    "Paul",
+    "David",
+    "Daniel",
+    "Ciaran",
+    "Mary",
+    "Aoife",
+    "Ciara",
+    "Niamh",
+    "Sarah",
+    "Emma",
+    "Claire",
+    "Orla",
+    "Aisling",
+    "Sinéad",
+    "Katie",
+    "Fiona"
+   ],
+   "apellidos": [
+    "Murphy",
+    "Kelly",
+    "O'Sullivan",
+    "Walsh",
+    "Smith",
+    "O'Brien",
+    "Byrne",
+    "Ryan",
+    "O'Connor",
+    "O'Neill",
+    "O'Reilly",
+    "Doyle",
+    "McCarthy",
+    "Gallagher",
+    "O'Doherty",
+    "Kennedy",
+    "Lynch",
+    "Murray",
+    "Quinn",
+    "Moore",
+    "McLoughlin",
+    "O'Carroll",
+    "Connolly",
+    "Daly"
+   ],
+   "dos_apellidos": false,
+   "calles": [
+    "O'Connell Street",
+    "Grafton Street",
+    "Henry Street",
+    "Dame Street",
+    "Baggot Street",
+    "Dawson Street",
+    "Parnell Street",
+    "Patrick Street",
+    "Shop Street",
+    "Nassau Street"
+   ],
+   "colonias": [
+    "Ranelagh",
+    "Rathmines",
+    "Ballsbridge",
+    "Drumcondra",
+    "Clontarf",
+    "Blackrock",
+    "Temple Bar",
+    "Smithfield"
+   ],
+   "ciudades": [
+    [
+     "Dublin",
+     "D02 RF98",
+     "1"
+    ],
+    [
+     "Cork",
+     "T12 T997",
+     "21"
+    ],
+    [
+     "Galway",
+     "H91 X4K8",
+     "91"
+    ],
+    [
+     "Limerick",
+     "V94 EH90",
+     "61"
+    ],
+    [
+     "Waterford",
+     "X91 PK15",
+     "51"
+    ],
+    [
+     "Drogheda",
+     "A92 C928",
+     "41"
+    ],
+    [
+     "Dundalk",
+     "A91 W208",
+     "42"
+    ],
+    [
+     "Kilkenny",
+     "R95 A380",
+     "56"
+    ]
+   ]
+  },
+  {
+   "pais": "Gales",
+   "parte": 0.0005,
+   "telefono": "+44",
+   "digitos": 10,
+   "formato": "numero_calle",
+   "aficionados": [
+    [
+     "Inglaterra",
+     40
+    ],
+    [
+     "España",
+     20
+    ],
+    [
+     "Argentina",
+     15
+    ],
+    [
+     "Brasil",
+     15
+    ],
+    [
+     "Alemania",
+     15
+    ],
+    [
+     "Francia",
+     10
+    ],
+    [
+     "Portugal",
+     10
+    ]
+   ],
+   "nombres": [
+    "Gareth",
+    "Rhys",
+    "Dylan",
+    "Owen",
+    "David",
+    "John",
+    "Huw",
+    "Sion",
+    "Lloyd",
+    "Morgan",
+    "Thomas",
+    "Evan",
+    "Megan",
+    "Nia",
+    "Carys",
+    "Rhiannon",
+    "Bethan",
+    "Seren",
+    "Cerys",
+    "Sian",
+    "Bronwen",
+    "Lowri",
+    "Sarah",
+    "Hannah"
+   ],
+   "apellidos": [
+    "Jones",
+    "Williams",
+    "Davies",
+    "Evans",
+    "Thomas",
+    "Roberts",
+    "Lewis",
+    "Hughes",
+    "Morgan",
+    "Griffiths",
+    "Edwards",
+    "Owen",
+    "James",
+    "Rees",
+    "Jenkins",
+    "Phillips",
+    "Pritchard",
+    "Watkins",
+    "Powell",
+    "Price",
+    "Lloyd",
+    "Richards",
+    "Parry",
+    "Bowen"
+   ],
+   "dos_apellidos": false,
+   "calles": [
+    "Queen Street",
+    "St Mary Street",
+    "Cathedral Road",
+    "Albany Road",
+    "Whitchurch Road",
+    "High Street",
+    "Oxford Street",
+    "Wind Street",
+    "Castle Street",
+    "Heol y Dŵr"
+   ],
+   "colonias": [
+    "Pontcanna",
+    "Roath",
+    "Canton",
+    "Cathays",
+    "Splott",
+    "Llandaff",
+    "Uplands",
+    "Mumbles"
+   ],
+   "ciudades": [
+    [
+     "Cardiff",
+     "CF10 1AA",
+     "29"
+    ],
+    [
+     "Swansea",
+     "SA1 1AA",
+     "1792"
+    ],
+    [
+     "Newport",
+     "NP20 1AA",
+     "1633"
+    ],
+    [
+     "Wrexham",
+     "LL11 1AA",
+     "1978"
+    ],
+    [
+     "Bangor",
+     "LL57 1AA",
+     "1248"
+    ],
+    [
+     "Aberystwyth",
+     "SY23 1AA",
+     "1970"
+    ],
+    [
+     "Carmarthen",
+     "SA31 1AA",
+     "1267"
+    ],
+    [
+     "Bridgend",
+     "CF31 1AA",
+     "1656"
+    ]
+   ]
+  }
+ ]
 }

@@ -2,9 +2,9 @@
   "_fuentes": {
     "categoria": "Soporte oficial de boletos de la FIFA: https://gpcustomersupportfwc2026.tickets.fifa.com/hc/es/articles/30067225701789 (incluye las Front Category 1, 2 y 3). Hospitalidad: mapas oficiales de los estadios (carpeta Mundial/Estadios), donde las suites y palcos no llevan color de categoría. Las 5 categorías de hospitalidad son los niveles de On Location: Página principal del sitio oficial de hospitalidad (On Location), copia archivada del 08/02/2026: https://web.archive.org/web/20260208215204/https://fifaworldcup26.hospitality.fifa.com/ (sección 'Unrivaled lounge access'). Descripciones resumidas en español.",
     "fase_venta": "Soporte oficial de boletos de la FIFA: https://gpcustomersupportfwc2026.tickets.fifa.com/hc/es/articles/30519468735133 (fechas del periodo de registro o venta). Hospitalidad: abrió el 06/05/2025 (prensa, Inside World Football y Yahoo); el cierre no se encontró y se usa el día de la final.",
-    "tipo_boleto": "Boletos individual, de estadio y de equipo: FIFA. Serie de sede, multipartido y camino a la final: hospitalidad de On Location. Sigue a tu selección usa el tipo equipo.",
+    "tipo_boleto": "Tipos reales (decisión del usuario, 07/12/2026): boletos normales de la FIFA Individual, Boleto de estadio y Boleto de equipo; hospitalidad de On Location Single Match, Venue Series y Follow My Team. Se quitaron Camino a la final y Serie multipartido (inventados) y el Match Series. Cada tipo es de un solo lado: los normales solo llevan categorías normales y los de hospitalidad solo niveles de hospitalidad.",
     "amenidad": "Servicios de cada nivel de hospitalidad: página principal del sitio oficial de hospitalidad (On Location), copia archivada del 08/02/2026: https://web.archive.org/web/20260208215204/https://fifaworldcup26.hospitality.fifa.com/ (fichas de Pitchside Lounge, VIP, Trophy Lounge, Champions Club y FIFA Pavilion). Traducidos y resumidos en español; los servicios comunes a los cinco niveles se repiten en cada uno.",
-    "metodo_pago": "Formas de pago que acepta la FIFA: Visa y Mastercard en el formulario de pago (investigacion/capturas/14_tarjeta.png) y Apple Pay y Google Pay según la región en las FAQ oficiales https://gpcustomersupportfwc2026.tickets.fifa.com/hc/en-gb/articles/30199426064029 y https://gpcustomersupportfwc2026.tickets.fifa.com/hc/en-gb/articles/34862314660381 (investigacion/compra_boletos_notas.md). En la preventa de Visa solo Visa. El emisor es el banco que emitió la tarjeta: bancos reales de los tres países de las cuentas; qué banco usa cada compra es inventado.",
+    "metodo_pago": "Formas de pago que acepta la FIFA: Visa y Mastercard en el formulario de pago (investigacion/capturas/14_tarjeta.png) y Apple Pay y Google Pay según la región en las FAQ oficiales https://gpcustomersupportfwc2026.tickets.fifa.com/hc/en-gb/articles/30199426064029 y https://gpcustomersupportfwc2026.tickets.fifa.com/hc/en-gb/articles/34862314660381 (investigacion/compra_boletos_notas.md). En la preventa de Visa solo Visa. El emisor es el banco que emitió la tarjeta: bancos reales de los tres anfitriones para sus cuentas y un banco internacional (HSBC) para las cuentas de los demás países (decisión del 07/12/2026); qué banco usa cada compra es inventado.",
     "estadistica": "Estadísticas de equipo por partido del FIFA Data Hub (https://fdh-api.fifa.com/v1/stats/match/{IdIFES}/teams.json). Ampliadas el 06/12/2026 a todas las de la pestaña Estadísticas del centro de partidos (fifa.com/es/match-centre, M1 México-Sudáfrica revisado contra la página) que no salen de la cronología, más remates de cabeza y goles esperados (pestaña Ataque de Estadísticas del Equipo del torneo). No se guardan las que salen exactas de la cronología en los 208 equipo-partido (comprobado el 06/12/2026): goles (con los autogoles del rival), encajados, autogoles, tarjetas rojas (rojas de jugadores más segundas amarillas), fueras de juego, saques de esquina y penales marcados. Asistencias, remates y tarjetas amarillas sí se guardan: la estadística oficial no coincide con la cronología en algunos partidos (asistencias en M21; remates en M20, M21, M36 y M62; amarillas en M50, M100 y M104). Posesión en porcentaje (la API la da de 0 a 1); el balón en disputa es 100 menos las dos posesiones. Faltas recibidas = FoulsAgainst: coincide con los tiros libres a favor de la cronología (M2: Corea 9 contra 8 tiros libres, Chequia 16 contra 16). Las del torneo son la suma de los partidos (comprobado con https://fdh-api.fifa.com/v1/stats/season/285023/teams.json: Inglaterra 20 goles, 118 remates, 15.03 goles esperados).",
     "confederacion": "API de la FIFA: /confederations (nombre y siglas) y /teams/{IdTeam} (IdConfederation de cada selección).",
     "consultado": "2026-11-23"
@@ -13,9 +13,9 @@
     { "nombre": "individual" },
     { "nombre": "estadio" },
     { "nombre": "equipo" },
-    { "nombre": "serie de sede" },
-    { "nombre": "serie multipartido" },
-    { "nombre": "camino a la final" }
+    { "nombre": "single match" },
+    { "nombre": "venue series" },
+    { "nombre": "follow my team" }
   ],
   "categoria": [
     { "nombre": "Categoría 1", "descripcion": "Los boletos más caros, en las zonas preferentes de la grada inferior.", "hospitalidad": false },
@@ -35,7 +35,6 @@
     { "nombre": "Sorteo preferente de Visa", "fecha_inicio": "2025-09-10", "fecha_fin": "2025-09-19" },
     { "nombre": "Sorteo anticipado", "fecha_inicio": "2025-10-27", "fecha_fin": "2025-10-31" },
     { "nombre": "Sorteo aleatorio", "fecha_inicio": "2025-12-11", "fecha_fin": "2026-01-13" },
-    { "nombre": "Aficionados de federaciones clasificadas de última hora", "fecha_inicio": "2026-04-01", "fecha_fin": "2026-04-21" },
     { "nombre": "Venta de última hora", "fecha_inicio": "2026-04-01", "fecha_fin": "2026-07-19" },
     { "nombre": "Hospitalidad", "fecha_inicio": "2025-05-06", "fecha_fin": "2026-07-19" }
   ],
@@ -64,18 +63,22 @@
     { "nombre": "Mastercard", "emisor": "Citibanamex", "pais": "México" },
     { "nombre": "Apple Pay", "emisor": "BBVA México", "pais": "México" },
     { "nombre": "Google Pay", "emisor": "Banorte", "pais": "México" },
-    { "nombre": "Visa", "emisor": "Chase", "pais": "Estados Unidos" },
-    { "nombre": "Visa", "emisor": "Wells Fargo", "pais": "Estados Unidos" },
-    { "nombre": "Mastercard", "emisor": "Capital One", "pais": "Estados Unidos" },
-    { "nombre": "Mastercard", "emisor": "Citibank", "pais": "Estados Unidos" },
-    { "nombre": "Apple Pay", "emisor": "Bank of America", "pais": "Estados Unidos" },
-    { "nombre": "Google Pay", "emisor": "Chase", "pais": "Estados Unidos" },
+    { "nombre": "Visa", "emisor": "Chase", "pais": "EEUU" },
+    { "nombre": "Visa", "emisor": "Wells Fargo", "pais": "EEUU" },
+    { "nombre": "Mastercard", "emisor": "Capital One", "pais": "EEUU" },
+    { "nombre": "Mastercard", "emisor": "Citibank", "pais": "EEUU" },
+    { "nombre": "Apple Pay", "emisor": "Bank of America", "pais": "EEUU" },
+    { "nombre": "Google Pay", "emisor": "Chase", "pais": "EEUU" },
     { "nombre": "Visa", "emisor": "TD Canada Trust", "pais": "Canadá" },
     { "nombre": "Visa", "emisor": "RBC Royal Bank", "pais": "Canadá" },
     { "nombre": "Mastercard", "emisor": "BMO", "pais": "Canadá" },
     { "nombre": "Mastercard", "emisor": "CIBC", "pais": "Canadá" },
     { "nombre": "Apple Pay", "emisor": "Scotiabank", "pais": "Canadá" },
-    { "nombre": "Google Pay", "emisor": "RBC Royal Bank", "pais": "Canadá" }
+    { "nombre": "Google Pay", "emisor": "RBC Royal Bank", "pais": "Canadá" },
+    { "nombre": "Visa", "emisor": "HSBC", "pais": "Internacional" },
+    { "nombre": "Mastercard", "emisor": "HSBC", "pais": "Internacional" },
+    { "nombre": "Apple Pay", "emisor": "HSBC", "pais": "Internacional" },
+    { "nombre": "Google Pay", "emisor": "HSBC", "pais": "Internacional" }
   ],
   "estadistica": [
     { "nombre": "Posesión", "clave_fdh": "Possession", "escala": 100 },

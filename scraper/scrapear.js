@@ -5,6 +5,12 @@
 const fs = require('fs');
 const path = require('path');
 
+// 4.5 millones de cuentas y el plan de la venta no caben en la memoria por omisión de Node: se vuelve a lanzar con 8 GB
+if (!process.execArgv.some(a => a.startsWith('--max-old-space-size'))) {
+  const r = require('child_process').spawnSync(process.execPath, ['--max-old-space-size=8192', ...process.execArgv, ...process.argv.slice(1)], { stdio: 'inherit' });
+  process.exit(r.status === null ? 1 : r.status);
+}
+
 const API = 'https://api.fifa.com/api/v3';
 const COMP = 17, TEMP = 285023; // Copa Mundial de la FIFA 2026
 const CACHE = path.join(__dirname, '.cache');
@@ -20,6 +26,7 @@ const MODULO = {
   tipo_boleto: 'venta', categoria: 'venta', amenidad: 'venta', categoria_amenidad: 'venta',
   fase_venta: 'venta', bloque_categoria: 'venta', cuenta: 'venta',
   metodo_pago: 'venta', catalogo_precio: 'venta', detalle_catalogo: 'venta', plan_venta: 'venta',
+  plan_orden: 'venta', plan_linea: 'venta', plan_pago: 'venta',
 };
 
 // Datos del estadio que la API no trae (nombre real, capacidades y dirección).
@@ -36,15 +43,17 @@ const CATALOGOS = require('./fuentes/catalogos.json');
 const BLOQUES = require('./fuentes/bloques.json');
 const FILAS = require('./fuentes/filas.json');
 const { planEstadio, etiquetaFila, muestraPlan, asientosParte, ingresoPlan } = require('./asientos');
-// Cuentas de compradores generadas (2,000, recorte del 30/11/2026)
+// Cuentas de compradores generadas (4,500,000 de 62 países, 07/12/2026)
 const CUENTAS = require('./fuentes/cuentas.json');
 const { generarCuentas } = require('./cuentas');
 // Paquetes y precios aproximados
 const PRECIOS = require('./fuentes/precios.json');
 const { generarPrecios, catalogoB } = require('./precios');
-// Venta simulada: plan de órdenes (las compran y pagan los procedimientos de esquema/03_venta.sql)
+// Venta simulada: casos explícitos (los compran y pagan los procedimientos de esquema/03_venta.sql) y relleno por
+// demanda (se carga en bloque)
 const VENTA = require('./fuentes/venta.json');
-const { generarVenta, scriptVenta, CABECERA_PLAN, COLUMNAS_PLAN } = require('./venta');
+const { generarVenta, scriptVenta, scriptMasiva, CABECERA_PLAN, COLUMNAS_PLAN, CABECERA_ORDEN, COLUMNAS_ORDEN,
+  CABECERA_LINEA, COLUMNAS_LINEA, CABECERA_PAGO, COLUMNAS_PAGO } = require('./venta');
 // Catálogo de eventos: todos los tipos que aparecen en las cronologías de los 104 partidos.
 // Nombre limpio y tipos (Type) de la API que le corresponden; la API repite nombres
 // ("Sorteo de campos" son 79 a 82, "Retraso" 83 y 85). "Falta" es el tiro libre.
@@ -157,10 +166,10 @@ const ORDEN = ['pais', 'anfitrion', 'grupo', 'ronda', 'confederacion', 'seleccio
   'personal_seleccion', 'jugador', 'cuerpo_tecnico', 'categoria', 'amenidad', 'categoria_amenidad',
   'fase_venta', 'evento', 'rol', 'partido', 'formacion', 'formacion_partido', 'estadistica',
   'estadistica_partido', 'cronologia', 'alineacion', 'arbitro', 'arbitraje', 'bloque_categoria', 'cuenta',
-  'metodo_pago', 'tipo_boleto', 'detalle_catalogo', 'catalogo_precio', 'plan_venta'];
+  'metodo_pago', 'tipo_boleto', 'detalle_catalogo', 'catalogo_precio', 'plan_venta', 'plan_orden', 'plan_linea', 'plan_pago'];
 // Subtipos e intermedias: su primera columna no es una secuencia propia
 const SIN_SERIAL = new Set(['jugador', 'cuerpo_tecnico', 'alineacion', 'arbitraje', 'categoria_amenidad', 'formacion_partido',
-  'estadistica_partido', 'plan_venta']);
+  'estadistica_partido', 'plan_venta', 'plan_orden', 'plan_linea', 'plan_pago']);
 const archivoDe = tabla => {
   const i = ORDEN.indexOf(tabla);
   if (i < 0) throw new Error(`La tabla ${tabla} no está en ORDEN`);
@@ -199,11 +208,13 @@ function escribir(tabla, columnas, filas) {
   console.log(`${archivoDe(tabla)}: ${filas.length}`);
 }
 
-// Script que genera los asientos con generate_series a partir de plantillas: solo la muestra de filas.json
+// Script que genera los asientos con generate_series a partir de plantillas: todos o la muestra de filas.json
 // (primer bloque de cada categoría y su primera fila en cada partido).
 const ARCHIVO_ASIENTOS = path.join('venta', `${String(ORDEN.length + 1).padStart(2, '0')}_genera_asiento.sql`);
 // Script que ejecuta la venta con los procedimientos de esquema/03_venta.sql (va después de los asientos)
 const ARCHIVO_VENTA = path.join('venta', `${String(ORDEN.length + 2).padStart(2, '0')}_genera_venta.sql`);
+// Script que carga en bloque el relleno de la venta (va después de los casos explícitos)
+const ARCHIVO_MASIVA = path.join('venta', `${String(ORDEN.length + 3).padStart(2, '0')}_genera_venta_masiva.sql`);
 function escribirAsientos(planes, categoriaId) {
   const valores = [];
   for (const [estadio, partes] of planes)
@@ -240,7 +251,7 @@ function escribirCarga() {
   // Crea las subcarpetas de módulos si no existen
   for (const mod of ['partidos', 'venta']) fs.mkdirSync(path.join(SALIDA, mod), { recursive: true });
   // Vigentes: rutas relativas a SALIDA (ej. "partidos/01_seed_pais.sql")
-  const vigentes = new Set(ORDEN.flatMap(archivosDe).concat([ARCHIVO_ASIENTOS, ARCHIVO_VENTA]));
+  const vigentes = new Set(ORDEN.flatMap(archivosDe).concat([ARCHIVO_ASIENTOS, ARCHIVO_VENTA, ARCHIVO_MASIVA]));
   // Limpia seeds huérfanos en la raíz y en las subcarpetas
   for (const dir of [SALIDA, path.join(SALIDA, 'partidos'), path.join(SALIDA, 'venta')]) {
     if (!fs.existsSync(dir)) continue;
@@ -249,7 +260,8 @@ function escribirCarga() {
       const rel = sub + f;
       if ((/^\d\d_seed_.+\.sql$/.test(f) && !vigentes.has(rel)) ||
           (/^\d\d_genera_asiento\.sql$/.test(f) && rel !== ARCHIVO_ASIENTOS) ||
-          (/^\d\d_genera_venta\.sql$/.test(f) && rel !== ARCHIVO_VENTA))
+          (/^\d\d_genera_venta\.sql$/.test(f) && rel !== ARCHIVO_VENTA) ||
+          (/^\d\d_genera_venta_masiva\.sql$/.test(f) && rel !== ARCHIVO_MASIVA))
         { fs.unlinkSync(path.join(dir, f)); console.log(`borrado: ${rel}`); }
     }
   }
@@ -257,7 +269,8 @@ function escribirCarga() {
   const rutas = ORDEN.flatMap(archivosDe).concat([ARCHIVO_ASIENTOS])
     .map(a => `\\i datos_semilla/${a.split(path.sep).join('/')}`);
   const lineas = ['\\i esquema/01_esquema.sql', ...rutas, '\\i esquema/03_venta.sql',
-    `\\i datos_semilla/${ARCHIVO_VENTA.split(path.sep).join('/')}`, '\\i esquema/02_funciones.sql', ''];
+    `\\i datos_semilla/${ARCHIVO_VENTA.split(path.sep).join('/')}`, `\\i datos_semilla/${ARCHIVO_MASIVA.split(path.sep).join('/')}`,
+    '\\i esquema/02_funciones.sql', ''];
   fs.writeFileSync(path.join(SALIDA, '00_cargar_todo.sql'), lineas.join('\n'));
 }
 
@@ -633,13 +646,13 @@ function escribirCarga() {
   escribir('bloque_categoria', ['bloque_categoria_id', 'partido_id', 'categoria_id', 'nombre', 'ingreso'], filasBC);
   escribirAsientos(planes, categoriaId);
 
-  // 26 Cuenta: compradores generados (no reales); 25 % México, 25 % Canadá, 50 % Estados Unidos
+  // 26 Cuenta: compradores generados (no reales); 4,500,000 de 62 países con el reparto de fuentes/cuentas.json
   const cuentas = generarCuentas(CUENTAS);
   const correos = new Set(cuentas.map(c => c[1]));
   if (correos.size !== cuentas.length) throw new Error('Correos de cuenta repetidos');
   if (cuentas.some(c => c[4] > '2008-04-01')) throw new Error('Cuenta menor de edad');
   escribirPartes('cuenta', ['cuenta_id', 'correo', 'nombre', 'apellido', 'fecha_nacimiento', 'telefono', 'direccion',
-    'codigo_postal', 'ciudad', 'pais'], cuentas, CUENTAS.por_archivo);
+    'codigo_postal', 'ciudad', 'pais', 'aficionado_de'], cuentas, CUENTAS.por_archivo);
 
   // Precios aproximados por partido, categoría y fase, y paquetes con sus partidos (fuentes/precios.json)
   const PAIS_SEDE = { MEX: 'México', CAN: 'Canadá', USA: 'Estados Unidos' };
@@ -659,16 +672,15 @@ function escribirCarga() {
   const metodos = C.metodo_pago.map((x, i) => ({ id: i + 1, ...x }));
   escribir('metodo_pago', ['metodo_pago_id', 'nombre', 'emisor'], metodos.map(m => [m.id, m.nombre, m.emisor]));
 
-  // Catálogo de precios (versión B): tipo_boleto concreto (Individual o cada paquete), detalle_catalogo con sus partidos
-  // y catalogo_precio (detalle del detalle) con el precio unitario por categoría y fase. Los tipos de catalogos.json
-  // (individual, estadio, equipo, series) solo agrupan las reglas de cada paquete.
+  // Catálogo de precios: tipo_boleto con los 6 tipos base, detalle_catalogo con los partidos de cada tipo una vez
+  // y catalogo_precio con el precio unitario por categoría y fase.
   const idsVenta = { categoria: categoriaId, fase: mapaNombres(C.fase_venta), tipo: mapaNombres(C.tipo_boleto) };
-  const catalogo = catalogoB(precios, idsVenta, partidosVenta, PRECIOS.boletos.anfitriones);
+  const catalogo = catalogoB(precios, idsVenta);
   escribir('tipo_boleto', ['tipo_boleto_id', 'nombre'], catalogo.tipos);
   escribir('detalle_catalogo', ['detalle_catalogo_id', 'tipo_boleto_id', 'partido_id'], catalogo.detalle);
   escribir('catalogo_precio', ['catalogo_precio_id', 'detalle_catalogo_id', 'categoria_id', 'fase_venta_id', 'precio_unitario'], catalogo.catalogo);
 
-  // Plan de venta: las órdenes de prueba de casos_venta.js y el script que las compra, las paga y registra los movimientos
+  // Plan de venta: las órdenes de prueba de venta.js (un solo lado por orden) y el script que las compra, las paga y registra los movimientos
   const partidosPlan = partidosVenta.map((pv, i) => {
     const p = porNumero[i];
     const asientos = new Map();
@@ -676,11 +688,33 @@ function escribirCarga() {
     return { ...pv, inicio: iso(p.LocalDate).getTime(), asientos };
   });
   const venta = generarVenta(VENTA, partidosPlan, catalogo, idsVenta, C.fase_venta, cuentas, PRECIOS.boletos.anfitriones, metodos);
-  PARTES.plan_venta = Math.ceil(venta.filas.length / VENTA.ordenes_por_archivo);
-  escribirPartes('plan_venta', COLUMNAS_PLAN, venta.filas, VENTA.ordenes_por_archivo, CABECERA_PLAN);
+  const porArchivo = VENTA.filas_por_archivo;
+  const partes = (tabla, columnas, filas, cabecera) => {
+    PARTES[tabla] = Math.max(1, Math.ceil(filas.length / porArchivo));
+    escribirPartes(tabla, columnas, filas, porArchivo, cabecera);
+  };
+  partes('plan_venta', COLUMNAS_PLAN, venta.filas, CABECERA_PLAN);
+  partes('plan_orden', COLUMNAS_ORDEN, venta.planOrden, CABECERA_ORDEN);
+  partes('plan_linea', COLUMNAS_LINEA, venta.planLinea, CABECERA_LINEA);
+  partes('plan_pago', COLUMNAS_PAGO, venta.planPago, CABECERA_PAGO);
   fs.writeFileSync(path.join(SALIDA, ARCHIVO_VENTA), scriptVenta(venta));
+  fs.writeFileSync(path.join(SALIDA, ARCHIVO_MASIVA), scriptMasiva());
   fs.writeFileSync(path.join(__dirname, '..', 'pruebas', 'casos_venta.md'), venta.catalogo);
-  console.log(`${ARCHIVO_VENTA}: ${venta.ordenes.length} órdenes, ${venta.filas.length} pasos, ${venta.boletos} boletos, ${venta.movimientos.length} movimientos`);
+  const pagadas = venta.ordenes.filter(o => o.estado === 'pagada').length;
+  console.log(`${ARCHIVO_VENTA}: ${venta.ordenes.filter(o => o.caso).length} órdenes de casos, ${venta.filas.length} pasos, ${venta.movimientos.length} movimientos`);
+  console.log(`${ARCHIVO_MASIVA}: ${venta.planOrden.length} órdenes, ${venta.planLinea.length} líneas, ${venta.planPago.length} pagos`);
+  console.log(`venta: ${venta.ordenes.length} órdenes (${pagadas} pagadas), ${venta.boletos} boletos`);
+  console.log('boletos por tipo: ' + Object.entries(venta.vendidos).map(([k, v]) => `${k} ${v}`).join(', '));
+  const ocu = [...venta.ocupacion].map(([n, o]) => ({ n, v: o.vendidos, pct: o.vendidos / o.asientos }));
+  console.log(`ocupación por partido: mín ${(100 * Math.min(...ocu.map(o => o.pct))).toFixed(2)} %, máx ${(100 * Math.max(...ocu.map(o => o.pct))).toFixed(2)} %`);
+  const nombreP = n => { const p = partidosPlan.find(x => x.num === n); return `M${n} ${p.local ? p.local.nombre : '?'}-${p.visitante ? p.visitante.nombre : '?'}`; };
+  const orden = [...ocu].sort((a, b) => b.v - a.v);
+  console.log('más boletos: ' + orden.slice(0, 8).map(o => `${nombreP(o.n)} ${o.v} (${(100 * o.pct).toFixed(1)} %)`).join('; '));
+  console.log('menos boletos: ' + orden.slice(-5).map(o => `${nombreP(o.n)} ${o.v} (${(100 * o.pct).toFixed(1)} %)`).join('; '));
+  const porPais = new Map();
+  const paisDe = new Map(cuentas.map(c => [c[0], c[9]]));
+  for (const o of venta.ordenes) porPais.set(paisDe.get(o.cuenta), (porPais.get(paisDe.get(o.cuenta)) || 0) + 1);
+  console.log('órdenes por país: ' + [...porPais].sort((a, b) => b[1] - a[1]).map(([p, n]) => `${p} ${n}`).join(', '));
 
   escribirCarga();
 })().catch(e => { console.error(e.message); process.exit(1); });

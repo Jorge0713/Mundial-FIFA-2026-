@@ -7,11 +7,27 @@ DROP PROCEDURE IF EXISTS revender(integer, integer, numeric, timestamp, integer)
 DROP PROCEDURE IF EXISTS registrar_movimiento(integer, integer, tipo_movimiento, numeric, timestamp, integer);
 DROP PROCEDURE IF EXISTS responder_movimiento(integer, boolean);
 DROP FUNCTION IF EXISTS dueno_boleto(integer);
+DROP FUNCTION IF EXISTS validar_orden() CASCADE;
+DROP FUNCTION IF EXISTS validar_detalle_orden() CASCADE;
+DROP FUNCTION IF EXISTS reservar_asiento_detalle() CASCADE;
+DROP FUNCTION IF EXISTS actualizar_asientos_orden() CASCADE;
+DROP FUNCTION IF EXISTS validar_transaccion() CASCADE;
+DROP FUNCTION IF EXISTS paquete_completo(integer);
+DROP FUNCTION IF EXISTS validar_boleto() CASCADE;
+DROP FUNCTION IF EXISTS validar_asiento() CASCADE;
+DROP FUNCTION IF EXISTS validar_movimiento() CASCADE;
+DROP FUNCTION IF EXISTS validar_catalogo_precio() CASCADE;
 
 DROP INDEX IF EXISTS ix_asiento_disponible;
 CREATE INDEX ix_asiento_disponible ON asiento (bloque_categoria_id, asiento_id) WHERE estado = 'disponible';
 CREATE INDEX IF NOT EXISTS ix_detalle_orden_orden ON detalle_orden (orden_id);
 CREATE INDEX IF NOT EXISTS ix_movimiento_boleto ON movimiento (boleto_id);
+CREATE INDEX IF NOT EXISTS ix_bloque_categoria_partido_categoria ON bloque_categoria (partido_id, categoria_id);
+CREATE INDEX IF NOT EXISTS ix_detalle_orden_asiento ON detalle_orden (asiento_id);
+CREATE INDEX IF NOT EXISTS ix_transaccion_orden ON transaccion (orden_id);
+CREATE INDEX IF NOT EXISTS ix_boleto_transaccion ON boleto (transaccion_id);
+ANALYZE asiento;
+ANALYZE bloque_categoria;
 
 CREATE PROCEDURE comprar(
     p_cuenta_id         integer,
@@ -55,14 +71,10 @@ BEGIN
     IF p_fecha_hora::date NOT BETWEEN v_fase.fecha_inicio AND v_fase.fecha_fin THEN
         RAISE EXCEPTION 'La fase % va del % al %, no se compra el %', v_fase.nombre, v_fase.fecha_inicio, v_fase.fecha_fin, p_fecha_hora::date;
     END IF;
-    IF v_tipo = 'Individual' THEN
-        IF p_partido_id IS NULL OR NOT EXISTS (
-            SELECT 1 FROM detalle_catalogo WHERE tipo_boleto_id = p_tipo_boleto_id AND partido_id = p_partido_id
-        ) THEN
-            RAISE EXCEPTION 'El partido % no se vende como boleto individual', p_partido_id;
-        END IF;
-    ELSIF p_partido_id IS NOT NULL THEN
-        RAISE EXCEPTION 'El tipo % se compra completo, sin elegir partido', v_tipo;
+    IF p_partido_id IS NULL OR NOT EXISTS (
+        SELECT 1 FROM detalle_catalogo WHERE tipo_boleto_id = p_tipo_boleto_id AND partido_id = p_partido_id
+    ) THEN
+        RAISE EXCEPTION 'El partido % no se vende como %', p_partido_id, v_tipo;
     END IF;
 
     IF p_orden_id IS NULL THEN
@@ -86,7 +98,7 @@ BEGIN
         LEFT JOIN catalogo_precio cp ON cp.detalle_catalogo_id = dc.detalle_catalogo_id
              AND cp.categoria_id = p_categoria_id AND cp.fase_venta_id = p_fase_venta_id
         WHERE dc.tipo_boleto_id = p_tipo_boleto_id
-          AND (p_partido_id IS NULL OR dc.partido_id = p_partido_id)
+          AND dc.partido_id = p_partido_id
         ORDER BY dc.partido_id
     LOOP
         IF v_partido.catalogo_precio_id IS NULL THEN
@@ -96,21 +108,23 @@ BEGIN
             RAISE EXCEPTION 'El partido % ya empezó el %', v_partido.partido_id, p_fecha_hora;
         END IF;
 
-        SELECT array_agg(asiento_id) INTO v_asientos
-        FROM (SELECT a.asiento_id
-              FROM asiento a
-              JOIN bloque_categoria bc ON bc.bloque_categoria_id = a.bloque_categoria_id
+        SELECT array_agg(asiento_id ORDER BY bloque_categoria_id, asiento_id) INTO v_asientos
+        FROM (SELECT bc.bloque_categoria_id, x.asiento_id
+              FROM bloque_categoria bc
+              CROSS JOIN LATERAL (SELECT a.asiento_id
+                                  FROM asiento a
+                                  WHERE a.bloque_categoria_id = bc.bloque_categoria_id AND a.estado = 'disponible'
+                                  ORDER BY a.asiento_id
+                                  LIMIT p_cantidad
+                                  FOR UPDATE SKIP LOCKED) x
               WHERE bc.partido_id = v_partido.partido_id AND bc.categoria_id = p_categoria_id
-                AND a.estado = 'disponible'
-              ORDER BY a.asiento_id
-              LIMIT p_cantidad
-              FOR UPDATE OF a SKIP LOCKED) s;
+              ORDER BY bc.bloque_categoria_id, x.asiento_id
+              LIMIT p_cantidad) s;
         IF coalesce(cardinality(v_asientos), 0) < p_cantidad THEN
             RAISE EXCEPTION 'No hay % asientos disponibles de la categoría % en el partido %',
                 p_cantidad, p_categoria_id, v_partido.partido_id;
         END IF;
 
-        UPDATE asiento SET estado = 'reservado' WHERE asiento_id = ANY (v_asientos);
         INSERT INTO detalle_orden (orden_id, catalogo_precio_id, asiento_id)
         SELECT p_orden_id, v_partido.catalogo_precio_id, x
         FROM unnest(v_asientos) WITH ORDINALITY AS u(x, k)
@@ -176,8 +190,6 @@ BEGIN
 
     IF p_aprobada THEN
         UPDATE orden SET estado = 'pagada' WHERE orden_id = p_orden_id;
-        UPDATE asiento SET estado = 'ocupado'
-        WHERE asiento_id IN (SELECT asiento_id FROM detalle_orden WHERE orden_id = p_orden_id);
         FOR v_detalle IN SELECT asiento_id FROM detalle_orden WHERE orden_id = p_orden_id ORDER BY detalle_orden_id LOOP
             v_boleto := nextval(pg_get_serial_sequence('boleto', 'boleto_id'));
             INSERT INTO boleto (boleto_id, asiento_id, transaccion_id, folio)
@@ -198,8 +210,6 @@ BEGIN
     IF NOT FOUND THEN
         RAISE EXCEPTION 'La orden % no existe o ya no está pendiente', p_orden_id;
     END IF;
-    UPDATE asiento SET estado = 'disponible'
-    WHERE asiento_id IN (SELECT asiento_id FROM detalle_orden WHERE orden_id = p_orden_id) AND estado = 'reservado';
 END;
 $$;
 
@@ -317,3 +327,436 @@ BEGIN
     END IF;
 END;
 $$;
+
+CREATE FUNCTION validar_orden()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_nacimiento  date;
+BEGIN
+    IF TG_OP = 'DELETE' THEN
+        RAISE EXCEPTION 'La orden % no se borra; se cancela o expira', OLD.orden_id;
+    END IF;
+    IF TG_OP = 'INSERT' THEN
+        IF NEW.estado <> 'pendiente' THEN
+            RAISE EXCEPTION 'Una orden nueva empieza pendiente, no %', NEW.estado;
+        END IF;
+        SELECT fecha_nacimiento INTO v_nacimiento FROM cuenta WHERE cuenta_id = NEW.cuenta_id;
+        IF age(NEW.fecha_hora::date, v_nacimiento) < INTERVAL '18 years' THEN
+            RAISE EXCEPTION 'La cuenta % es menor de edad en %', NEW.cuenta_id, NEW.fecha_hora;
+        END IF;
+        RETURN NEW;
+    END IF;
+    IF NEW.orden_id <> OLD.orden_id OR NEW.cuenta_id <> OLD.cuenta_id OR NEW.fecha_hora <> OLD.fecha_hora OR NEW.folio <> OLD.folio THEN
+        RAISE EXCEPTION 'De la orden % solo cambia el estado', OLD.orden_id;
+    END IF;
+    IF NEW.estado = OLD.estado THEN
+        RETURN NEW;
+    END IF;
+    IF OLD.estado <> 'pendiente' THEN
+        RAISE EXCEPTION 'La orden % está % y ya no cambia de estado', OLD.orden_id, OLD.estado;
+    END IF;
+    IF NEW.estado = 'pagada' AND NOT EXISTS (
+        SELECT 1 FROM transaccion WHERE orden_id = NEW.orden_id AND estado = 'aprobada'
+    ) THEN
+        RAISE EXCEPTION 'La orden % no tiene una transacción aprobada para quedar pagada', NEW.orden_id;
+    END IF;
+    IF NEW.estado IN ('expirada', 'cancelada') AND EXISTS (
+        SELECT 1 FROM transaccion WHERE orden_id = NEW.orden_id AND estado = 'aprobada'
+    ) THEN
+        RAISE EXCEPTION 'La orden % ya tiene un pago aprobado y no se puede %', NEW.orden_id, NEW.estado;
+    END IF;
+    RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER tg_orden
+BEFORE INSERT OR UPDATE OR DELETE ON orden
+FOR EACH ROW EXECUTE FUNCTION validar_orden();
+
+CREATE FUNCTION actualizar_asientos_orden()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    IF NEW.estado = 'pagada' THEN
+        UPDATE asiento SET estado = 'ocupado'
+        WHERE asiento_id IN (SELECT asiento_id FROM detalle_orden WHERE orden_id = NEW.orden_id);
+    ELSIF NEW.estado IN ('expirada', 'cancelada') THEN
+        UPDATE asiento SET estado = 'disponible'
+        WHERE asiento_id IN (SELECT asiento_id FROM detalle_orden WHERE orden_id = NEW.orden_id) AND estado = 'reservado';
+    END IF;
+    RETURN NULL;
+END;
+$$;
+
+CREATE TRIGGER tg_orden_asientos
+AFTER UPDATE OF estado ON orden
+FOR EACH ROW WHEN (OLD.estado IS DISTINCT FROM NEW.estado)
+EXECUTE FUNCTION actualizar_asientos_orden();
+
+CREATE FUNCTION validar_detalle_orden()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_orden     record;
+    v_catalogo  record;
+    v_asiento   record;
+BEGIN
+    IF TG_OP = 'DELETE' THEN
+        RAISE EXCEPTION 'El detalle % no se borra; se cancela o expira su orden', OLD.detalle_orden_id;
+    END IF;
+    IF TG_OP = 'UPDATE' THEN
+        RAISE EXCEPTION 'El detalle % no se modifica', OLD.detalle_orden_id;
+    END IF;
+
+    SELECT fecha_hora, estado INTO v_orden FROM orden WHERE orden_id = NEW.orden_id FOR UPDATE;
+    IF v_orden.estado <> 'pendiente' THEN
+        RAISE EXCEPTION 'La orden % está % y ya no acepta boletos', NEW.orden_id, v_orden.estado;
+    END IF;
+    IF EXISTS (SELECT 1 FROM transaccion t WHERE t.orden_id = NEW.orden_id) THEN
+        RAISE EXCEPTION 'La orden % ya tiene un intento de pago y no acepta más boletos', NEW.orden_id;
+    END IF;
+
+    SELECT dc.partido_id, cp.categoria_id, c.hospitalidad, fv.nombre AS fase, fv.fecha_inicio, fv.fecha_fin,
+           p.fecha + p.hora_inicio AS inicio
+    INTO v_catalogo
+    FROM catalogo_precio cp
+    JOIN detalle_catalogo dc ON dc.detalle_catalogo_id = cp.detalle_catalogo_id
+    JOIN categoria c ON c.categoria_id = cp.categoria_id
+    JOIN fase_venta fv ON fv.fase_venta_id = cp.fase_venta_id
+    JOIN partido p ON p.partido_id = dc.partido_id
+    WHERE cp.catalogo_precio_id = NEW.catalogo_precio_id;
+
+    SELECT a.estado, bc.partido_id, bc.categoria_id INTO v_asiento
+    FROM asiento a
+    JOIN bloque_categoria bc ON bc.bloque_categoria_id = a.bloque_categoria_id
+    WHERE a.asiento_id = NEW.asiento_id;
+
+    IF v_asiento.partido_id <> v_catalogo.partido_id OR v_asiento.categoria_id <> v_catalogo.categoria_id THEN
+        RAISE EXCEPTION 'El asiento % no es del partido % en la categoría % de su precio',
+            NEW.asiento_id, v_catalogo.partido_id, v_catalogo.categoria_id;
+    END IF;
+    IF v_asiento.estado <> 'disponible' THEN
+        RAISE EXCEPTION 'El asiento % está %', NEW.asiento_id, v_asiento.estado;
+    END IF;
+    IF v_orden.fecha_hora::date NOT BETWEEN v_catalogo.fecha_inicio AND v_catalogo.fecha_fin THEN
+        RAISE EXCEPTION 'La orden % es del % y la fase % va del % al %',
+            NEW.orden_id, v_orden.fecha_hora::date, v_catalogo.fase, v_catalogo.fecha_inicio, v_catalogo.fecha_fin;
+    END IF;
+    IF v_orden.fecha_hora >= v_catalogo.inicio THEN
+        RAISE EXCEPTION 'El partido % empezó el % y la orden % es del %',
+            v_catalogo.partido_id, v_catalogo.inicio, NEW.orden_id, v_orden.fecha_hora;
+    END IF;
+    IF EXISTS (
+        SELECT 1
+        FROM detalle_orden d
+        JOIN catalogo_precio cp ON cp.catalogo_precio_id = d.catalogo_precio_id
+        JOIN categoria c ON c.categoria_id = cp.categoria_id
+        WHERE d.orden_id = NEW.orden_id AND c.hospitalidad <> v_catalogo.hospitalidad
+    ) THEN
+        RAISE EXCEPTION 'La orden % no mezcla hospitalidad con boletos normales', NEW.orden_id;
+    END IF;
+    RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER tg_detalle_orden
+BEFORE INSERT OR UPDATE OR DELETE ON detalle_orden
+FOR EACH ROW EXECUTE FUNCTION validar_detalle_orden();
+
+CREATE FUNCTION reservar_asiento_detalle()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    UPDATE asiento SET estado = 'reservado' WHERE asiento_id = NEW.asiento_id AND estado = 'disponible';
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'El asiento % ya no está disponible', NEW.asiento_id;
+    END IF;
+    RETURN NULL;
+END;
+$$;
+
+CREATE TRIGGER tg_detalle_orden_reserva
+AFTER INSERT ON detalle_orden
+FOR EACH ROW EXECUTE FUNCTION reservar_asiento_detalle();
+
+CREATE FUNCTION paquete_completo(p_orden_id integer) RETURNS boolean LANGUAGE sql STABLE AS $$
+    WITH comprado AS (
+        SELECT tb.nombre AS tipo, dc.tipo_boleto_id, dc.partido_id, count(*) AS boletos
+        FROM detalle_orden d
+        JOIN catalogo_precio cp ON cp.catalogo_precio_id = d.catalogo_precio_id
+        JOIN detalle_catalogo dc ON dc.detalle_catalogo_id = cp.detalle_catalogo_id
+        JOIN tipo_boleto tb ON tb.tipo_boleto_id = dc.tipo_boleto_id
+        WHERE d.orden_id = p_orden_id AND tb.nombre NOT IN ('Individual', 'Single Match')
+        GROUP BY tb.nombre, dc.tipo_boleto_id, dc.partido_id
+    ),
+    dueno AS (
+        SELECT DISTINCT c.tipo_boleto_id, x.estadio_id, x.seleccion_id
+        FROM comprado c
+        JOIN partido p ON p.partido_id = c.partido_id
+        CROSS JOIN LATERAL (VALUES (p.estadio_id, NULL::integer), (NULL::integer, p.local_id), (NULL::integer, p.visitante_id)) x(estadio_id, seleccion_id)
+        WHERE CASE WHEN c.tipo IN ('Boleto de estadio', 'Venue Series') THEN x.estadio_id IS NOT NULL
+                   ELSE x.seleccion_id IS NOT NULL
+                        AND (c.tipo = 'Boleto de equipo' OR NOT EXISTS (
+                            SELECT 1 FROM seleccion s
+                            JOIN pais pa ON pa.codigo = s.codigo
+                            JOIN anfitrion a ON a.pais_id = pa.pais_id
+                            WHERE s.seleccion_id = x.seleccion_id)) END
+    ),
+    completo AS (
+        SELECT d.tipo_boleto_id, d.estadio_id, d.seleccion_id
+        FROM dueno d
+        JOIN detalle_catalogo dc ON dc.tipo_boleto_id = d.tipo_boleto_id
+        JOIN partido p ON p.partido_id = dc.partido_id
+         AND (p.estadio_id = d.estadio_id OR d.seleccion_id IN (p.local_id, p.visitante_id))
+        LEFT JOIN comprado c ON c.tipo_boleto_id = dc.tipo_boleto_id AND c.partido_id = dc.partido_id
+        GROUP BY d.tipo_boleto_id, d.estadio_id, d.seleccion_id
+        HAVING count(c.partido_id) = count(*) AND min(c.boletos) = max(c.boletos)
+    )
+    SELECT NOT EXISTS (
+        SELECT 1
+        FROM comprado c
+        JOIN partido p ON p.partido_id = c.partido_id
+        WHERE NOT EXISTS (SELECT 1 FROM completo k
+                          WHERE k.tipo_boleto_id = c.tipo_boleto_id
+                            AND (k.estadio_id = p.estadio_id OR k.seleccion_id IN (p.local_id, p.visitante_id)))
+    );
+$$;
+
+CREATE FUNCTION validar_transaccion()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_orden   record;
+    v_metodo  varchar(30);
+    v_total   numeric(10,2);
+BEGIN
+    IF TG_OP <> 'INSERT' THEN
+        RAISE EXCEPTION 'La transacción % no se modifica ni se borra', OLD.transaccion_id;
+    END IF;
+
+    SELECT fecha_hora, estado INTO v_orden FROM orden WHERE orden_id = NEW.orden_id FOR UPDATE;
+    IF v_orden.estado <> 'pendiente' THEN
+        RAISE EXCEPTION 'La orden % está % y ya no se paga', NEW.orden_id, v_orden.estado;
+    END IF;
+    IF NEW.fecha_hora < v_orden.fecha_hora THEN
+        RAISE EXCEPTION 'El pago de la orden % es antes de la orden (%)', NEW.orden_id, v_orden.fecha_hora;
+    END IF;
+
+    SELECT sum(cp.precio_unitario) INTO v_total
+    FROM detalle_orden d
+    JOIN catalogo_precio cp ON cp.catalogo_precio_id = d.catalogo_precio_id
+    WHERE d.orden_id = NEW.orden_id;
+    IF v_total IS NULL THEN
+        RAISE EXCEPTION 'La orden % no tiene detalles', NEW.orden_id;
+    END IF;
+    IF NEW.monto <> v_total THEN
+        RAISE EXCEPTION 'La transacción cobra % y la orden % suma %', NEW.monto, NEW.orden_id, v_total;
+    END IF;
+
+    SELECT nombre INTO v_metodo FROM metodo_pago WHERE metodo_pago_id = NEW.metodo_pago_id;
+    IF NEW.terminacion IS NOT NULL AND v_metodo NOT IN ('Visa', 'Mastercard') THEN
+        RAISE EXCEPTION 'Solo los pagos con Visa o Mastercard llevan terminación de tarjeta, no %', v_metodo;
+    END IF;
+    IF v_metodo <> 'Visa' AND EXISTS (
+        SELECT 1
+        FROM detalle_orden d
+        JOIN catalogo_precio cp ON cp.catalogo_precio_id = d.catalogo_precio_id
+        JOIN fase_venta fv ON fv.fase_venta_id = cp.fase_venta_id
+        WHERE d.orden_id = NEW.orden_id AND fv.nombre = 'Sorteo preferente de Visa'
+    ) THEN
+        RAISE EXCEPTION 'La orden % es de la preventa de Visa y solo se paga con Visa', NEW.orden_id;
+    END IF;
+
+    IF NEW.estado = 'aprobada' THEN
+        IF EXISTS (SELECT 1 FROM transaccion WHERE orden_id = NEW.orden_id AND estado = 'aprobada') THEN
+            RAISE EXCEPTION 'La orden % ya tiene un pago aprobado', NEW.orden_id;
+        END IF;
+        IF NOT paquete_completo(NEW.orden_id) THEN
+            RAISE EXCEPTION 'La orden % tiene un paquete incompleto: debe llevar todos sus partidos con los mismos boletos', NEW.orden_id;
+        END IF;
+    END IF;
+    RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER tg_transaccion
+BEFORE INSERT OR UPDATE OR DELETE ON transaccion
+FOR EACH ROW EXECUTE FUNCTION validar_transaccion();
+
+CREATE FUNCTION validar_boleto()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_pago  record;
+BEGIN
+    IF TG_OP <> 'INSERT' THEN
+        RAISE EXCEPTION 'El boleto % no se modifica ni se borra', OLD.boleto_id;
+    END IF;
+    SELECT t.estado, t.orden_id, o.estado AS estado_orden INTO v_pago
+    FROM transaccion t
+    JOIN orden o ON o.orden_id = t.orden_id
+    WHERE t.transaccion_id = NEW.transaccion_id;
+    IF v_pago.estado <> 'aprobada' OR v_pago.estado_orden <> 'pagada' THEN
+        RAISE EXCEPTION 'El boleto necesita una transacción aprobada de una orden pagada (transacción %)', NEW.transaccion_id;
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM detalle_orden WHERE orden_id = v_pago.orden_id AND asiento_id = NEW.asiento_id) THEN
+        RAISE EXCEPTION 'El asiento % no está en la orden %', NEW.asiento_id, v_pago.orden_id;
+    END IF;
+    IF (SELECT estado FROM asiento WHERE asiento_id = NEW.asiento_id) <> 'ocupado' THEN
+        RAISE EXCEPTION 'El asiento % debe estar ocupado para emitir su boleto', NEW.asiento_id;
+    END IF;
+    RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER tg_boleto
+BEFORE INSERT OR UPDATE OR DELETE ON boleto
+FOR EACH ROW EXECUTE FUNCTION validar_boleto();
+
+CREATE FUNCTION validar_asiento()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    IF TG_OP = 'DELETE' THEN
+        IF OLD.estado <> 'disponible' THEN
+            RAISE EXCEPTION 'El asiento % está % y no se borra', OLD.asiento_id, OLD.estado;
+        END IF;
+        RETURN OLD;
+    END IF;
+    IF TG_OP = 'INSERT' THEN
+        IF NEW.estado <> 'disponible' THEN
+            RAISE EXCEPTION 'Un asiento nuevo empieza disponible, no %', NEW.estado;
+        END IF;
+        RETURN NEW;
+    END IF;
+    IF NEW.asiento_id <> OLD.asiento_id OR NEW.bloque_categoria_id <> OLD.bloque_categoria_id
+       OR NEW.fila <> OLD.fila OR NEW.numero <> OLD.numero OR NEW.accesible <> OLD.accesible THEN
+        RAISE EXCEPTION 'Del asiento % solo cambia el estado', OLD.asiento_id;
+    END IF;
+    IF NEW.estado = OLD.estado THEN
+        RETURN NEW;
+    END IF;
+    IF OLD.estado = 'disponible' AND NEW.estado = 'reservado' THEN
+        IF NOT EXISTS (
+            SELECT 1 FROM detalle_orden d JOIN orden o ON o.orden_id = d.orden_id
+            WHERE d.asiento_id = NEW.asiento_id AND o.estado = 'pendiente'
+        ) THEN
+            RAISE EXCEPTION 'El asiento % solo se reserva desde una orden pendiente', NEW.asiento_id;
+        END IF;
+    ELSIF OLD.estado = 'reservado' AND NEW.estado = 'ocupado' THEN
+        IF NOT EXISTS (
+            SELECT 1 FROM detalle_orden d JOIN orden o ON o.orden_id = d.orden_id
+            WHERE d.asiento_id = NEW.asiento_id AND o.estado = 'pagada'
+        ) THEN
+            RAISE EXCEPTION 'El asiento % solo se ocupa cuando su orden está pagada', NEW.asiento_id;
+        END IF;
+    ELSIF OLD.estado = 'reservado' AND NEW.estado = 'disponible' THEN
+        IF EXISTS (
+            SELECT 1 FROM detalle_orden d JOIN orden o ON o.orden_id = d.orden_id
+            WHERE d.asiento_id = NEW.asiento_id AND o.estado IN ('pendiente', 'pagada')
+        ) THEN
+            RAISE EXCEPTION 'El asiento % sigue en una orden pendiente o pagada', NEW.asiento_id;
+        END IF;
+    ELSE
+        RAISE EXCEPTION 'El asiento % no pasa de % a %', NEW.asiento_id, OLD.estado, NEW.estado;
+    END IF;
+    RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER tg_asiento
+BEFORE INSERT OR UPDATE OR DELETE ON asiento
+FOR EACH ROW EXECUTE FUNCTION validar_asiento();
+
+CREATE FUNCTION validar_movimiento()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_boleto  record;
+    v_ultimo  timestamp;
+BEGIN
+    IF TG_OP = 'DELETE' THEN
+        RAISE EXCEPTION 'El movimiento % no se borra', OLD.movimiento_id;
+    END IF;
+    IF TG_OP = 'UPDATE' THEN
+        IF NEW.movimiento_id <> OLD.movimiento_id OR NEW.boleto_id <> OLD.boleto_id
+           OR NEW.cuenta_origen_id <> OLD.cuenta_origen_id OR NEW.cuenta_destino_id <> OLD.cuenta_destino_id
+           OR NEW.tipo_movimiento <> OLD.tipo_movimiento OR NEW.monto <> OLD.monto OR NEW.fecha <> OLD.fecha THEN
+            RAISE EXCEPTION 'Del movimiento % solo cambia el estado', OLD.movimiento_id;
+        END IF;
+        IF NEW.estado <> OLD.estado AND (OLD.estado <> 'pendiente' OR NEW.estado = 'pendiente') THEN
+            RAISE EXCEPTION 'El movimiento % está % y ya no cambia', OLD.movimiento_id, OLD.estado;
+        END IF;
+        RETURN NEW;
+    END IF;
+
+    IF NEW.estado <> 'pendiente' THEN
+        RAISE EXCEPTION 'Un movimiento nuevo empieza pendiente, no %', NEW.estado;
+    END IF;
+    IF NEW.tipo_movimiento = 'transferencia' AND NEW.monto <> 0 THEN
+        RAISE EXCEPTION 'Una transferencia no lleva monto';
+    END IF;
+    IF NEW.tipo_movimiento = 'reventa' AND (NEW.monto IS NULL OR NEW.monto <= 0) THEN
+        RAISE EXCEPTION 'La reventa necesita un monto mayor a 0';
+    END IF;
+
+    SELECT t.fecha_hora AS compra, p.fecha + p.hora_inicio AS inicio, c.hospitalidad INTO v_boleto
+    FROM boleto b
+    JOIN transaccion t ON t.transaccion_id = b.transaccion_id
+    JOIN asiento a ON a.asiento_id = b.asiento_id
+    JOIN bloque_categoria bc ON bc.bloque_categoria_id = a.bloque_categoria_id
+    JOIN categoria c ON c.categoria_id = bc.categoria_id
+    JOIN partido p ON p.partido_id = bc.partido_id
+    WHERE b.boleto_id = NEW.boleto_id;
+    IF v_boleto.hospitalidad THEN
+        RAISE EXCEPTION 'El boleto % es de hospitalidad y no se transfiere ni se revende', NEW.boleto_id;
+    END IF;
+    IF NEW.fecha <= v_boleto.compra OR NEW.fecha >= v_boleto.inicio THEN
+        RAISE EXCEPTION 'El movimiento del boleto % debe ser entre la compra (%) y el partido (%)',
+            NEW.boleto_id, v_boleto.compra, v_boleto.inicio;
+    END IF;
+    IF EXISTS (SELECT 1 FROM movimiento WHERE boleto_id = NEW.boleto_id AND estado = 'pendiente') THEN
+        RAISE EXCEPTION 'El boleto % ya tiene un movimiento pendiente', NEW.boleto_id;
+    END IF;
+    SELECT max(fecha) INTO v_ultimo FROM movimiento WHERE boleto_id = NEW.boleto_id;
+    IF v_ultimo IS NOT NULL AND NEW.fecha <= v_ultimo THEN
+        RAISE EXCEPTION 'El boleto % ya tiene un movimiento del % o después', NEW.boleto_id, v_ultimo;
+    END IF;
+    IF NEW.cuenta_origen_id <> dueno_boleto(NEW.boleto_id) THEN
+        RAISE EXCEPTION 'La cuenta % no es dueña del boleto %', NEW.cuenta_origen_id, NEW.boleto_id;
+    END IF;
+    RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER tg_movimiento
+BEFORE INSERT OR UPDATE OR DELETE ON movimiento
+FOR EACH ROW EXECUTE FUNCTION validar_movimiento();
+
+CREATE FUNCTION validar_catalogo_precio()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM detalle_orden WHERE catalogo_precio_id = OLD.catalogo_precio_id) THEN
+        RAISE EXCEPTION 'El precio % ya está en órdenes y no se modifica ni se borra', OLD.catalogo_precio_id;
+    END IF;
+    IF TG_OP = 'DELETE' THEN
+        RETURN OLD;
+    END IF;
+    RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER tg_catalogo_precio
+BEFORE UPDATE OR DELETE ON catalogo_precio
+FOR EACH ROW EXECUTE FUNCTION validar_catalogo_precio();

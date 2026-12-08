@@ -16,6 +16,10 @@ INSERT INTO metodo_pago (metodo_pago_id, nombre, emisor) VALUES
     (15, 'Mastercard', 'BMO'),
     (16, 'Mastercard', 'CIBC'),
     (17, 'Apple Pay', 'Scotiabank'),
-    (18, 'Google Pay', 'RBC Royal Bank');
+    (18, 'Google Pay', 'RBC Royal Bank'),
+    (19, 'Visa', 'HSBC'),
+    (20, 'Mastercard', 'HSBC'),
+    (21, 'Apple Pay', 'HSBC'),
+    (22, 'Google Pay', 'HSBC');
 
 SELECT setval(pg_get_serial_sequence('metodo_pago', 'metodo_pago_id'), (SELECT MAX(metodo_pago_id) FROM metodo_pago));

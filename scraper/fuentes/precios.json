@@ -24,7 +24,7 @@
       "equipo": { "categorias": ["Categoría 1", "Categoría 2", "Categoría 3"], "fases": ["Sorteo preferente de Visa", "Sorteo anticipado"], "factor": 1.0,
         "regla": "Los 3 partidos de fase de grupos de una selección (las 48)." }
     },
-    "nota": "Hay precio individual para las 7 categorías con asientos (1 a 4 y las 3 Delanteras) en cada partido y en las 4 fases generales. La fase de aficionados de federaciones no lleva lista de precios. Hospitalidad se cobra en su propia fase."
+    "nota": "Hay precio individual para las 7 categorías con asientos (1 a 4 y las 3 Delanteras) en cada partido y en las 4 fases generales. Hospitalidad se cobra en su propia fase."
   },
   "hospitalidad": {
     "_fuentes": "Decisión del usuario, 02/12/2026. FIFA Pavilion 1,350 es el mínimo publicado; Champions Club 2,200 y Pitchside Lounge 3,400 son de un partido en SoFi (TicketNews, julio de 2025); VIP y Trophy Lounge se estimaron con la proporción de los precios de México (Proyecto Puente, agosto de 2025), de donde sale también el factor de México (pesos a unos 18.7 por dólar, tipo de cambio sin verificar). El factor de la final sale de la serie de Nueva York (73,200 USD, Inside World Football). Los demás factores son supuestos.",
@@ -35,10 +35,10 @@
       "Semifinales": 3.5, "Partido por el tercer lugar": 1.6, "Final": 12.0
     },
     "paquetes": {
-      "serie de sede": "un paquete por estadio: todos sus partidos menos la final",
-      "equipo": "sigue a tu selección: los paquetes de equipo de las 45 selecciones no anfitrionas",
-      "serie multipartido": "los 3 partidos de Estados Unidos en fase de grupos y la final",
-      "camino a la final": "las dos semifinales y la final"
+      "single match": "un partido, cualquiera menos la final, en los 5 niveles",
+      "venue series": "un paquete por estadio con todos sus partidos (de 4 a 9); el de Nueva York/Nueva Jersey trae la final",
+      "follow my team": "los 3 partidos de grupos y el de dieciseisavos de cada una de las 45 selecciones no anfitrionas (las eliminadas en grupos, solo los 3)",
+      "_confirmado": "Confirmado el 07/12/2026 con el comunicado de la FIFA del 14/07/2025 (https://inside.fifa.com/en/news/fifa-world-cup-26-hospitality-packages-now-available-across-all-three): Venue Series de 4 a 9 partidos en un estadio y la de Nueva York/Nueva Jersey incluye la final; Follow My Team cubre todos los partidos de grupos y de dieciseisavos de la selección, sin los anfitriones. Single Match sin la final: ficha de paquetes en un dominio de la FIFA encontrada en búsqueda (Knockout Stages: any 1 match, except the Final)."
     },
     "sin_producto": "Suite privada y Platinum Access se venden por solicitud y sin precio público. Un paquete cuesta la suma de sus partidos."
   }
