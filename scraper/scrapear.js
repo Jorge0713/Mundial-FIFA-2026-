@@ -695,7 +695,19 @@ function escribirCarga() {
     for (const x of muestraPlan(planes.get(estadioId.get(p.Stadium.IdStadium)), FILAS.muestra)) asientos.set(x.categoria, (asientos.get(x.categoria) || 0) + asientosParte(x));
     return { ...pv, inicio: iso(p.LocalDate).getTime(), asientos };
   });
-  const venta = generarVenta(VENTA, partidosPlan, catalogo, idsVenta, C.fase_venta, cuentas, PRECIOS.boletos.anfitriones, metodos);
+  // Se borran las cuentas sin uso que pide cuentas.json (sin órdenes ni movimientos) y las demás se renumeran de 1 en adelante,
+  // sin huecos (decisión del usuario, 08/12/2026); las órdenes y movimientos pasan al id nuevo antes de armar los planes
+  let quedan;
+  const venta = generarVenta(VENTA, partidosPlan, catalogo, idsVenta, C.fase_venta, cuentas, PRECIOS.boletos.anfitriones, metodos, (ordenes, movimientos) => {
+    const usadas = new Set(ordenes.map(o => o.cuenta).concat(movimientos.map(m => m.destino)));
+    quedan = borrarSinUso(cuentas, usadas, CUENTAS.borrar_sin_uso, CUENTAS.semilla + 3);
+    const nuevo = new Map(quedan.map((c, i) => [c[0], i + 1]));
+    for (const o of ordenes) o.cuenta = nuevo.get(o.cuenta);
+    for (const m of movimientos) m.destino = nuevo.get(m.destino);
+    if (ordenes.some(o => !o.cuenta) || movimientos.some(m => !m.destino)) throw new Error('Una orden o un movimiento quedó sin cuenta');
+    quedan.forEach((c, i) => { c[0] = i + 1; c[1] = c[1].replace(/\d+@/,`${i + 1}@`); });
+    if (new Set(quedan.map(c => c[1])).size !== quedan.length) throw new Error('Correos de cuenta repetidos al renumerar');
+  });
   const porArchivo = VENTA.filas_por_archivo;
   const partes = (tabla, columnas, filas, cabecera) => {
     PARTES[tabla] = Math.max(1, Math.ceil(filas.length / porArchivo));
@@ -720,13 +732,10 @@ function escribirCarga() {
   console.log('más boletos: ' + orden.slice(0, 8).map(o => `${nombreP(o.n)} ${o.v} (${(100 * o.pct).toFixed(1)} %)`).join('; '));
   console.log('menos boletos: ' + orden.slice(-5).map(o => `${nombreP(o.n)} ${o.v} (${(100 * o.pct).toFixed(1)} %)`).join('; '));
   const porPais = new Map();
-  const paisDe = new Map(cuentas.map(c => [c[0], c[9]]));
+  const paisDe = new Map(quedan.map(c => [c[0], c[9]]));
   for (const o of venta.ordenes) porPais.set(paisDe.get(o.cuenta), (porPais.get(paisDe.get(o.cuenta)) || 0) + 1);
   console.log('órdenes por país: ' + [...porPais].sort((a, b) => b[1] - a[1]).map(([p, n]) => `${p} ${n}`).join(', '));
-  // Se borran las cuentas sin uso que pide cuentas.json (sin órdenes ni movimientos); las demás conservan su id
-  const usadas = new Set(venta.ordenes.map(o => o.cuenta).concat(venta.movimientos.map(m => m.destino)));
-  const quedan = borrarSinUso(cuentas, usadas, CUENTAS.borrar_sin_uso, CUENTAS.semilla + 3);
-  // Al final, con los planes de venta ya escritos y fuera de memoria; la contraseña se agrega aquí por lo mismo
+  // Las cuentas se escriben al final, con los planes de venta ya escritos y fuera de memoria; la contraseña se agrega aquí por lo mismo
   venta.filas = venta.planOrden = venta.planLinea = venta.planPago = null;
   for (const c of quedan) c.push(contrasena(c[0], CUENTAS.semilla + 2));
   PARTES.cuenta = Math.ceil(quedan.length / CUENTAS.por_archivo);

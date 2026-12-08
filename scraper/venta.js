@@ -502,8 +502,10 @@ function catalogoOrdenes(ordenes, movimientos) {
 // compra partido por partido con su tipo base; al pagar se revisa que la orden traiga todos los de su sede o selección.
 // ids: mapas nombre -> id de categoria y fase. Los casos explícitos salen como pasos (plan_venta) y el relleno como
 // plan_orden, plan_linea (una fila por partido de cada línea) y plan_pago (los intentos de pago).
-function generarVenta(V, partidos, catalogo, ids, fases, cuentas, anfitriones, metodos) {
+function generarVenta(V, partidos, catalogo, ids, fases, cuentas, anfitriones, metodos, ajustarCuentas) {
   const { ordenes, movimientos, boletos, vendidos, ocupacion, demanda } = generarOrdenes(V, partidos, fases, cuentas, anfitriones, metodos);
+  // scrapear.js borra aquí las cuentas sin uso y renumera las demás, antes de armar los planes
+  if (ajustarCuentas) ajustarCuentas(ordenes, movimientos);
   const busca = k => { if (!catalogo.claveTipo.has(k)) throw new Error('No existe el tipo de boleto: ' + k); return catalogo.claveTipo.get(k); };
   const idDe = (mapa, n) => { if (!mapa.has(n)) throw new Error('No existe ' + n); return mapa.get(n); };
 

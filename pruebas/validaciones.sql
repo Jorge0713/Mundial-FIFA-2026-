@@ -691,7 +691,7 @@ INSERT INTO validacion SELECT 'Cuentas', 'Cuentas mayores de edad al inicio del 
        OR NOT EXISTS (SELECT 1 FROM seleccion s WHERE s.nombre = c.aficionado_de)
 ) v;
 
-INSERT INTO validacion SELECT 'Cuentas', 'Hay 4,256,968 cuentas de 62 países (4,500,000 menos 243,032 sin uso)', abs(count(*) - 4256968) + abs(count(DISTINCT pais) - 62) FROM cuenta;
+INSERT INTO validacion SELECT 'Cuentas', 'Hay 4,256,968 cuentas de 62 países (4,500,000 menos 243,032 sin uso), con ids del 1 al 4,256,968 sin huecos', abs(count(*) - 4256968) + abs(count(DISTINCT pais) - 62) + abs(coalesce(max(cuenta_id), 0) - 4256968) + abs(coalesce(min(cuenta_id), 0) - 1) FROM cuenta;
 
 INSERT INTO validacion SELECT 'Cuentas', 'Ningún país sin selección tiene más cuentas ni más órdenes que uno con selección', count(*) FROM (
     WITH por_pais AS (
@@ -707,7 +707,7 @@ INSERT INTO validacion SELECT 'Cuentas', 'Ningún país sin selección tiene má
     WHERE s.cuentas > q.cuentas OR s.ordenes > q.ordenes
 ) v;
 
-INSERT INTO validacion SELECT 'Venta', 'La venta tiene 1,468,502 órdenes: 36 casos y 1,468,466 de relleno', abs(count(*) - 1468502) FROM orden;
+INSERT INTO validacion SELECT 'Venta', 'La venta tiene 1,469,131 órdenes: 36 casos y 1,469,095 de relleno', abs(count(*) - 1469131) FROM orden;
 
 INSERT INTO validacion SELECT 'Venta', 'Folio de la orden con formato FWC26- y su número; folio del boleto BOL26- y su número', count(*) FROM (
     SELECT orden_id FROM orden WHERE folio <> 'FWC26-' || lpad(orden_id::text, 8, '0')
