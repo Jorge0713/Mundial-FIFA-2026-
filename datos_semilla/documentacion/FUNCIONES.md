@@ -209,7 +209,7 @@ SELECT * FROM estadisticas_partido(1);
 
 ### De dónde sale cada dato
 Combina `partido` (`local_id`, `visitante_id`) con `valores_partido(p_partido_id)`:
-- **Calculadas desde `cronologia`** (excluyendo `periodo <> 'tanda_penales'`): `Goles` (`Total` en `Gol`), `Encajados`, `Autogoles`, `Penales marcados` (`Penaltis marcados`), `Tarjetas rojas`, `Fueras de juego` y `Saques de esquina`.
+- **Calculadas desde `cronologia`** (sin contar la tanda de penales): `Goles` (`Total` en `Gol`), `Encajados`, `Autogoles`, `Penales marcados` (`Penaltis marcados`), `Tarjetas rojas`, `Fueras de juego` y `Saques de esquina`.
 - **Calculada a partir de `Posesión`**: `En disputa` = `100 - local - visitante`.
 - **Leídas de `estadistica_partido`**: el resto de las métricas mostradas (posibilidad de hasta 42 filas en total; solo se muestran las filas donde al menos un equipo tiene valor no nulo).
 
@@ -238,7 +238,7 @@ Combina `partido` (`local_id`, `visitante_id`) con `valores_partido(p_partido_id
 
 ### Qué revisar
 - Comparar cada sección de la pestaña **ESTADÍSTICAS** de la FIFA con las filas devueltas.
-- Prestar atención a `En disputa` (puede variar en 1 punto porcentual por redondeo), a tarjetas amarillas/remates/asistencias frente a lo que muestra la cronología y a la ausencia de estadísticas de seguimiento en el partido `M16`.
+- Prestar atención a `En disputa` (en `M1` sale `7%` y la página muestra `8%`; ver Diferencias conocidas), a tarjetas amarillas/remates/asistencias frente a lo que muestra la cronología y a la ausencia de estadísticas de seguimiento en el partido `M16`.
 
 ---
 
@@ -333,7 +333,7 @@ De `alineacion` (`defensa_porteria`, `con_posesion`), `personal_seleccion`, `jug
 ## 7. `clasificacion_grupo(p_grupo)`
 
 ### Para qué sirve
-Calcula la tabla de posiciones de la fase de grupos (un grupo en particular o los 12 grupos si no se pasa parámetro), aplicando los criterios de desempate por puntos, diferencia de goles, goles a favor, puntos de conducta deportiva y nombre de equipo.
+Calcula la tabla de posiciones de la fase de grupos (un grupo en particular o los 12 grupos si no se pasa parámetro), ordenando por puntos y, en caso de empate, por diferencia de goles, goles a favor y puntos de conducta deportiva.
 
 ### Cómo llamarla
 
@@ -372,6 +372,7 @@ SELECT * FROM clasificacion_grupo();
 - **Goles (`gf`, `gc`, `dg`) y resultado (`g`, `e`, `p`, `pts`, `resultados`)**: calculados con `goles_seleccion` y ordenados cronológicamente por `fecha` y `hora_inicio`.
 - **Puntos de conducta deportiva (`pcd`)**: calculados sobre `cronologia` agrupada por jugador y partido (`Tarjeta amarilla` = `-1`, `Segunda tarjeta amarilla` = `-3`, `Tarjeta roja` directa = `-4`, amarilla y roja en el mismo partido = `-5`).
 - **Posición (`puesto`)**: ordenada por `pts DESC, dg DESC, gf DESC, pcd DESC, equipo`.
+- **Comprobado**: los 12 grupos (48 filas) coinciden con la página de clasificaciones de fifa.com en orden, puntos, goles y PCD. En los 7 empates a puntos (B, C, D, E, G, H y J) el partido directo fue empate o lo ganó el que también tiene mejor diferencia de goles, así que el criterio de enfrentamiento directo daría el mismo orden.
 
 ### Captura de referencia
 
@@ -611,11 +612,11 @@ Al revisar la base contra `fifa.com/es/match-centre`, estas diferencias están c
    - Las demás estadísticas (36, incluidas asistencias, remates y tarjetas amarillas, que en algunos partidos no coinciden con la cronología) se guardan en `estadistica_partido` tal como vienen del FIFA Data Hub.
 
 3. **Porcentaje `En disputa` en `estadisticas_partido`**:
-   - Se calcula como `100` menos las dos posesiones (`100 - vl - vv`). En el partido `M1` da `7%` (`100 - 57 - 36`), mientras que la página de la FIFA muestra `8%`.
+   - Se calcula como `100` menos las dos posesiones (`100 - vl - vv`). En el partido `M1` da `7%` (`100 - 57 - 36`), mientras que la página de la FIFA muestra `8%`. La FIFA no publica cómo calcula ese porcentaje y el Data Hub no lo trae, así que no se puede reproducir exacto; revisar solo que la diferencia sea de 1 punto.
 
 4. **Partido M16 (Bélgica vs. Egipto) y remates en `estadisticas_equipo_torneo`**:
    - El partido `M16` (Bélgica-Egipto) no trae en el Data Hub las estadísticas de seguimiento (internadas, líneas de pase, rupturas de líneas, cambios de orientación y presiones), por lo que esas filas no aparecen en `estadisticas_partido(16)`.
-   - Por esta razón, en `estadisticas_equipo_torneo`, Bélgica y Egipto difieren de la página en 1 a 3 remates (la FIFA corrigió el total del torneo en la web).
+   - Por esta razón, en `estadisticas_equipo_torneo`, Bélgica y Egipto difieren de la página en 1 a 3 remates (el total del torneo que publica la FIFA no es igual a la suma de los partidos para estas dos selecciones).
 
 5. **Goles esperados en `estadisticas_equipo_torneo`**:
    - Pueden diferir en `0.01` respecto a la página (por ejemplo, Francia `16.79` en la función frente a `16.78` en la página) porque en cada partido el valor se guarda con 2 decimales.
