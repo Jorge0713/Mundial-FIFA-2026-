@@ -1,17 +1,10 @@
-DROP TABLE IF EXISTS lista_precio_partido, lista_precio, producto, paquete_partido, precio_partido, categoria_partido, tipo_paquete,
-    detalle_paquete, oferta_boleto, paquete, puntuacion_jugador, plan_venta,
-    movimiento, boleto, transaccion, detalle_orden, orden, metodo_pago, cuenta,
-    detalle_catalogo, catalogo_precio, categoria_amenidad, amenidad,
-    hospitalidad_partido, oferta_hospitalidad, hospitalidad, oferta_boleto_partido, oferta_precio, precio_producto,
-    asiento, bloque_categoria, bloque,
-    estadistica_partido, estadistica, formacion_partido, formacion,
-    arbitraje, arbitro, alineacion, cronologia, partido, partido_venta,
-    cuerpo_tecnico, jugador, personal_seleccion, estadio, ciudad_sede, anfitrion,
-    seleccion, confederacion, ronda, grupo, pais,
-    nivel_amenidad, nivel_version, nivel,
-    tipo_boleto, categoria, fase_venta, evento, rol CASCADE;
-DROP TYPE IF EXISTS posicion_jugador, cargo_cuerpo_tecnico, version_nivel, periodo_partido, definicion_partido,
-    tipo_movimiento, estado_movimiento, estado_asiento, estado_orden, estado_transaccion, metodo_pago, tipo_boleto CASCADE;
+DROP TABLE IF EXISTS pais, anfitrion, grupo, ronda, confederacion, seleccion, ciudad_sede, estadio,
+    personal_seleccion, jugador, cuerpo_tecnico, categoria, amenidad, categoria_amenidad, tipo_boleto,
+    fase_venta, detalle_catalogo, catalogo_precio, evento, rol, partido, formacion, formacion_partido,
+    estadistica, estadistica_partido, cronologia, alineacion, arbitro, arbitraje, bloque_categoria,
+    asiento, cuenta, metodo_pago, orden, transaccion, detalle_orden, boleto, movimiento CASCADE;
+DROP TYPE IF EXISTS posicion_jugador, cargo_cuerpo_tecnico, periodo_partido, definicion_partido,
+    tipo_movimiento, estado_movimiento, estado_asiento, estado_orden, estado_transaccion, genero_cuenta CASCADE;
 
 CREATE TYPE posicion_jugador AS ENUM ('arquero', 'defensor', 'mediocampista', 'delantero');
 CREATE TYPE cargo_cuerpo_tecnico AS ENUM ('director_tecnico', 'auxiliar_tecnico', 'entrenador_porteros', 'preparador_fisico',
@@ -25,6 +18,7 @@ CREATE TYPE estado_movimiento AS ENUM ('pendiente', 'aceptada', 'rechazada');
 CREATE TYPE estado_asiento AS ENUM ('disponible', 'reservado', 'ocupado');
 CREATE TYPE estado_orden AS ENUM ('pendiente', 'pagada', 'expirada', 'cancelada');
 CREATE TYPE estado_transaccion AS ENUM ('aprobada', 'rechazada');
+CREATE TYPE genero_cuenta AS ENUM ('masculino', 'femenino', 'otro', 'prefiero_no_decirlo');
 
 CREATE TABLE pais (
     pais_id     serial,
@@ -253,7 +247,8 @@ CREATE TABLE cuenta (
     codigo_postal     varchar(10)  NOT NULL,
     ciudad            varchar(100) NOT NULL,
     pais              varchar(100) NOT NULL,
-    aficionado_de     varchar(100) NOT NULL
+    aficionado_de     varchar(100) NOT NULL,
+    genero            genero_cuenta NOT NULL
 );
 
 CREATE TABLE metodo_pago (

@@ -5,7 +5,7 @@
     "tipo_boleto": "Tipos reales (decisión del usuario, 07/12/2026): boletos normales de la FIFA Individual, Boleto de estadio y Boleto de equipo; hospitalidad de On Location Single Match, Venue Series y Follow My Team. Se quitaron Camino a la final y Serie multipartido (inventados) y el Match Series. Cada tipo es de un solo lado: los normales solo llevan categorías normales y los de hospitalidad solo niveles de hospitalidad.",
     "amenidad": "Servicios de cada nivel de hospitalidad: página principal del sitio oficial de hospitalidad (On Location), copia archivada del 08/02/2026: https://web.archive.org/web/20260208215204/https://fifaworldcup26.hospitality.fifa.com/ (fichas de Pitchside Lounge, VIP, Trophy Lounge, Champions Club y FIFA Pavilion). Traducidos y resumidos en español; los servicios comunes a los cinco niveles se repiten en cada uno.",
     "metodo_pago": "Formas de pago que acepta la FIFA: Visa y Mastercard en el formulario de pago (investigacion/capturas/14_tarjeta.png) y Apple Pay y Google Pay según la región en las FAQ oficiales https://gpcustomersupportfwc2026.tickets.fifa.com/hc/en-gb/articles/30199426064029 y https://gpcustomersupportfwc2026.tickets.fifa.com/hc/en-gb/articles/34862314660381 (investigacion/compra_boletos_notas.md). En la preventa de Visa solo Visa. El emisor es el banco que emitió la tarjeta: bancos reales de los tres anfitriones para sus cuentas y un banco internacional (HSBC) para las cuentas de los demás países (decisión del 07/12/2026); qué banco usa cada compra es inventado.",
-    "estadistica": "Estadísticas de equipo por partido del FIFA Data Hub (https://fdh-api.fifa.com/v1/stats/match/{IdIFES}/teams.json). Ampliadas el 06/12/2026 a todas las de la pestaña Estadísticas del centro de partidos (fifa.com/es/match-centre, M1 México-Sudáfrica revisado contra la página) que no salen de la cronología, más remates de cabeza y goles esperados (pestaña Ataque de Estadísticas del Equipo del torneo). No se guardan las que salen exactas de la cronología en los 208 equipo-partido (comprobado el 06/12/2026): goles (con los autogoles del rival), encajados, autogoles, tarjetas rojas (rojas de jugadores más segundas amarillas), fueras de juego, saques de esquina y penales marcados. Asistencias, remates y tarjetas amarillas sí se guardan: la estadística oficial no coincide con la cronología en algunos partidos (asistencias en M21; remates en M20, M21, M36 y M62; amarillas en M50, M100 y M104). Posesión en porcentaje (la API la da de 0 a 1); el balón en disputa es 100 menos las dos posesiones. Faltas recibidas = FoulsAgainst: coincide con los tiros libres a favor de la cronología (M2: Corea 9 contra 8 tiros libres, Chequia 16 contra 16). Las del torneo son la suma de los partidos (comprobado con https://fdh-api.fifa.com/v1/stats/season/285023/teams.json: Inglaterra 20 goles, 118 remates, 15.03 goles esperados).",
+    "estadistica": "Estadísticas de equipo por partido del FIFA Data Hub (https://fdh-api.fifa.com/v1/stats/match/{IdIFES}/teams.json). El 10/12/2026 se agregan 7 (presiones defensivas directas, tiempo de recuperación del balón, cambios de orientación intentados, faltas cometidas, paradas y acciones del portero dentro y fuera del área) para completar las pestañas Distribución, Defensa, Disciplina y Portería de Estadísticas del Equipo (fifa.com/es/tournaments/mens/worldcup/canadamexicousa2026/statistics/team-statistics), comparadas sumando los partidos contra la página: cuadran en los 48 equipos salvo Bélgica y Egipto (el M16 no trae las de seguimiento) y una falta de Egipto. Ampliadas el 06/12/2026 a todas las de la pestaña Estadísticas del centro de partidos (fifa.com/es/match-centre, M1 México-Sudáfrica revisado contra la página) que no salen de la cronología, más remates de cabeza y goles esperados (pestaña Ataque de Estadísticas del Equipo del torneo). No se guardan las que salen exactas de la cronología en los 208 equipo-partido (comprobado el 06/12/2026): goles (con los autogoles del rival), encajados, autogoles, tarjetas rojas (rojas de jugadores más segundas amarillas), fueras de juego, saques de esquina y penales marcados. Remates sí se guarda: la estadística oficial no coincide con la cronología en M20, M21, M36 y M62. Desde el 10/12/2026 (decisión del usuario) tampoco se guardan asistencias y tarjetas amarillas (salen de los eventos Asistencia y Tarjeta amarilla de jugadores en la cronología; difieren de la cifra oficial solo en M21, asistencia de Ghana, y en las amarillas de M50 Marruecos y Haití, M100 Suiza y M104 Argentina, donde la página cuenta 6 y la cronología 5 de jugadores), ni goles y remates fuera del área: en los 208 equipo-partido goles dentro + fuera = goles de sus propios jugadores en la cronología (sin los autogoles del rival ni la tanda) y remates dentro + fuera = remates, así que fuera = total menos dentro. Dentro del área sí se guarda porque la cronología no dice dónde fue el gol o el remate (la página lo publica explícito: Gol y Remates a puerta, Dentro del área penal; revisado en M104). Posesión en porcentaje (la API la da de 0 a 1); el balón en disputa es 100 menos las dos posesiones. Faltas recibidas = FoulsAgainst: coincide con los tiros libres a favor de la cronología (M2: Corea 9 contra 8 tiros libres, Chequia 16 contra 16). Las del torneo son la suma de los partidos (comprobado con https://fdh-api.fifa.com/v1/stats/season/285023/teams.json: Inglaterra 20 goles, 118 remates, 15.03 goles esperados).",
     "confederacion": "API de la FIFA: /confederations (nombre y siglas) y /teams/{IdTeam} (IdConfederation de cada selección).",
     "consultado": "2026-11-23"
   },
@@ -82,14 +82,11 @@
   ],
   "estadistica": [
     { "nombre": "Posesión", "clave_fdh": "Possession", "escala": 100 },
-    { "nombre": "Asistencias", "clave_fdh": "Assists", "escala": 1 },
     { "nombre": "Goles dentro del área", "clave_fdh": "GoalsInsideThePenaltyArea", "escala": 1 },
-    { "nombre": "Goles fuera del área", "clave_fdh": "GoalsOutsideThePenaltyArea", "escala": 1 },
     { "nombre": "Remates", "clave_fdh": "AttemptAtGoal", "escala": 1 },
     { "nombre": "Remates a puerta", "clave_fdh": "AttemptAtGoalOnTarget", "escala": 1 },
     { "nombre": "Remates fallidos", "clave_fdh": "AttemptAtGoalOffTarget", "escala": 1 },
     { "nombre": "Remates dentro del área", "clave_fdh": "AttemptAtGoalInsideThePenaltyArea", "escala": 1 },
-    { "nombre": "Remates fuera del área", "clave_fdh": "AttemptAtGoalOutsideThePenaltyArea", "escala": 1 },
     { "nombre": "Remates de cabeza", "clave_fdh": "HeadedAttemptAtGoal", "escala": 1 },
     { "nombre": "Goles esperados", "clave_fdh": "XG", "escala": 1 },
     { "nombre": "Internadas por el carril izquierdo", "clave_fdh": "FinalThirdEntriesReceptionLeftChannel", "escala": 1 },
@@ -107,7 +104,6 @@
     { "nombre": "Rupturas de líneas", "clave_fdh": "LinebreaksAttemptedCompleted", "escala": 1 },
     { "nombre": "Intentos de ruptura de la línea defensiva", "clave_fdh": "LinebreaksAttemptedDefensiveLine", "escala": 1 },
     { "nombre": "Rupturas de la línea defensiva", "clave_fdh": "LinebreaksAttemptedDefensiveLineCompleted", "escala": 1 },
-    { "nombre": "Tarjetas amarillas", "clave_fdh": "YellowCards", "escala": 1 },
     { "nombre": "Faltas recibidas", "clave_fdh": "FoulsAgainst", "escala": 1 },
     { "nombre": "Pases", "clave_fdh": "Passes", "escala": 1 },
     { "nombre": "Pases completados", "clave_fdh": "PassesCompleted", "escala": 1 },
@@ -116,6 +112,13 @@
     { "nombre": "Cambios de orientación", "clave_fdh": "CompletedSwitchesOfPlay", "escala": 1 },
     { "nombre": "Lanzamientos de falta", "clave_fdh": "FreeKicks", "escala": 1 },
     { "nombre": "Pérdidas provocadas", "clave_fdh": "ForcedTurnovers", "escala": 1 },
-    { "nombre": "Presiones defensivas", "clave_fdh": "DefensivePressuresApplied", "escala": 1 }
+    { "nombre": "Presiones defensivas", "clave_fdh": "DefensivePressuresApplied", "escala": 1 },
+    { "nombre": "Presiones defensivas directas", "clave_fdh": "DirectDefensivePressuresApplied", "escala": 1 },
+    { "nombre": "Tiempo de recuperación del balón", "clave_fdh": "BallRecoveryTime", "escala": 1 },
+    { "nombre": "Cambios de orientación intentados", "clave_fdh": "AttemptedSwitchesOfPlay", "escala": 1 },
+    { "nombre": "Faltas cometidas", "clave_fdh": "FoulsFor", "escala": 1 },
+    { "nombre": "Paradas", "clave_fdh": "GoalkeeperSaves", "escala": 1 },
+    { "nombre": "Acciones del portero dentro del área", "clave_fdh": "GoalkeeperDefensiveActionsInsidePenaltyArea", "escala": 1 },
+    { "nombre": "Acciones del portero fuera del área", "clave_fdh": "GoalkeeperDefensiveActionsOutsidePenaltyArea", "escala": 1 }
   ]
 }

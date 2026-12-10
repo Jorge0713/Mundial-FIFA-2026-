@@ -1,0 +1,22 @@
+{
+  "_fuentes": {
+    "miembros": "Las 211 asociaciones miembro de la FIFA con su código de tres letras: Wikipedia, List of FIFA country codes (https://en.wikipedia.org/wiki/List_of_FIFA_country_codes), consultada el 10/12/2026. El total de 211 lo confirma la FIFA: https://inside.fifa.com/associations/news/fifa-member-associations-in-focus-april-2026. El nombre en español de cada país sale del catálogo /countries de la API de la FIFA, que también trae países que ya no existen o que no son miembros (Unión Soviética, Martinica, Mónaco, etc.) y por eso no se usa completo."
+  },
+  "miembros": [
+    "AFG", "AIA", "ALB", "ALG", "AND", "ANG", "ARG", "ARM", "ARU", "ASA", "ATG", "AUS", "AUT", "AZE", "BAH",
+    "BAN", "BDI", "BEL", "BEN", "BER", "BFA", "BHR", "BHU", "BIH", "BLR", "BLZ", "BOL", "BOT", "BRA", "BRB",
+    "BRU", "BUL", "CAM", "CAN", "CAY", "CGO", "CHA", "CHI", "CHN", "CIV", "CMR", "COD", "COK", "COL", "COM",
+    "CPV", "CRC", "CRO", "CTA", "CUB", "CUW", "CYP", "CZE", "DEN", "DJI", "DMA", "DOM", "ECU", "EGY", "ENG",
+    "EQG", "ERI", "ESP", "EST", "ETH", "FIJ", "FIN", "FRA", "FRO", "GAB", "GAM", "GEO", "GER", "GHA", "GIB",
+    "GNB", "GRE", "GRN", "GUA", "GUI", "GUM", "GUY", "HAI", "HKG", "HON", "HUN", "IDN", "IND", "IRL", "IRN",
+    "IRQ", "ISL", "ISR", "ITA", "JAM", "JOR", "JPN", "KAZ", "KEN", "KGZ", "KOR", "KOS", "KSA", "KUW", "LAO",
+    "LBN", "LBR", "LBY", "LCA", "LES", "LIE", "LTU", "LUX", "LVA", "MAC", "MAD", "MAR", "MAS", "MDA", "MDV",
+    "MEX", "MKD", "MLI", "MLT", "MNE", "MNG", "MOZ", "MRI", "MSR", "MTN", "MWI", "MYA", "NAM", "NCA", "NCL",
+    "NED", "NEP", "NGA", "NIG", "NIR", "NOR", "NZL", "OMA", "PAK", "PAN", "PAR", "PER", "PHI", "PLE", "PNG",
+    "POL", "POR", "PRK", "PUR", "QAT", "ROU", "RSA", "RUS", "RWA", "SAM", "SCO", "SDN", "SEN", "SEY", "SGP",
+    "SKN", "SLE", "SLV", "SMR", "SOL", "SOM", "SRB", "SRI", "SSD", "STP", "SUI", "SUR", "SVK", "SVN", "SWE",
+    "SWZ", "SYR", "TAH", "TAN", "TCA", "TGA", "THA", "TJK", "TKM", "TLS", "TOG", "TPE", "TRI", "TUN", "TUR",
+    "UAE", "UGA", "UKR", "URU", "USA", "UZB", "VAN", "VEN", "VGB", "VIE", "VIN", "VIR", "WAL", "YEM", "ZAM",
+    "ZIM"
+  ]
+}

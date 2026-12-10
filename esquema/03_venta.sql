@@ -161,6 +161,25 @@ BEGIN
     IF p_fecha_hora < v_orden.fecha_hora THEN
         RAISE EXCEPTION 'El pago de la orden % es antes de la orden (%)', p_orden_id, v_orden.fecha_hora;
     END IF;
+    IF EXISTS (
+        SELECT 1
+        FROM detalle_orden d
+        JOIN catalogo_precio cp ON cp.catalogo_precio_id = d.catalogo_precio_id
+        JOIN fase_venta fv ON fv.fase_venta_id = cp.fase_venta_id
+        WHERE d.orden_id = p_orden_id AND p_fecha_hora::date > fv.fecha_fin
+    ) THEN
+        RAISE EXCEPTION 'El pago de la orden % es del % y su fase de venta ya cerró', p_orden_id, p_fecha_hora::date;
+    END IF;
+    IF EXISTS (
+        SELECT 1
+        FROM detalle_orden d
+        JOIN catalogo_precio cp ON cp.catalogo_precio_id = d.catalogo_precio_id
+        JOIN detalle_catalogo dc ON dc.detalle_catalogo_id = cp.detalle_catalogo_id
+        JOIN partido p ON p.partido_id = dc.partido_id
+        WHERE d.orden_id = p_orden_id AND p_fecha_hora >= p.fecha + p.hora_inicio
+    ) THEN
+        RAISE EXCEPTION 'El pago de la orden % es del % y uno de sus partidos ya empezó', p_orden_id, p_fecha_hora;
+    END IF;
     SELECT nombre INTO v_metodo FROM metodo_pago WHERE metodo_pago_id = p_metodo_pago_id;
     IF NOT FOUND THEN
         RAISE EXCEPTION 'El método de pago % no existe', p_metodo_pago_id;
@@ -497,37 +516,67 @@ CREATE FUNCTION paquete_completo(p_orden_id integer) RETURNS boolean LANGUAGE sq
         WHERE d.orden_id = p_orden_id AND tb.nombre NOT IN ('Individual', 'Single Match')
         GROUP BY tb.nombre, dc.tipo_boleto_id, dc.partido_id
     ),
-    dueno AS (
-        SELECT DISTINCT c.tipo_boleto_id, x.estadio_id, x.seleccion_id
+    sede AS (
+        SELECT DISTINCT c.tipo_boleto_id, p.estadio_id
         FROM comprado c
         JOIN partido p ON p.partido_id = c.partido_id
-        CROSS JOIN LATERAL (VALUES (p.estadio_id, NULL::integer), (NULL::integer, p.local_id), (NULL::integer, p.visitante_id)) x(estadio_id, seleccion_id)
-        WHERE CASE WHEN c.tipo IN ('Boleto de estadio', 'Venue Series') THEN x.estadio_id IS NOT NULL
-                   ELSE x.seleccion_id IS NOT NULL
-                        AND (c.tipo = 'Boleto de equipo' OR NOT EXISTS (
-                            SELECT 1 FROM seleccion s
-                            JOIN pais pa ON pa.codigo = s.codigo
-                            JOIN anfitrion a ON a.pais_id = pa.pais_id
-                            WHERE s.seleccion_id = x.seleccion_id)) END
+        WHERE c.tipo IN ('Boleto de estadio', 'Venue Series')
     ),
-    completo AS (
-        SELECT d.tipo_boleto_id, d.estadio_id, d.seleccion_id
-        FROM dueno d
-        JOIN detalle_catalogo dc ON dc.tipo_boleto_id = d.tipo_boleto_id
-        JOIN partido p ON p.partido_id = dc.partido_id
-         AND (p.estadio_id = d.estadio_id OR d.seleccion_id IN (p.local_id, p.visitante_id))
+    sede_incompleta AS (
+        SELECT s.tipo_boleto_id, s.estadio_id
+        FROM sede s
+        JOIN detalle_catalogo dc ON dc.tipo_boleto_id = s.tipo_boleto_id
+        JOIN partido p ON p.partido_id = dc.partido_id AND p.estadio_id = s.estadio_id
         LEFT JOIN comprado c ON c.tipo_boleto_id = dc.tipo_boleto_id AND c.partido_id = dc.partido_id
-        GROUP BY d.tipo_boleto_id, d.estadio_id, d.seleccion_id
-        HAVING count(c.partido_id) = count(*) AND min(c.boletos) = max(c.boletos)
+        GROUP BY s.tipo_boleto_id, s.estadio_id
+        HAVING count(c.partido_id) <> count(*) OR min(c.boletos) <> max(c.boletos)
+    ),
+    tipo_equipo AS (
+        SELECT DISTINCT tipo_boleto_id, tipo
+        FROM comprado
+        WHERE tipo IN ('Boleto de equipo', 'Follow My Team')
+    ),
+    cantidad AS (
+        SELECT t.tipo_boleto_id, t.tipo, p.partido_id, p.local_id, p.visitante_id, r.nombre AS ronda,
+               coalesce(c.boletos, 0) AS boletos
+        FROM tipo_equipo t
+        JOIN detalle_catalogo dc ON dc.tipo_boleto_id = t.tipo_boleto_id
+        JOIN partido p ON p.partido_id = dc.partido_id
+        JOIN ronda r ON r.ronda_id = p.ronda_id
+        LEFT JOIN comprado c ON c.tipo_boleto_id = dc.tipo_boleto_id AND c.partido_id = dc.partido_id
+    ),
+    rivales AS (
+        SELECT s.seleccion_id, min(r.seleccion_id) AS rival_1, max(r.seleccion_id) AS rival_2,
+               EXISTS (SELECT 1 FROM pais pa JOIN anfitrion a ON a.pais_id = pa.pais_id WHERE pa.codigo = s.codigo) AS anfitrion
+        FROM seleccion s
+        JOIN seleccion r ON r.grupo_id = s.grupo_id AND r.seleccion_id <> s.seleccion_id
+        GROUP BY s.seleccion_id, s.codigo
+    ),
+    paquetes AS (
+        SELECT t.tipo_boleto_id, t.tipo, x.seleccion_id, x.anfitrion,
+               coalesce(a.boletos, 0) + coalesce(b.boletos, 0) - coalesce(c.boletos, 0) AS doble
+        FROM tipo_equipo t
+        CROSS JOIN rivales x
+        LEFT JOIN cantidad a ON a.tipo_boleto_id = t.tipo_boleto_id AND a.ronda = 'Fase de grupos'
+         AND least(a.local_id, a.visitante_id) = least(x.seleccion_id, x.rival_1)
+         AND greatest(a.local_id, a.visitante_id) = greatest(x.seleccion_id, x.rival_1)
+        LEFT JOIN cantidad b ON b.tipo_boleto_id = t.tipo_boleto_id AND b.ronda = 'Fase de grupos'
+         AND least(b.local_id, b.visitante_id) = least(x.seleccion_id, x.rival_2)
+         AND greatest(b.local_id, b.visitante_id) = greatest(x.seleccion_id, x.rival_2)
+        LEFT JOIN cantidad c ON c.tipo_boleto_id = t.tipo_boleto_id AND c.ronda = 'Fase de grupos'
+         AND least(c.local_id, c.visitante_id) = least(x.rival_1, x.rival_2)
+         AND greatest(c.local_id, c.visitante_id) = greatest(x.rival_1, x.rival_2)
     )
-    SELECT NOT EXISTS (
-        SELECT 1
-        FROM comprado c
-        JOIN partido p ON p.partido_id = c.partido_id
-        WHERE NOT EXISTS (SELECT 1 FROM completo k
-                          WHERE k.tipo_boleto_id = c.tipo_boleto_id
-                            AND (k.estadio_id = p.estadio_id OR k.seleccion_id IN (p.local_id, p.visitante_id)))
-    );
+    SELECT NOT EXISTS (SELECT 1 FROM sede_incompleta)
+       AND NOT EXISTS (
+           SELECT 1 FROM paquetes
+           WHERE doble < 0 OR doble % 2 <> 0 OR (tipo = 'Follow My Team' AND anfitrion AND doble <> 0))
+       AND NOT EXISTS (
+           SELECT 1
+           FROM cantidad c
+           LEFT JOIN paquetes l ON l.tipo_boleto_id = c.tipo_boleto_id AND l.seleccion_id = c.local_id
+           LEFT JOIN paquetes v ON v.tipo_boleto_id = c.tipo_boleto_id AND v.seleccion_id = c.visitante_id
+           WHERE c.boletos <> coalesce(l.doble, 0) / 2 + coalesce(v.doble, 0) / 2);
 $$;
 
 CREATE FUNCTION validar_transaccion()
@@ -549,6 +598,25 @@ BEGIN
     END IF;
     IF NEW.fecha_hora < v_orden.fecha_hora THEN
         RAISE EXCEPTION 'El pago de la orden % es antes de la orden (%)', NEW.orden_id, v_orden.fecha_hora;
+    END IF;
+    IF EXISTS (
+        SELECT 1
+        FROM detalle_orden d
+        JOIN catalogo_precio cp ON cp.catalogo_precio_id = d.catalogo_precio_id
+        JOIN fase_venta fv ON fv.fase_venta_id = cp.fase_venta_id
+        WHERE d.orden_id = NEW.orden_id AND NEW.fecha_hora::date > fv.fecha_fin
+    ) THEN
+        RAISE EXCEPTION 'El pago de la orden % es del % y su fase de venta ya cerró', NEW.orden_id, NEW.fecha_hora::date;
+    END IF;
+    IF EXISTS (
+        SELECT 1
+        FROM detalle_orden d
+        JOIN catalogo_precio cp ON cp.catalogo_precio_id = d.catalogo_precio_id
+        JOIN detalle_catalogo dc ON dc.detalle_catalogo_id = cp.detalle_catalogo_id
+        JOIN partido p ON p.partido_id = dc.partido_id
+        WHERE d.orden_id = NEW.orden_id AND NEW.fecha_hora >= p.fecha + p.hora_inicio
+    ) THEN
+        RAISE EXCEPTION 'El pago de la orden % es del % y uno de sus partidos ya empezó', NEW.orden_id, NEW.fecha_hora;
     END IF;
 
     SELECT sum(d.precio) INTO v_total
@@ -636,6 +704,16 @@ BEGIN
     IF TG_OP = 'INSERT' THEN
         IF NEW.estado <> 'disponible' THEN
             RAISE EXCEPTION 'Un asiento nuevo empieza disponible, no %', NEW.estado;
+        END IF;
+        IF EXISTS (
+            SELECT 1
+            FROM bloque_categoria nb
+            JOIN bloque_categoria ob ON ob.partido_id = nb.partido_id AND ob.nombre = nb.nombre
+            JOIN asiento a ON a.bloque_categoria_id = ob.bloque_categoria_id
+            WHERE nb.bloque_categoria_id = NEW.bloque_categoria_id
+              AND a.fila = NEW.fila AND a.numero = NEW.numero
+        ) THEN
+            RAISE EXCEPTION 'La fila % número % ya existe en ese bloque y partido (bloque_categoria %)', NEW.fila, NEW.numero, NEW.bloque_categoria_id;
         END IF;
         RETURN NEW;
     END IF;

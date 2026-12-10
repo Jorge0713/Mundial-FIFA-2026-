@@ -16,7 +16,7 @@ Base local `mundial_venta` (PostgreSQL 18, unos 4.5 GB):
 | | Jugadores | 1,248 |
 | | Eventos de cronología | 9,787 |
 | | Filas de alineación | 5,323 |
-| | Estadísticas por partido (`estadistica_partido`) | 6,622 |
+| | Estadísticas por partido (`estadistica_partido`) | 8,068 |
 | | Registros de arbitraje (8 oficiales por partido, 169 árbitros) | 832 |
 | Venta | Bloques por categoría y partido (`bloque_categoria`) | 49,602 |
 | | Asientos | 6,828,969 |
@@ -44,7 +44,7 @@ La explicación de cada tabla, su diccionario de datos y los diagramas están en
 
 | Tabla | Qué guarda |
 |---|---|
-| `pais`, `anfitrion` | Países y cuáles son sede (México, Canadá, Estados Unidos). |
+| `pais`, `anfitrion` | Los 211 países miembros de la FIFA y cuáles son sede (México, Canadá, Estados Unidos). |
 | `confederacion`, `grupo`, `ronda` | Confederaciones, grupos A a L y rondas del torneo. |
 | `seleccion` | Las 48 selecciones, con su confederación y grupo. |
 | `ciudad_sede`, `estadio` | Ciudades sede y estadios, con la capacidad FIFA. |
@@ -53,7 +53,7 @@ La explicación de cada tabla, su diccionario de datos y los diagramas están en
 | `formacion`, `formacion_partido` | Formaciones tácticas y la que usó cada equipo en cada partido. |
 | `evento`, `rol`, `cronologia` | Tipos de evento, roles de árbitro y la cronología minuto a minuto. |
 | `alineacion` | Titulares, suplentes y capitán, con el power ranking FIFA (ataque, creatividad, defensa; en arqueros, defensa de la portería y con la posesión). |
-| `estadistica`, `estadistica_partido` | 32 estadísticas del Data Hub y su valor por equipo y partido (las que no salen de la cronología ni de otra estadística). |
+| `estadistica`, `estadistica_partido` | 39 estadísticas del Data Hub y su valor por equipo y partido (las que no salen de la cronología ni de otra estadística). |
 | `arbitro`, `arbitraje` | Árbitros y su rol en cada partido. |
 
 **Venta**
@@ -89,11 +89,13 @@ datos_semilla/  00_cargar_todo.sql (carga todo en orden)
 scraper/        scrapear.js (regenera los seeds), venta.js, precios.js, cuentas.js, asientos.js
                 fuentes/ (JSON con catálogos, precios, estadios, bloques y parámetros de la venta)
 pruebas/        validaciones.sql (93 reglas), casos_venta.md (36 compras de prueba)
-consultas/      consultas de ejemplo (resumen de una orden, clasificación de grupos)
-scripts/        generar_dump.ps1 (dump y USB en Windows), restaurar_ubuntu.sh (restaurar en Ubuntu)
+consultas/      consultas de ejemplo (resumen de una orden, clasificación de grupos, estadísticas del
+                partido y de los equipos del torneo como en fifa.com)
+scripts/        generar_dump.ps1 (dump y USB en Windows); restaurar_windows.ps1, restaurar_ubuntu.sh
+                y restaurar_macos.sh (cargar el dump en Windows, Ubuntu o Mac)
 documentacion/  BASE_DE_DATOS.md (cada tabla con su diccionario de datos), diagrama_relacional.png,
                 TRIGGERS.md, VENTA_EXAMEN.md, DUMP_Y_RESTAURAR.md (pg_dump a otra PC con Windows),
-                DUMP_UBUNTU.md (pg_dump de Windows a una PC con Ubuntu)
+                DUMP_UBUNTU.md y DUMP_MACOS.md (pg_dump de Windows a Ubuntu o Mac)
 Manual_consultas_Mundial.md   manual de consultas
 PRECIOS.md                    cómo se calcularon los precios
 CARGAR_BD_LOCAL.md            guía paso a paso para cargar la base

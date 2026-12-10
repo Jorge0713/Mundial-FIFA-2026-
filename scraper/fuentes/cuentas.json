@@ -1,7 +1,9 @@
 {
  "_fuentes": {
   "descripcion": "Cuentas de compradores generadas (no son personas reales), 4,500,000 de 62 países (decisión del usuario, 07/12/2026). Reparto por país: los anfitriones primero y luego el top 10 de compradores que publicó la FIFA en la preventa (oct. 2025: EE. UU., Canadá y México; luego Inglaterra, Alemania, Brasil, España, Colombia, Argentina y Francia; https://www.nbcnews.com/sports/soccer/1-million-tickets-sold-2026-fifa-world-cup-hosted-north-america-rcna238039); los porcentajes por país son supuestos. Ningún país sin selección tiene más cuentas que uno con selección. aficionado_de siempre es una de las 48 selecciones. Nombres, apellidos, calles, barrios y ciudades (con código postal y lada) de los 59 países nuevos: borrador de Antigravity y Codex revisado por Claude. Generador pseudoaleatorio con semilla fija. Después de generar la venta se borran 243,032 cuentas sin órdenes ni movimientos (decisión del usuario, 08/12/2026), repartidas por país con un factor al azar para que los totales no queden redondos; las demás se renumeran de 1 en adelante, sin huecos, y las órdenes y movimientos pasan al id nuevo (el número del correo también). La contraseña va en texto plano, de 8 a 12 letras y dígitos (decisión del usuario, 08/12/2026).",
-  "consultado": "2026-11-30"
+  "consultado": "2026-11-30",
+  "telefonos_y_cp": "09/12/2026 (auditoría): Brasil móvil de 9 dígitos que empieza con 9 (Anatel, resolución 749); Italia fijo con el 0 de la lada (plan italiano ante la UIT); Japón fijo de 9 dígitos sin el 0 (JETRO); Paraguay CP de 6 dígitos del barrio céntrico de cada ciudad (DINACOPA vía codigospostalesdelmundo.com, 04/10/2026). Argentina: CPA completo de un edificio céntrico de cada ciudad (Casa Rosada, Balcarce 50; Palacio 6 de Julio, M. T. de Alvear 120; Buenos Aires 711, Rosario; 9 de Julio 500, Mendoza; Av. 7 776, La Plata; 9 de Julio 598, Tucumán; H. Yrigoyen 1627, Mar del Plata; Av. Paraguay 1240, Salta), tablas por calle de codigo-postal.co (Córdoba cotejado con la Municipalidad).",
+  "genero": "Opciones del campo Género del registro de la FIFA (captura del usuario, 10/12/2026): Masculino, Femenino, Otro, Prefiero no decirlo. En cada país los nombres van primero los masculinos (nombres_masculinos) y después los femeninos; la cuenta toma el género de su nombre, salvo la parte de \"otro\" y \"prefiero_no_decirlo\", que es un supuesto (no hay dato público) y se sortea con el id de la cuenta sin tocar el resto del generador."
  },
  "total": 4500000,
  "lotes": [
@@ -12,6 +14,10 @@
  "semilla": 2026,
  "nacimiento_desde": "1946-01-01",
  "nacimiento_hasta": "2008-03-31",
+ "genero": {
+  "otro": 0.01,
+  "prefiero_no_decirlo": 0.03
+ },
  "dominios": [
   "gmail.com",
   "hotmail.com",
@@ -124,6 +130,7 @@
     "Isabella",
     "Maria"
    ],
+   "nombres_masculinos": 25,
    "apellidos": [
     "Smith",
     "Johnson",
@@ -418,6 +425,7 @@
     "Renata",
     "Elena"
    ],
+   "nombres_masculinos": 25,
    "apellidos": [
     "Hernández",
     "García",
@@ -719,6 +727,7 @@
     "Maya",
     "Claire"
    ],
+   "nombres_masculinos": 25,
    "apellidos": [
     "Smith",
     "Brown",
@@ -956,6 +965,7 @@
     "Charlotte",
     "Ella"
    ],
+   "nombres_masculinos": 12,
    "apellidos": [
     "Smith",
     "Jones",
@@ -1105,6 +1115,7 @@
     "Laura",
     "Clara"
    ],
+   "nombres_masculinos": 12,
    "apellidos": [
     "Müller",
     "Schmidt",
@@ -1193,6 +1204,7 @@
    "parte": 0.024,
    "telefono": "+55",
    "digitos": 11,
+   "inicial": "9",
    "formato": "calle_numero",
    "aficionados": [
     [
@@ -1250,6 +1262,7 @@
     "Fernanda",
     "Gabriela"
    ],
+   "nombres_masculinos": 12,
    "apellidos": [
     "Silva",
     "Santos",
@@ -1404,6 +1417,7 @@
     "Sara",
     "Laura"
    ],
+   "nombres_masculinos": 12,
    "apellidos": [
     "García",
     "Rodríguez",
@@ -1553,6 +1567,7 @@
     "Paula",
     "Gabriela"
    ],
+   "nombres_masculinos": 12,
    "apellidos": [
     "Rodríguez",
     "Martínez",
@@ -1707,6 +1722,7 @@
     "Paula",
     "Agustina"
    ],
+   "nombres_masculinos": 12,
    "apellidos": [
     "González",
     "Rodríguez",
@@ -1750,42 +1766,42 @@
    "ciudades": [
     [
      "Buenos Aires",
-     "C1001",
+     "C1064AAB",
      "11"
     ],
     [
      "Córdoba",
-     "X5000",
+     "X5000KGQ",
      "351"
     ],
     [
      "Rosario",
-     "S2000",
+     "S2000CEB",
      "341"
     ],
     [
      "Mendoza",
-     "M5500",
+     "M5500DOJ",
      "261"
     ],
     [
      "La Plata",
-     "B1900",
+     "B1900TFT",
      "221"
     ],
     [
      "San Miguel de Tucumán",
-     "T4000",
+     "T4000IHL",
      "381"
     ],
     [
      "Mar del Plata",
-     "B7600",
+     "B7600DOM",
      "223"
     ],
     [
      "Salta",
-     "A4400",
+     "A4404FEQ",
      "387"
     ]
    ]
@@ -1852,6 +1868,7 @@
     "Sarah",
     "Juliette"
    ],
+   "nombres_masculinos": 12,
    "apellidos": [
     "Martin",
     "Bernard",
@@ -1997,6 +2014,7 @@
     "Francisca",
     "Catarina"
    ],
+   "nombres_masculinos": 12,
    "apellidos": [
     "Silva",
     "Santos",
@@ -2146,6 +2164,7 @@
     "Noor",
     "Fleur"
    ],
+   "nombres_masculinos": 12,
    "apellidos": [
     "De Jong",
     "Jansen",
@@ -2233,7 +2252,7 @@
    "pais": "Japón",
    "parte": 0.01,
    "telefono": "+81",
-   "digitos": 10,
+   "digitos": 9,
    "formato": "calle_numero",
    "aficionados": [
     [
@@ -2295,6 +2314,7 @@
     "Haruka",
     "Nanami"
    ],
+   "nombres_masculinos": 12,
    "apellidos": [
     "Sato",
     "Suzuki",
@@ -2453,6 +2473,7 @@
     "Ji-hye",
     "Da-hye"
    ],
+   "nombres_masculinos": 12,
    "apellidos": [
     "Kim",
     "Lee",
@@ -2611,6 +2632,7 @@
     "Natalia",
     "Carolina"
    ],
+   "nombres_masculinos": 12,
    "apellidos": [
     "Zambrano",
     "Sánchez",
@@ -2769,6 +2791,7 @@
     "Paula",
     "Carolina"
    ],
+   "nombres_masculinos": 12,
    "apellidos": [
     "Rodríguez",
     "González",
@@ -2918,6 +2941,7 @@
     "Zineb",
     "Kenza"
    ],
+   "nombres_masculinos": 12,
    "apellidos": [
     "Alami",
     "Bennani",
@@ -3076,6 +3100,7 @@
     "Camille",
     "Laura"
    ],
+   "nombres_masculinos": 12,
    "apellidos": [
     "Peeters",
     "Janssens",
@@ -3225,6 +3250,7 @@
     "Elena",
     "Marta"
    ],
+   "nombres_masculinos": 12,
    "apellidos": [
     "Horvat",
     "Kovačević",
@@ -3374,6 +3400,7 @@
     "Lena",
     "Nina"
    ],
+   "nombres_masculinos": 12,
    "apellidos": [
     "Müller",
     "Meier",
@@ -3523,6 +3550,7 @@
     "Harper",
     "Sophie"
    ],
+   "nombres_masculinos": 12,
    "apellidos": [
     "Smith",
     "Jones",
@@ -3672,6 +3700,7 @@
     "Ava",
     "Lucy"
    ],
+   "nombres_masculinos": 12,
    "apellidos": [
     "Smith",
     "Brown",
@@ -3821,6 +3850,7 @@
     "Frida",
     "Alma"
    ],
+   "nombres_masculinos": 12,
    "apellidos": [
     "Hansen",
     "Johansen",
@@ -3970,6 +4000,7 @@
     "Lilly",
     "Saga"
    ],
+   "nombres_masculinos": 12,
    "apellidos": [
     "Andersson",
     "Johansson",
@@ -4119,6 +4150,7 @@
     "Elena",
     "Johanna"
    ],
+   "nombres_masculinos": 12,
    "apellidos": [
     "Gruber",
     "Huber",
@@ -4268,6 +4300,7 @@
     "Ayşe",
     "Fatma"
    ],
+   "nombres_masculinos": 12,
    "apellidos": [
     "Yılmaz",
     "Kaya",
@@ -4426,6 +4459,7 @@
     "Paula",
     "Ana"
    ],
+   "nombres_masculinos": 12,
    "apellidos": [
     "González",
     "Benítez",
@@ -4478,42 +4512,42 @@
    "ciudades": [
     [
      "Asunción",
-     "1209",
+     "001101",
      "21"
     ],
     [
      "Ciudad del Este",
-     "7000",
+     "100134",
      "61"
     ],
     [
      "Encarnación",
-     "6000",
+     "070117",
      "71"
     ],
     [
      "Luque",
-     "2060",
+     "110917",
      "21"
     ],
     [
      "San Lorenzo",
-     "2160",
+     "111401",
      "21"
     ],
     [
      "Fernando de la Mora",
-     "2300",
+     "110307",
      "21"
     ],
     [
      "Pedro Juan Caballero",
-     "8500",
+     "130112",
      "336"
     ],
     [
      "Concepción",
-     "8700",
+     "010107",
      "331"
     ]
    ]
@@ -4584,6 +4618,7 @@
     "Andrea",
     "Carmen"
    ],
+   "nombres_masculinos": 12,
    "apellidos": [
     "Rodríguez",
     "González",
@@ -4742,6 +4777,7 @@
     "Fatima",
     "Maryam"
    ],
+   "nombres_masculinos": 12,
    "apellidos": [
     "Al-Saud",
     "Al-Qahtani",
@@ -4900,6 +4936,7 @@
     "Kimia",
     "Parisa"
    ],
+   "nombres_masculinos": 12,
    "apellidos": [
     "Mohammadi",
     "Hosseini",
@@ -5058,6 +5095,7 @@
     "Coumba",
     "Bineta"
    ],
+   "nombres_masculinos": 12,
    "apellidos": [
     "Ndiaye",
     "Diop",
@@ -5216,6 +5254,7 @@
     "Nada",
     "Habiba"
    ],
+   "nombres_masculinos": 12,
    "apellidos": [
     "El-Sayed",
     "Hassan",
@@ -5374,6 +5413,7 @@
     "Ruth",
     "Guerline"
    ],
+   "nombres_masculinos": 12,
    "apellidos": [
     "Jean",
     "Pierre",
@@ -5532,6 +5572,7 @@
     "Klára",
     "Lucie"
    ],
+   "nombres_masculinos": 12,
    "apellidos": [
     "Novák",
     "Svoboda",
@@ -5681,6 +5722,7 @@
     "Souad",
     "Nassima"
    ],
+   "nombres_masculinos": 12,
    "apellidos": [
     "Saïdi",
     "Brahimi",
@@ -5839,6 +5881,7 @@
     "Nadège",
     "Clarisse"
    ],
+   "nombres_masculinos": 12,
    "apellidos": [
     "Koné",
     "Coulibaly",
@@ -5997,6 +6040,7 @@
     "Adjoa",
     "Akweley"
    ],
+   "nombres_masculinos": 12,
    "apellidos": [
     "Mensah",
     "Owusu",
@@ -6155,6 +6199,7 @@
     "Celina",
     "Lúcia"
    ],
+   "nombres_masculinos": 12,
    "apellidos": [
     "Silva",
     "Tavares",
@@ -6313,6 +6358,7 @@
     "Martine",
     "Francine"
    ],
+   "nombres_masculinos": 12,
    "apellidos": [
     "Ilunga",
     "Kabongo",
@@ -6471,6 +6517,7 @@
     "Elizabeth",
     "Mary"
    ],
+   "nombres_masculinos": 12,
    "apellidos": [
     "Dlamini",
     "Nkosi",
@@ -6629,6 +6676,7 @@
     "Asma",
     "Salma"
    ],
+   "nombres_masculinos": 12,
    "apellidos": [
     "Trabelsi",
     "Ben Salah",
@@ -6787,6 +6835,7 @@
     "Amna",
     "Jawaher"
    ],
+   "nombres_masculinos": 12,
    "apellidos": [
     "Al Kuwari",
     "Al Marri",
@@ -6945,6 +6994,7 @@
     "Amina",
     "Duaa"
    ],
+   "nombres_masculinos": 12,
    "apellidos": [
     "Al Jubouri",
     "Al Dulaimi",
@@ -7103,6 +7153,7 @@
     "Farah",
     "Amani"
    ],
+   "nombres_masculinos": 12,
    "apellidos": [
     "Al Majali",
     "Al Khatib",
@@ -7261,6 +7312,7 @@
     "Lola",
     "Mohira"
    ],
+   "nombres_masculinos": 12,
    "apellidos": [
     "Karimov",
     "Abdullayeva",
@@ -7419,6 +7471,7 @@
     "Ana",
     "Dragana"
    ],
+   "nombres_masculinos": 12,
    "apellidos": [
     "Hodžić",
     "Hadžić",
@@ -7577,6 +7630,7 @@
     "Elizabeth",
     "Angela"
    ],
+   "nombres_masculinos": 12,
    "apellidos": [
     "Martina",
     "Maduro",
@@ -7735,6 +7789,7 @@
     "Maia",
     "Aroha"
    ],
+   "nombres_masculinos": 12,
    "apellidos": [
     "Smith",
     "Williams",
@@ -7889,6 +7944,7 @@
     "Sofia",
     "Beatrice"
    ],
+   "nombres_masculinos": 12,
    "apellidos": [
     "Rossi",
     "Russo",
@@ -7933,42 +7989,42 @@
     [
      "Roma",
      "00184",
-     "6"
+     "06"
     ],
     [
      "Milano",
      "20121",
-     "2"
+     "02"
     ],
     [
      "Napoli",
      "80132",
-     "81"
+     "081"
     ],
     [
      "Torino",
      "10121",
-     "11"
+     "011"
     ],
     [
      "Palermo",
      "90133",
-     "91"
+     "091"
     ],
     [
      "Genova",
      "16121",
-     "10"
+     "010"
     ],
     [
      "Bologna",
      "40121",
-     "51"
+     "051"
     ],
     [
      "Firenze",
      "50122",
-     "55"
+     "055"
     ]
    ]
   },
@@ -8030,6 +8086,7 @@
     "Gabriela",
     "Valeria"
    ],
+   "nombres_masculinos": 12,
    "apellidos": [
     "Quispe",
     "Flores",
@@ -8180,6 +8237,7 @@
     "Florencia",
     "Emilia"
    ],
+   "nombres_masculinos": 12,
    "apellidos": [
     "González",
     "Muñoz",
@@ -8334,6 +8392,7 @@
     "Camila",
     "Carolina"
    ],
+   "nombres_masculinos": 12,
    "apellidos": [
     "Rodríguez",
     "Vargas",
@@ -8484,6 +8543,7 @@
     "Andrea",
     "Sofía"
    ],
+   "nombres_masculinos": 12,
    "apellidos": [
     "González",
     "Rodríguez",
@@ -8638,6 +8698,7 @@
     "Andrea",
     "Valeria"
    ],
+   "nombres_masculinos": 12,
    "apellidos": [
     "Hernández",
     "Martínez",
@@ -8792,6 +8853,7 @@
     "Sandra",
     "Patricia"
    ],
+   "nombres_masculinos": 12,
    "apellidos": [
     "Hernández",
     "Martínez",
@@ -8938,6 +9000,7 @@
     "Nadine",
     "Crystal"
    ],
+   "nombres_masculinos": 12,
    "apellidos": [
     "Brown",
     "Campbell",
@@ -9092,6 +9155,7 @@
     "Karolina",
     "Zofia"
    ],
+   "nombres_masculinos": 12,
    "apellidos": [
     "Nowak",
     "Kowalski",
@@ -9237,6 +9301,7 @@
     "Louise",
     "Sofie"
    ],
+   "nombres_masculinos": 12,
    "apellidos": [
     "Nielsen",
     "Jensen",
@@ -9382,6 +9447,7 @@
     "Christina",
     "Anastasia"
    ],
+   "nombres_masculinos": 12,
    "apellidos": [
     "Papadopoulos",
     "Vlahos",
@@ -9527,6 +9593,7 @@
     "Maja",
     "Tamara"
    ],
+   "nombres_masculinos": 12,
    "apellidos": [
     "Jovanović",
     "Petrović",
@@ -9676,6 +9743,7 @@
     "Katie",
     "Fiona"
    ],
+   "nombres_masculinos": 12,
    "apellidos": [
     "Murphy",
     "Kelly",
@@ -9830,6 +9898,7 @@
     "Sarah",
     "Hannah"
    ],
+   "nombres_masculinos": 12,
    "apellidos": [
     "Jones",
     "Williams",

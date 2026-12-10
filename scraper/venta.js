@@ -84,7 +84,8 @@ function generarOrdenes(V, partidos, fases, cuentas, anfitriones, metodos) {
   const boletosDe = lineas => lineas.reduce((s, l) => s + l.cantidad * l.partidos.length, 0);
   const unLado = lineas => new Set(lineas.map(l => l.hosp)).size === 1;
 
-  // Ventana de fechas: dentro de la fase de cada línea y antes del primer partido (1 hora antes; la hospitalidad 1 día)
+  // Ventana de fechas: dentro de la fase de cada línea (hasta 1 hora antes de su cierre, para que los pagos también
+  // caigan dentro de la fase) y antes del primer partido (1 hora antes; la hospitalidad 1 día)
   const ventana = lineas => {
     let desde = -Infinity, hasta = Infinity;
     for (const l of lineas) {
@@ -92,7 +93,7 @@ function generarOrdenes(V, partidos, fases, cuentas, anfitriones, metodos) {
       const f = faseDe.get(l.fase);
       if (!f) throw new Error('Fase desconocida: ' + l.fase);
       desde = Math.max(desde, Date.parse(f.fecha_inicio + 'T00:00:00Z'));
-      hasta = Math.min(hasta, Date.parse(f.fecha_fin + 'T23:59:59Z'), primero - (l.hosp ? DIA : HORA));
+      hasta = Math.min(hasta, Date.parse(f.fecha_fin + 'T23:59:59Z') - HORA, primero - (l.hosp ? DIA : HORA));
     }
     return [desde, hasta];
   };
@@ -277,6 +278,8 @@ function generarOrdenes(V, partidos, fases, cuentas, anfitriones, metodos) {
   };
 
   // Una orden de relleno: si expira o se cancela toma asientos del margen libre; si no caben, no se hace
+  // Algunas órdenes que expiran o se cancelan tuvieron antes un pago rechazado (generador aparte para no mover el resto)
+  const azarRechazo = generador(V.semilla + 5);
   const cierre = () => { const x = azar(); return x < R.expirada ? 'expirada' : x < R.expirada + R.cancelada ? 'cancelada' : null; };
   const vendidos = { individual: 0, estadio: 0, equipo: 0, 'single match': 0, 'venue series': 0, 'follow my team': 0 };
   const intenta = (lineas, ref, equipo) => {
@@ -289,7 +292,7 @@ function generarOrdenes(V, partidos, fases, cuentas, anfitriones, metodos) {
     if (!cabe(lineas, mapa)) return 0;
     aparta(lineas, mapa);
     const ms = Math.floor((desde + azar() * (hasta - desde)) / 1000) * 1000;
-    const pagos = fin ? [fin] : azar() < R.rechazo ? ['rechazada', 'aprobada'] : ['aprobada'];
+    const pagos = fin ? (azarRechazo() < R.rechazo_sin_pago ? ['rechazada', fin] : [fin]) : azar() < R.rechazo ? ['rechazada', 'aprobada'] : ['aprobada'];
     ordenes.push({ id: null, caso: null, grupo: 'Relleno', desc: null, lineas, cuenta: comprador(porNum.get(ref), ms, equipo), ms, pagos });
     if (fin) return 0;
     for (const l of lineas) vendidos[l.tipo] += l.cantidad * l.partidos.length;
@@ -421,6 +424,7 @@ function generarOrdenes(V, partidos, fases, cuentas, anfitriones, metodos) {
     for (const p of o.pasos) {
       p.fecha = textoFecha(p.ms);
       if (p.ms >= ventana(o.lineas)[1] + HORA) throw new Error(`Orden ${o.orden}: pago después del partido`);
+      if (p.metodo && o.lineas.some(l => p.ms >= Date.parse(faseDe.get(l.fase).fecha_fin + 'T00:00:00Z') + DIA)) throw new Error(`Orden ${o.orden}: pago después del cierre de su fase`);
     }
     o.estado = { aprobada: 'pagada', expirada: 'expirada', cancelada: 'cancelada' }[o.pagos[o.pagos.length - 1]];
     if (!o.estado) throw new Error(`Orden ${o.orden}: termina sin pago aprobado ni cierre`);
@@ -616,9 +620,12 @@ const COLUMNAS_PLAN = ['plan_venta_id', 'paso', 'orden', 'cuenta_id', 'tipo_bole
 
 // Carga en bloque del relleno (va después de genera_venta). Quita los triggers (session_replication_role), las llaves
 // foráneas, las únicas y los índices secundarios de las tablas de la venta; asigna asientos disponibles por partido y
-// categoría (los vivos del primero en adelante y los de órdenes expiradas o canceladas del último hacia atrás, del
-// margen libre), inserta órdenes, detalles, transacciones y boletos, ocupa los asientos de las pagadas y vuelve a crear
-// todo lo quitado: si quedara un asiento repetido o una referencia rota, falla al recrearlo.
+// categoría (los asientos se recorren en tramos de 8 seguidos de cada bloque, con los tramos revueltos por hash para
+// que cada bloque quede vendido en parte; las órdenes pagadas toman los tramos en orden de fecha. Las expiradas o
+// canceladas toman, si hay, asientos que una orden pagada compra más de una hora después (se liberaron y se volvieron
+// a vender) y si no, asientos del margen libre, del último hacia atrás), inserta órdenes, detalles, transacciones y
+// boletos, ocupa los asientos de las pagadas y vuelve a crear todo lo quitado: si quedara un asiento repetido o una
+// referencia rota, falla al recrearlo.
 function scriptMasiva() {
   return `SET synchronous_commit = off;
 SET maintenance_work_mem = '1GB';
@@ -660,40 +667,92 @@ SELECT (SELECT coalesce(max(orden_id), 0) FROM orden) AS orden_id,
        (SELECT coalesce(max(detalle_orden_id), 0) FROM detalle_orden) AS detalle_orden_id;
 
 CREATE TEMP TABLE libre AS
-SELECT a.asiento_id, bc.partido_id, bc.categoria_id,
-       row_number() OVER (PARTITION BY bc.partido_id, bc.categoria_id ORDER BY a.asiento_id) AS rk,
-       row_number() OVER (PARTITION BY bc.partido_id, bc.categoria_id ORDER BY a.asiento_id DESC) AS rk_inv
-FROM asiento a
-JOIN bloque_categoria bc ON bc.bloque_categoria_id = a.bloque_categoria_id
-WHERE a.estado = 'disponible'
-  AND NOT EXISTS (SELECT 1 FROM detalle_orden d WHERE d.asiento_id = a.asiento_id);
+SELECT s.asiento_id, s.partido_id, s.categoria_id,
+       row_number() OVER (PARTITION BY s.partido_id, s.categoria_id ORDER BY hashtext(s.bloque_categoria_id || ':' || s.tramo), s.bloque_categoria_id, s.tramo, s.asiento_id) AS rk,
+       count(*) OVER (PARTITION BY s.partido_id, s.categoria_id) AS n
+FROM (SELECT a.asiento_id, a.bloque_categoria_id, bc.partido_id, bc.categoria_id,
+             (row_number() OVER (PARTITION BY a.bloque_categoria_id ORDER BY a.asiento_id) - 1) / 8 AS tramo
+      FROM asiento a
+      JOIN bloque_categoria bc ON bc.bloque_categoria_id = a.bloque_categoria_id
+      WHERE a.estado = 'disponible'
+        AND NOT EXISTS (SELECT 1 FROM detalle_orden d WHERE d.asiento_id = a.asiento_id)) s;
+
+CREATE INDEX ON libre (partido_id, categoria_id, rk);
+ANALYZE libre;
 
 CREATE TEMP TABLE linea_rango AS
-SELECT l.*, o.estado = 'pagada' AS viva,
-       sum(l.cantidad) OVER (PARTITION BY l.partido_id, l.categoria_id, o.estado = 'pagada' ORDER BY l.orden, l.linea) - l.cantidad AS desde
+SELECT l.*, o.estado = 'pagada' AS viva, o.fecha_hora,
+       sum(l.cantidad) OVER (PARTITION BY l.partido_id, l.categoria_id, o.estado = 'pagada' ORDER BY o.fecha_hora, l.orden, l.linea) - l.cantidad AS desde
 FROM plan_linea l
 JOIN plan_orden o ON o.orden = l.orden;
 
-CREATE TEMP TABLE asiento_linea AS
-SELECT l.orden, l.linea, g.k, x.asiento_id
+CREATE TEMP TABLE asiento_vivo AS
+SELECT l.orden, l.linea, g.k, x.asiento_id, x.partido_id, x.categoria_id, x.rk, l.fecha_hora
 FROM linea_rango l
 CROSS JOIN LATERAL generate_series(1, l.cantidad) AS g(k)
 JOIN libre x ON x.partido_id = l.partido_id AND x.categoria_id = l.categoria_id AND x.rk = l.desde + g.k
-WHERE l.viva
-UNION ALL
-SELECT l.orden, l.linea, g.k, x.asiento_id
+WHERE l.viva;
+
+CREATE INDEX ON asiento_vivo (partido_id, categoria_id, rk);
+CREATE INDEX ON asiento_vivo (asiento_id);
+ANALYZE asiento_vivo;
+
+CREATE TEMP TABLE vendido_pc AS
+SELECT partido_id, categoria_id, count(*) AS nv
+FROM asiento_vivo
+GROUP BY partido_id, categoria_id;
+
+CREATE TEMP TABLE linea_muerta AS
+SELECT l.*, coalesce(v.nv, 0) AS nv,
+       (l.orden % 10 < 7
+        AND l.desde + l.cantidad <= coalesce(v.nv, 0)
+        AND (SELECT a.fecha_hora FROM asiento_vivo a
+             WHERE a.partido_id = l.partido_id AND a.categoria_id = l.categoria_id
+               AND a.rk = v.nv - l.desde - l.cantidad + 1) > l.fecha_hora + interval '1 hour') IS TRUE AS reusa
 FROM linea_rango l
-CROSS JOIN LATERAL generate_series(1, l.cantidad) AS g(k)
-JOIN libre x ON x.partido_id = l.partido_id AND x.categoria_id = l.categoria_id AND x.rk_inv = l.desde + g.k
+LEFT JOIN vendido_pc v ON v.partido_id = l.partido_id AND v.categoria_id = l.categoria_id
 WHERE NOT l.viva;
+
+ANALYZE linea_muerta;
+
+CREATE TEMP TABLE asiento_linea AS
+SELECT orden, linea, k, asiento_id, true AS viva
+FROM asiento_vivo
+UNION ALL
+SELECT l.orden, l.linea, g.k, x.asiento_id, false
+FROM linea_muerta l
+CROSS JOIN LATERAL generate_series(1, l.cantidad) AS g(k)
+JOIN libre x ON x.partido_id = l.partido_id AND x.categoria_id = l.categoria_id AND x.rk = l.nv - l.desde - g.k + 1
+WHERE l.reusa
+UNION ALL
+SELECT r.orden, r.linea, g.k, x.asiento_id, false
+FROM (SELECT l.*, sum(l.cantidad) OVER (PARTITION BY l.partido_id, l.categoria_id ORDER BY l.fecha_hora, l.orden, l.linea) - l.cantidad AS desde_libre
+      FROM linea_muerta l
+      WHERE NOT l.reusa) r
+CROSS JOIN LATERAL generate_series(1, r.cantidad) AS g(k)
+JOIN libre x ON x.partido_id = r.partido_id AND x.categoria_id = r.categoria_id AND x.rk = x.n - r.desde_libre - g.k + 1;
+
+CREATE INDEX ON asiento_linea (asiento_id);
+ANALYZE asiento_linea;
 
 DO $$
 BEGIN
     IF (SELECT count(*) FROM asiento_linea) <> (SELECT sum(cantidad) FROM plan_linea) THEN
         RAISE EXCEPTION 'No alcanzan los asientos disponibles: % de % boletos', (SELECT count(*) FROM asiento_linea), (SELECT sum(cantidad) FROM plan_linea);
     END IF;
-    IF (SELECT count(DISTINCT asiento_id) FROM asiento_linea) <> (SELECT count(*) FROM asiento_linea) THEN
-        RAISE EXCEPTION 'Un asiento quedó en dos líneas del relleno';
+    IF EXISTS (SELECT 1 FROM asiento_linea GROUP BY asiento_id, viva HAVING count(*) > 1) THEN
+        RAISE EXCEPTION 'Un asiento quedó en dos líneas vivas o en dos líneas muertas del relleno';
+    END IF;
+    IF EXISTS (SELECT 1 FROM linea_muerta l
+               CROSS JOIN LATERAL generate_series(1, l.cantidad) AS g(k)
+               JOIN asiento_vivo a ON a.partido_id = l.partido_id AND a.categoria_id = l.categoria_id AND a.rk = l.nv - l.desde - g.k + 1
+               WHERE l.reusa AND a.fecha_hora <= l.fecha_hora + interval '1 hour') THEN
+        RAISE EXCEPTION 'Un asiento liberado se volvió a vender antes de cerrarse la orden que lo tenía';
+    END IF;
+    IF EXISTS (SELECT 1 FROM asiento_linea m JOIN asiento_vivo a ON a.asiento_id = m.asiento_id
+               JOIN linea_muerta l ON l.orden = m.orden AND l.linea = m.linea
+               WHERE NOT m.viva AND NOT l.reusa) THEN
+        RAISE EXCEPTION 'Una orden muerta del margen libre tomó un asiento vendido';
     END IF;
 END;
 $$;
@@ -761,7 +820,7 @@ SELECT setval(pg_get_serial_sequence('detalle_orden', 'detalle_orden_id'), (SELE
 SELECT setval(pg_get_serial_sequence('transaccion', 'transaccion_id'), (SELECT max(transaccion_id) FROM transaccion));
 SELECT setval(pg_get_serial_sequence('boleto', 'boleto_id'), (SELECT max(boleto_id) FROM boleto));
 
-DROP TABLE quitado, base, libre, linea_rango, asiento_linea, total_orden, plan_orden, plan_linea, plan_pago;
+DROP TABLE quitado, base, libre, linea_rango, asiento_vivo, vendido_pc, linea_muerta, asiento_linea, total_orden, plan_orden, plan_linea, plan_pago;
 
 COMMIT;
 

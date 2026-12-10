@@ -47,7 +47,8 @@
     "combinadas": { "paquete_individual": 0.15, "venue_single": 0.1, "venue_max": 0.4 },
     "expirada": 0.03,
     "cancelada": 0.02,
-    "rechazo": 0.1
+    "rechazo": 0.1,
+    "rechazo_sin_pago": 0.3
   },
   "filas_por_archivo": 200000
 }

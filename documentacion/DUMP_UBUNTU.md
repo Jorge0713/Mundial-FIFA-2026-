@@ -12,7 +12,7 @@ Son dos comandos, uno en cada PC. Los scripts hacen los mismos pasos que la vers
 powershell -ExecutionPolicy Bypass -File scripts\generar_dump.ps1 -Destino E:\
 ```
 
-Revisa que la base tenga las 1,469,119 órdenes y genera el dump directo en `E:\mundial`, junto con los tres scripts que Ubuntu necesita: `04_quitar_funciones.sql`, `vender_boleto.sql` y `restaurar_ubuntu.sh`. Si `pg_dump` pide la contraseña, es la de `postgres`. Al terminar, expulsa la USB.
+Revisa que la base tenga las 1,469,119 órdenes y genera el dump directo en `E:\mundial`, junto con `04_quitar_funciones.sql`, `vender_boleto.sql` y los scripts de restauración de Windows, Ubuntu y Mac. Si `pg_dump` pide la contraseña, es la de `postgres`. Al terminar, expulsa la USB.
 
 **2. En Ubuntu**, abre la carpeta `mundial` de la USB, haz clic derecho y elige **Abrir en una terminal**, y escribe:
 

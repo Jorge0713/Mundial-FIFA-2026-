@@ -39,13 +39,22 @@ const RONDAS = [
   ['Cuartos de final', true], ['Semifinales', true], ['Partido por el tercer lugar', true], ['Final', true],
 ];
 const CATALOGOS = require('./fuentes/catalogos.json');
+const MIEMBROS = require('./fuentes/miembros_fifa.json');
+const APELLIDOS = require('./fuentes/apellidos.json').apellidos;
+const apellidoUsado = new Set();
+// Apellido de quien la FIFA registra con un solo nombre (fuentes/apellidos.json)
+function conApellido(idFifa, ap) {
+  if (ap || !APELLIDOS[idFifa]) return ap;
+  apellidoUsado.add(String(idFifa));
+  return APELLIDOS[idFifa].apellido;
+}
 // Bloques de los mapas de la FIFA, filas por anillo y formato de fila (numerico o letras)
 const BLOQUES = require('./fuentes/bloques.json');
 const FILAS = require('./fuentes/filas.json');
 const { planEstadio, etiquetaFila, muestraPlan, asientosParte, ingresoPlan } = require('./asientos');
 // Cuentas de compradores generadas (4,500,000 de 62 países, 07/12/2026)
 const CUENTAS = require('./fuentes/cuentas.json');
-const { generarCuentas, borrarSinUso, contrasena } = require('./cuentas');
+const { generarCuentas, borrarSinUso, contrasena, genero } = require('./cuentas');
 // Paquetes y precios aproximados
 const PRECIOS = require('./fuentes/precios.json');
 const { generarPrecios, catalogoB } = require('./precios');
@@ -145,6 +154,22 @@ function separar(completo, corto) {
     if (completo.toUpperCase().endsWith(' ' + ap.toUpperCase())) {
       const nom = completo.slice(0, completo.length - ap.length).trim();
       return [mayus.every(Boolean) ? titulo(nom) : nom, titulo(ap)];
+    }
+  }
+  // Nombre corto sin inicial ("LO CELSO", "Giovani LO CELSO", "John McGINN"): el apellido empieza en el primer token
+  // con dos mayúsculas seguidas y se escribe como viene en el nombre completo ("Lo Celso", "McGinn")
+  const ct = corto ? corto.trim().split(/\s+/) : [];
+  const j = ct.findIndex(t => /\p{Lu}{2,}/u.test(t));
+  if (j >= 0) {
+    const ap = ct.slice(j).join(' ');
+    if (completo.toUpperCase().endsWith(' ' + ap.toUpperCase())) {
+      const nom = completo.slice(0, completo.length - ap.length).trim();
+      const original = completo.slice(completo.length - ap.length);
+      const mixto = completo !== completo.toUpperCase() && completo !== completo.toLowerCase();
+      if (!mixto) { const t = titulo(completo); return [t.slice(0, nom.length), t.slice(nom.length + 1)]; }
+      // "Kenny McLEAN": el apellido viene marcado en mayúsculas; se pasa a "McLean"
+      if (/\p{Lu}{2,}/u.test(original)) return [nom, titulo(original).replace(/(^|\s)Mc(\p{L})/gu, (m, a, b) => a + 'Mc' + b.toUpperCase())];
+      return [nom, original];
     }
   }
   if (tok.length === 1) return [titulo(completo), null];
@@ -331,8 +356,9 @@ function escribirCarga() {
   const estadios = new Map();
   for (const p of partidos) estadios.set(p.Stadium.IdStadium, p.Stadium);
 
-  // 01 País: solo los que se usan (países sede y nacionalidad del cuerpo técnico)
-  const usados = new Set([...estadios.values()].map(s => s.IdCountry));
+  // 01 País: los 211 miembros de la FIFA (fuentes/miembros_fifa.json)
+  const usados = new Set(MIEMBROS.miembros);
+  for (const s of estadios.values()) usados.add(s.IdCountry);
   for (const q of sel) for (const o of q.plantel.Officials) usados.add(o.IdCountry);
   for (const x of staff.values()) usados.add(x.ficha.IdCountry);
   for (const a of arbitros.values()) usados.add(a.pais);
@@ -342,6 +368,7 @@ function escribirCarga() {
     .map((p, i) => { paisId.set(p.IdCountry, i + 1); return [i + 1, p.IdCountry, txt(p.Alias) || p.Name]; });
   const faltan = [...usados].filter(c => !paisId.has(c));
   if (faltan.length) throw new Error('Países sin catálogo: ' + faltan.join(', '));
+  if (paisFilas.length !== MIEMBROS.miembros.length) throw new Error('Hay países que no son miembros de la FIFA: ' + [...usados].filter(c => !MIEMBROS.miembros.includes(c)).join(', '));
   escribir('pais', ['pais_id', 'codigo', 'nombre'], paisFilas);
 
   // Anfitrión: los tres países organizadores (los de los estadios), en orden alfabético
@@ -405,14 +432,14 @@ function escribirCarga() {
     const pl = [...q.plantel.Players].sort((a, b) => a.JerseyNum - b.JerseyNum);
     for (const j of pl) {
       const [nom, ap] = separar(txt(j.PlayerName), txt(j.ShortName));
-      personal.push([++id, nom, ap, j.BirthDate.slice(0, 10), selId.get(q.id)]);
+      personal.push([++id, nom, conApellido(j.IdPlayer, ap), j.BirthDate.slice(0, 10), selId.get(q.id)]);
       personaId.set(j.IdPlayer, id);
       jugadores.push([id, POSICION[j.Position], j.JerseyNum]);
     }
     const of = [...q.plantel.Officials].sort((a, b) => a.Role - b.Role);
     for (const o of of) {
       const [nom, ap] = nombreOficial(o);
-      personal.push([++id, nom, ap, o.BirthDate.slice(0, 10), selId.get(q.id)]);
+      personal.push([++id, nom, conApellido(o.IdCoach, ap), o.BirthDate.slice(0, 10), selId.get(q.id)]);
       personaId.set(o.IdCoach, id);
       tecnicos.push([id, paisId.get(o.IdCountry), CARGO[o.Role]]);
     }
@@ -423,11 +450,15 @@ function escribirCarga() {
       .sort((a, b) => ORDEN_CARGO.indexOf(a.cargo) - ORDEN_CARGO.indexOf(b.cargo)
         || (a.nombre[1] || a.nombre[0]).localeCompare(b.nombre[1] || b.nombre[0], 'es'));
     for (const x of suyos) {
-      personal.push([++id, x.nombre[0], x.nombre[1], x.ficha.BirthDate.slice(0, 10), selId.get(q.id)]);
+      personal.push([++id, x.nombre[0], conApellido(x.id, x.nombre[1]), x.ficha.BirthDate.slice(0, 10), selId.get(q.id)]);
       personaId.set(x.id, id);
       tecnicos.push([id, paisId.get(x.ficha.IdCountry), x.cargo]);
     }
   }
+  const sinUsar = Object.keys(APELLIDOS).filter(k => !apellidoUsado.has(k));
+  if (sinUsar.length) throw new Error('Apellidos de fuentes/apellidos.json que no se usaron: ' + sinUsar.join(', '));
+  const sinApellido = personal.filter(p => !p[2]).map(p => p[1]);
+  if (sinApellido.length) throw new Error('Personal sin apellido: ' + sinApellido.join(', '));
   escribir('personal_seleccion',
     ['personal_seleccion_id', 'nombre', 'apellido', 'fecha_nacimiento', 'seleccion_id'], personal,
     'Convocatorias oficiales: jugadores ordenados por dorsal y después el cuerpo técnico de cada selección');
@@ -735,12 +766,16 @@ function escribirCarga() {
   const paisDe = new Map(quedan.map(c => [c[0], c[9]]));
   for (const o of venta.ordenes) porPais.set(paisDe.get(o.cuenta), (porPais.get(paisDe.get(o.cuenta)) || 0) + 1);
   console.log('órdenes por país: ' + [...porPais].sort((a, b) => b[1] - a[1]).map(([p, n]) => `${p} ${n}`).join(', '));
-  // Las cuentas se escriben al final, con los planes de venta ya escritos y fuera de memoria; la contraseña se agrega aquí por lo mismo
+  // Las cuentas se escriben al final, con los planes de venta ya escritos y fuera de memoria; la contraseña y el género se agregan aquí por lo mismo
   venta.filas = venta.planOrden = venta.planLinea = venta.planPago = null;
-  for (const c of quedan) c.push(contrasena(c[0], CUENTAS.semilla + 2));
+  const paisCuenta = new Map(CUENTAS.paises.map(p => [p.pais, p]));
+  for (const c of quedan) c.push(contrasena(c[0], CUENTAS.semilla + 2), genero(c, CUENTAS, paisCuenta));
   PARTES.cuenta = Math.ceil(quedan.length / CUENTAS.por_archivo);
   escribirPartes('cuenta', ['cuenta_id', 'correo', 'nombre', 'apellido', 'fecha_nacimiento', 'telefono', 'direccion',
-    'codigo_postal', 'ciudad', 'pais', 'aficionado_de', 'contrasena'], quedan, CUENTAS.por_archivo);
+    'codigo_postal', 'ciudad', 'pais', 'aficionado_de', 'contrasena', 'genero'], quedan, CUENTAS.por_archivo);
+  const generos = new Map();
+  for (const c of quedan) generos.set(c[12], (generos.get(c[12]) || 0) + 1);
+  console.log('cuentas por género: ' + [...generos].map(([g, n]) => `${g} ${n}`).join(', '));
   console.log(`cuentas: ${quedan.length} (${CUENTAS.borrar_sin_uso} borradas sin uso)`);
   const cuentasPais = new Map();
   for (const c of quedan) cuentasPais.set(c[9], (cuentasPais.get(c[9]) || 0) + 1);

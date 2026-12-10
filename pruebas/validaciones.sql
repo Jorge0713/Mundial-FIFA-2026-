@@ -153,6 +153,28 @@ INSERT INTO validacion SELECT 'Partidos', 'Posesión de cada equipo entre 0 y 10
     WHERE (a.nombre, b.nombre) IN (('Pases completados', 'Pases'), ('Centros completados', 'Centros')) AND a.valor > b.valor
 ) v;
 
+INSERT INTO validacion SELECT 'Partidos', 'Goles dentro del área no pasan de los goles de sus jugadores en la cronología y remates dentro del área no pasan de los remates', count(*) FROM (
+    WITH v AS (
+        SELECT ep.partido_id, ep.seleccion_id, e.nombre, ep.valor
+        FROM estadistica_partido ep
+        JOIN estadistica e ON e.estadistica_id = ep.estadistica_id
+    ),
+    goles AS (
+        SELECT c.partido_id, ps.seleccion_id, count(*) AS goles
+        FROM cronologia c
+        JOIN evento e ON e.evento_id = c.evento_id
+        JOIN personal_seleccion ps ON ps.personal_seleccion_id = c.entra_id
+        WHERE e.nombre IN ('Gol', 'Gol de penal') AND c.periodo <> 'tanda_penales'
+        GROUP BY c.partido_id, ps.seleccion_id
+    )
+    SELECT d.partido_id FROM v d
+    LEFT JOIN goles g ON g.partido_id = d.partido_id AND g.seleccion_id = d.seleccion_id
+    WHERE d.nombre = 'Goles dentro del área' AND d.valor > coalesce(g.goles, 0)
+    UNION ALL
+    SELECT d.partido_id FROM v d JOIN v r ON r.partido_id = d.partido_id AND r.seleccion_id = d.seleccion_id
+    WHERE d.nombre = 'Remates dentro del área' AND r.nombre = 'Remates' AND d.valor > r.valor
+) v;
+
 INSERT INTO validacion SELECT 'Alineación', '11 titulares y 1 capitán por equipo en cada partido', count(*) FROM (
     SELECT p.partido_id, x.seleccion_id
     FROM partido p
@@ -693,6 +715,14 @@ INSERT INTO validacion SELECT 'Cuentas', 'Cuentas mayores de edad al inicio del 
 
 INSERT INTO validacion SELECT 'Cuentas', 'Hay 4,256,968 cuentas de 62 países (4,500,000 menos 243,032 sin uso), con ids del 1 al 4,256,968 sin huecos', abs(count(*) - 4256968) + abs(count(DISTINCT pais) - 62) + abs(coalesce(max(cuenta_id), 0) - 4256968) + abs(coalesce(min(cuenta_id), 0) - 1) FROM cuenta;
 
+INSERT INTO validacion SELECT 'Cuentas', 'Un mismo nombre de un país no aparece como masculino y femenino a la vez', count(*) FROM (
+    SELECT pais, nombre
+    FROM cuenta
+    WHERE genero IN ('masculino', 'femenino')
+    GROUP BY pais, nombre
+    HAVING count(DISTINCT genero) > 1
+) v;
+
 INSERT INTO validacion SELECT 'Cuentas', 'Ningún país sin selección tiene más cuentas ni más órdenes que uno con selección', count(*) FROM (
     WITH por_pais AS (
         SELECT c.pais, EXISTS (SELECT 1 FROM pais p JOIN seleccion s ON s.codigo = p.codigo WHERE p.nombre = c.pais) AS con_seleccion,
@@ -707,7 +737,7 @@ INSERT INTO validacion SELECT 'Cuentas', 'Ningún país sin selección tiene má
     WHERE s.cuentas > q.cuentas OR s.ordenes > q.ordenes
 ) v;
 
-INSERT INTO validacion SELECT 'Venta', 'La venta tiene 1,469,131 órdenes: 36 casos y 1,469,095 de relleno', abs(count(*) - 1469131) FROM orden;
+INSERT INTO validacion SELECT 'Venta', 'La venta tiene 1,469,119 órdenes: 36 casos y 1,469,083 de relleno', abs(count(*) - 1469119) FROM orden;
 
 INSERT INTO validacion SELECT 'Venta', 'Folio de la orden con formato FWC26- y su número; folio del boleto BOL26- y su número', count(*) FROM (
     SELECT orden_id FROM orden WHERE folio <> 'FWC26-' || lpad(orden_id::text, 8, '0')
@@ -749,6 +779,16 @@ INSERT INTO validacion SELECT 'Venta', 'Un asiento no está en dos órdenes pend
     WHERE o.estado IN ('pendiente', 'pagada')
     GROUP BY d.asiento_id
     HAVING count(*) > 1
+) v;
+
+INSERT INTO validacion SELECT 'Venta', 'Un asiento de una orden expirada o cancelada solo vuelve a comprarse después de que esa orden se cerró', count(*) FROM (
+    SELECT d.asiento_id
+    FROM detalle_orden d
+    JOIN orden o ON o.orden_id = d.orden_id
+    JOIN detalle_orden d2 ON d2.asiento_id = d.asiento_id AND d2.orden_id <> d.orden_id
+    JOIN orden o2 ON o2.orden_id = d2.orden_id
+    WHERE o.estado IN ('expirada', 'cancelada')
+      AND o2.fecha_hora <= o.fecha_hora + interval '30 minutes'
 ) v;
 
 INSERT INTO validacion SELECT 'Venta', 'Asiento ocupado si y solo si tiene boleto; reservado solo en una orden pendiente', count(*) FROM (
@@ -860,6 +900,22 @@ INSERT INTO validacion SELECT 'Venta', 'En la preventa de Visa solo se paga con 
     WHERE mp.nombre <> 'Visa' AND EXISTS (
         SELECT 1 FROM linea l JOIN fase_venta fv ON fv.fase_venta_id = l.fase_venta_id
         WHERE l.orden_id = t.orden_id AND fv.nombre = 'Sorteo preferente de Visa')
+) v;
+
+INSERT INTO validacion SELECT 'Venta', 'Cada pago cae dentro de la fase de venta de su orden', count(*) FROM (
+    SELECT DISTINCT t.transaccion_id
+    FROM transaccion t
+    JOIN linea l ON l.orden_id = t.orden_id
+    JOIN fase_venta fv ON fv.fase_venta_id = l.fase_venta_id
+    WHERE t.fecha_hora::date > fv.fecha_fin
+) v;
+
+INSERT INTO validacion SELECT 'Venta', 'Cada pago es antes de que empiece cualquiera de los partidos de su orden', count(*) FROM (
+    SELECT DISTINCT t.transaccion_id
+    FROM transaccion t
+    JOIN linea l ON l.orden_id = t.orden_id
+    JOIN partido p ON p.partido_id = l.partido_id
+    WHERE t.fecha_hora >= p.fecha + p.hora_inicio
 ) v;
 
 INSERT INTO validacion SELECT 'Venta', 'Terminación de la tarjeta solo en pagos con Visa o Mastercard', count(*) FROM (

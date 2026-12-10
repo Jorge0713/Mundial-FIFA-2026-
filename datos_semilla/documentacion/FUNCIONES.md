@@ -12,6 +12,8 @@ psql -f datos_semilla/00_cargar_todo.sql
 
 Al final de `datos_semilla/00_cargar_todo.sql` se ejecuta `esquema/02_funciones.sql`, donde viven todas las funciones documentadas aquí.
 
+**Nota para el examen:** `esquema/04_quitar_funciones.sql` borra las 15 funciones de `esquema/02_funciones.sql` y los procedimientos de `esquema/03_venta.sql`, para que se escriban de nuevo en el examen. Al final muestra lo que queda en la base. Para recuperar las funciones, corre otra vez `esquema/02_funciones.sql`.
+
 - **Identificador de partido (`p_partido_id`)**: corresponde al número oficial de partido de la FIFA (`M1` a `M104`), es decir, un entero del `1` al `104` (por ejemplo, `1` es `M1`: México vs. Sudáfrica).
 
 ---
@@ -19,7 +21,7 @@ Al final de `datos_semilla/00_cargar_todo.sql` se ejecuta `esquema/02_funciones.
 ## 1. `ficha_partido(p_partido_id)`
 
 ### Para qué sirve
-Devuelve la ficha técnica del partido: grupo o ronda, número de partido, fecha y hora, marcador final (con prórroga o penales si aplica), competición, estadio, ciudad y el equipo arbitral completo.
+Devuelve la ficha técnica del partido: grupo o ronda, número de partido, fecha y hora, marcador final (con prórroga o penales si aplica), competición, estadio, ciudad y el equipo arbitral completo (una fila por árbitro, con su rol en `dato`).
 
 ### Cómo llamarla
 
@@ -39,10 +41,6 @@ SELECT * FROM ficha_partido(1);
 - **Resultado**: nombres de `seleccion` (`local_id`, `visitante_id`), marcador calculado con `goles_seleccion` y sufijo `(prórroga)` o `(penales)` según `partido.definicion`.
 - **Competición**: texto fijo `'Copa Mundial de la FIFA 2026'`.
 - **Árbitros**: de `arbitraje`, `arbitro` y `rol`, formateados con `nombre_fifa`.
-
-### Captura de referencia
-
-![Ficha del partido en FIFA Match Centre](capturas/05_ficha_partido.png)
 
 ### Ejemplo (partido 1)
 
@@ -93,10 +91,6 @@ SELECT * FROM cronologia_partido(1);
 
 ### De dónde sale cada dato
 De `cronologia`, `evento`, `personal_seleccion` (`entra_id` y `sale_id`) y `seleccion`, ordenando por `cronologia.cronologia_id DESC`. Los nombres usan `nombre_fifa`.
-
-### Captura de referencia
-
-![Cronología del partido en FIFA Match Centre](capturas/06_cronologia_partido.png)
 
 ### Ejemplo (partido 1)
 
@@ -158,10 +152,6 @@ SELECT * FROM alineacion_partido(1, false);
 - **Línea**: mapeo desde `jugador.posicion` (`arquero` → `Guardameta`, `defensor` → `Defensa`, `mediocampista` → `Centrocampista`, `delantero` → `Delantero`).
 - **Tarjetas y cambios**: subconsultas sobre `cronologia` y `evento` para ese partido y jugador.
 
-### Captura de referencia
-
-![Alineación del partido en FIFA Match Centre](capturas/04_alineacion_partido.png)
-
 ### Ejemplo (partido 1, titulares)
 
 ```text
@@ -204,36 +194,35 @@ SELECT * FROM estadisticas_partido(1);
 | :--- | :--- | :--- |
 | `seccion` | `text` | Bloque de la página (`Ataque`, `Gol`, `Remates a puerta`, `Internadas en el último tercio`, `Líneas de pase`, `Ruptura de líneas`, `Disciplina`, `Distribución`, `Jugadas a balón parado`, `Defensa`). |
 | `estadistica` | `text` | Etiqueta de la métrica tal como aparece en la página. |
-| `local` | `text` | Valor de la selección local (o el porcentaje `En disputa`). |
-| `visitante` | `text` | Valor de la selección visitante (vacío en `En disputa`). |
+| `local` | `varchar` | Nombre de la selección local (vacío en `En disputa`). |
+| `valor_local` | `text` | Valor de la selección local (o el porcentaje `En disputa`). |
+| `visitante` | `varchar` | Nombre de la selección visitante (vacío en `En disputa`). |
+| `valor_visitante` | `text` | Valor de la selección visitante (vacío en `En disputa`). |
 
 ### De dónde sale cada dato
 Combina `partido` (`local_id`, `visitante_id`) con `valores_partido(p_partido_id)`:
-- **Calculadas desde `cronologia`** (sin contar la tanda de penales): `Goles` (`Total` en `Gol`), `Encajados`, `Autogoles`, `Penales marcados` (`Penaltis marcados`), `Tarjetas rojas`, `Fueras de juego` y `Saques de esquina`.
+- **Calculadas desde `cronologia`** (sin contar la tanda de penales): `Goles` (`Total` en `Gol`), `Encajados`, `Autogoles`, `Penales marcados` (`Penaltis marcados`), `Tarjetas rojas`, `Fueras de juego`, `Saques de esquina`, `Asistencias` y `Tarjetas amarillas` (de jugadores).
+- **Calculadas de otra estadística**: `Fuera del área penal` en `Gol` = goles de sus jugadores − `Goles dentro del área`; `Fuera del área penal` en `Remates a puerta` = `Remates` − `Remates dentro del área`.
 - **Calculada a partir de `Posesión`**: `En disputa` = `100 - local - visitante`.
 - **Leídas de `estadistica_partido`**: el resto de las métricas mostradas (posibilidad de hasta 42 filas en total; solo se muestran las filas donde al menos un equipo tiene valor no nulo).
-
-### Captura de referencia
-
-![Estadísticas del partido en FIFA Match Centre](capturas/01_estadisticas_partido.png)
 
 ### Ejemplo (partido 1, primeras 12 filas)
 
 ```text
-     seccion      |      estadistica      | local | visitante
-------------------+-----------------------+-------+-----------
- Ataque           | Posesión del balón    | 57%   | 36%
- Ataque           | En disputa            | 7%    |
- Gol              | Total                 | 2     | 0
- Gol              | Encajados             | 0     | 2
- Gol              | Dentro del área penal | 2     | 0
- Gol              | Fuera del área penal  | 0     | 0
- Gol              | Asistencias           | 2     | 0
- Remates a puerta | Total                 | 16    | 3
- Remates a puerta | A puerta              | 4     | 2
- Remates a puerta | Fallidos              | 8     | 1
- Remates a puerta | Dentro del área penal | 9     | 1
- Remates a puerta | Fuera del área penal  | 7     | 2
+     seccion      |      estadistica      |  local  | valor_local | visitante | valor_visitante
+------------------+-----------------------+---------+-------------+-----------+-----------------
+ Ataque           | Posesión del balón    | México  | 57%         | Sudáfrica | 36%
+ Ataque           | En disputa            |         | 7%          |           |
+ Gol              | Total                 | México  | 2           | Sudáfrica | 0
+ Gol              | Encajados             | México  | 0           | Sudáfrica | 2
+ Gol              | Dentro del área penal | México  | 2           | Sudáfrica | 0
+ Gol              | Fuera del área penal  | México  | 0           | Sudáfrica | 0
+ Gol              | Asistencias           | México  | 2           | Sudáfrica | 0
+ Remates a puerta | Total                 | México  | 16          | Sudáfrica | 3
+ Remates a puerta | A puerta              | México  | 4           | Sudáfrica | 2
+ Remates a puerta | Fallidos              | México  | 8           | Sudáfrica | 1
+ Remates a puerta | Dentro del área penal | México  | 9           | Sudáfrica | 1
+ Remates a puerta | Fuera del área penal  | México  | 7           | Sudáfrica | 2
 ```
 
 ### Qué revisar
@@ -266,10 +255,6 @@ SELECT * FROM power_ranking_partido(1);
 
 ### De dónde sale cada dato
 De `alineacion`, `personal_seleccion`, `jugador` y `seleccion`, filtrando `jugador.posicion <> 'arquero'` y `ataque + creatividad + defensa > 0`.
-
-### Captura de referencia
-
-![Power Rankings del partido en FIFA Match Centre](capturas/02_power_ranking_partido.png)
 
 ### Ejemplo (partido 1, primeros 5)
 
@@ -311,10 +296,6 @@ SELECT * FROM power_ranking_guardametas_partido(1);
 
 ### De dónde sale cada dato
 De `alineacion` (`defensa_porteria`, `con_posesion`), `personal_seleccion`, `jugador` (`posicion = 'arquero'`) y `seleccion`, filtrando `defensa_porteria + con_posesion > 0`.
-
-### Captura de referencia
-
-![Power Rankings del partido en FIFA Match Centre](capturas/02_power_ranking_partido.png)
 
 ### Ejemplo (partido 1)
 
@@ -374,10 +355,6 @@ SELECT * FROM clasificacion_grupo();
 - **Posición (`puesto`)**: ordenada por `pts DESC, dg DESC, gf DESC, pcd DESC, equipo`.
 - **Comprobado**: los 12 grupos (48 filas) coinciden con la página de clasificaciones de fifa.com en orden, puntos, goles y PCD. En los 7 empates a puntos (B, C, D, E, G, H y J) el partido directo fue empate o lo ganó el que también tiene mejor diferencia de goles, así que el criterio de enfrentamiento directo daría el mismo orden.
 
-### Captura de referencia
-
-![Clasificación del grupo en FIFA Match Centre](capturas/03_clasificacion_grupo.png)
-
 ### Ejemplo (grupo A)
 
 ```text
@@ -427,14 +404,6 @@ SELECT * FROM power_ranking_torneo('México');
 
 ### De dónde sale cada dato
 De `alineacion`, `jugador` (`posicion <> 'arquero'`), `personal_seleccion` y `seleccion`, agrupando los partidos donde `ataque + creatividad + defensa > 0` y exigiendo `count(*) >= 2`. El puesto global se calcula antes de aplicar el filtro `p_seleccion`.
-
-### Capturas de referencia
-
-![Power Rankings del torneo en FIFA Match Centre](capturas/07_power_ranking_torneo.png)
-
-![Filtro por selección en Power Rankings del torneo](capturas/08_power_ranking_torneo_seleccion.png)
-
-![Lista de clasificación de Power Rankings del torneo](capturas/09_power_ranking_torneo_lista.png)
 
 ### Ejemplos
 
@@ -501,10 +470,6 @@ SELECT * FROM power_ranking_guardametas_torneo('México');
 ### De dónde sale cada dato
 De `alineacion`, `jugador` (`posicion = 'arquero'`), `personal_seleccion` y `seleccion`, filtrando `defensa_porteria + con_posesion > 0` y `count(*) >= 2`.
 
-### Capturas de referencia
-
-![Sección Guardameta en Power Rankings del torneo](capturas/07_power_ranking_torneo.png)
-
 ### Ejemplo (primeros 3)
 
 ```text
@@ -517,7 +482,7 @@ De `alineacion`, `jugador` (`posicion = 'arquero'`), `personal_seleccion` y `sel
 
 ### Qué revisar
 - En la sección **Guardameta** de Power Rankings del torneo (y en la pestaña **Guardameta** de la tabla inferior), revisar los nombres y selecciones.
-- Al igual que `power_ranking_torneo`, el valor numérico de la función es un promedio simple de los partidos y no coincide con la puntuación recalculada por la FIFA (en la captura `07`, por ejemplo, `DIOGO COSTA` figura como 1.º con `8.44` y también aparece todo en mayúsculas).
+- Al igual que `power_ranking_torneo`, el valor numérico de la función es un promedio simple de los partidos y no coincide con la puntuación recalculada por la FIFA (la FIFA, por ejemplo, muestra a `DIOGO COSTA` como 1.º con `8.44` y todo en mayúsculas).
 
 ---
 
@@ -547,23 +512,19 @@ SELECT * FROM estadisticas_equipo_torneo('México');
 | `puesto` | `bigint` | Posición global según `rank()` descendente por `goles`. |
 | `equipo` | `varchar` | Nombre de la selección. |
 | `goles` | `bigint` | Suma de `goles_seleccion` en los partidos jugados (`hora_termino IS NOT NULL`). |
-| `asistencias` | `numeric` | Suma de `Asistencias`. |
+| `asistencias` | `numeric` | Eventos `Asistencia` de la selección en la cronología (sin la tanda). |
 | `remates` | `numeric` | Suma de `Remates`. |
 | `remates_a_puerta` | `numeric` | Suma de `Remates a puerta`. |
 | `tiros_fuera` | `numeric` | Suma de `Remates fallidos`. |
 | `efectividad` | `numeric` | `round(100.0 * goles / nullif(remates, 0))` (porcentaje redondeado). |
 | `tiros_dentro_area` | `numeric` | Suma de `Remates dentro del área`. |
-| `tiros_fuera_area` | `numeric` | Suma de `Remates fuera del área`. |
+| `tiros_fuera_area` | `numeric` | Suma de `Remates` menos suma de `Remates dentro del área`. |
 | `remates_de_cabeza` | `numeric` | Suma de `Remates de cabeza`. |
 | `goles_esperados` | `numeric` | Suma de `Goles esperados`. |
 
 ### De dónde sale cada dato
 - `goles`: suma de `goles_seleccion` sobre `partido` (`hora_termino IS NOT NULL`).
 - El resto de métricas (excepto `efectividad`, que es calculada): suma de `estadistica_partido` por `seleccion_id` y `estadistica.nombre`.
-
-### Captura de referencia
-
-![Estadísticas del Equipo (pestaña Ataque) en FIFA Match Centre](capturas/10_estadisticas_equipo_torneo.png)
 
 ### Ejemplo (primeros 6)
 
@@ -584,9 +545,52 @@ SELECT * FROM estadisticas_equipo_torneo('México');
 
 ---
 
+## 11. `validar_bloques_partido(p_estadio_id)`
+
+### Para qué sirve
+Revisa que los bloques de cada partido sean coherentes con los del resto de partidos de su estadio. Sirve para encontrar errores de captura de bloques contra el mapa del estadio. No viene de la página de la FIFA.
+
+### Cómo llamarla
+
+```sql
+-- Todos los partidos
+SELECT * FROM validar_bloques_partido();
+
+-- Solo los partidos de un estadio
+SELECT * FROM validar_bloques_partido(1);
+
+-- Solo los que hay que revisar
+SELECT * FROM validar_bloques_partido() WHERE resultado = 'REVISAR';
+```
+
+| Parámetro | Tipo | Por defecto | Descripción |
+| :--- | :--- | :--- | :--- |
+| `p_estadio_id` | `integer` | `NULL` | `estadio_id` del estadio. Si es `NULL`, revisa los 104 partidos. |
+
+### Columnas que devuelve
+
+| Columna | Tipo | Descripción |
+| :--- | :--- | :--- |
+| `estadio` | `varchar` | Nombre del estadio (`estadio.nombre`). |
+| `partido` | `integer` | Número de partido. |
+| `bloques` | `bigint` | Bloques distintos (por nombre) que tiene el partido. |
+| `bloques_estadio` | `bigint` | Bloques que se consideran del estadio: los que aparecen en más de la mitad de sus partidos. |
+| `faltan` | `text` | Bloques del estadio que este partido no tiene (`NULL` si no falta ninguno). |
+| `sobran` | `text` | Bloques del partido que casi no aparecen en el resto del estadio (`NULL` si no hay). |
+| `cambios_categoria` | `text` | Bloques cuyo nivel de categoría, tipo (normal u hospitalidad) o ingreso cambia mucho frente al resto del estadio (`NULL` si no hay). |
+| `resultado` | `text` | `OK` si `bloques = bloques_estadio` y no hay faltantes, sobrantes ni cambios; si no, `REVISAR`. |
+
+### De dónde sale cada dato
+De `bloque_categoria`, `categoria`, `partido` y `estadio`. El nivel de una categoría normal sale del número de su nombre (1 a 4); las de hospitalidad se numeran por `categoria_id`.
+
+### Qué revisar
+- Que todos los partidos de un estadio salgan en `OK`. Los que salgan en `REVISAR` se comparan contra el mapa del estadio (ver [CARGAR_BD_LOCAL.md](../../CARGAR_BD_LOCAL.md)).
+
+---
+
 ## Funciones auxiliares
 
-Estas cuatro funciones están definidas en `esquema/02_funciones.sql` como apoyo para las funciones principales anteriores:
+Estas cuatro funciones auxiliares están definidas en `esquema/02_funciones.sql` como apoyo para las funciones principales anteriores:
 
 | Función | Parámetros | Retorno | Qué hace y de dónde sale |
 | :--- | :--- | :--- | :--- |
@@ -603,13 +607,15 @@ Al revisar la base contra `fifa.com/es/match-centre`, estas diferencias están c
 
 1. **Formato de nombres en `nombre_fifa`**:
    - La función pone el apellido en mayúsculas al consultar (por ejemplo, `Julian QUINONES`); en la base de datos se guarda con capitalización normal.
-   - Si no hay apellido (`p_apellido IS NULL`), todo el nombre va en mayúsculas (por ejemplo, `RODRI`).
+   - Si no hay apellido (`p_apellido IS NULL`), todo el nombre va en mayúsculas. En `personal_seleccion` ya no pasa: los 26 que la FIFA registra con un solo nombre llevan su apellido real desde `scraper/fuentes/apellidos.json` (por ejemplo, `Rodri HERNÁNDEZ CASCANTE`).
    - Usa `COLLATE "und-x-icu"` para que las vocales con acento y la `ñ` también se conviertan a mayúscula.
    - La FIFA escribe algunos nombres completamente en mayúsculas (`DIOGO COSTA`, `VINICIUS JUNIOR`) y algunos árbitros sin mayúsculas en el apellido (`Bruno Boschilia`). En esos casos la función devuelve `Diogo COSTA`, `Vinicius JUNIOR` y `Bruno BOSCHILIA`.
 
 2. **Estadísticas calculadas desde cronología vs. FIFA Data Hub**:
    - `Goles`, `Encajados`, `Autogoles`, `Tarjetas rojas`, `Fueras de juego`, `Saques de esquina` y `Penales marcados` se calculan a partir de `cronologia` y coinciden con la estadística oficial en los 208 equipo-partido.
-   - Las demás estadísticas (36, incluidas asistencias, remates y tarjetas amarillas, que en algunos partidos no coinciden con la cronología) se guardan en `estadistica_partido` tal como vienen del FIFA Data Hub.
+   - `Asistencias` y `Tarjetas amarillas` también salen de la cronología (decisión del 10/12/2026) y difieren de la página en 4 equipo-partido: M21 asistencias de Ghana (página 1, cronología 0); amarillas de M50 Marruecos (1 / 0) y Haití (2 / 3), M100 Suiza (2 / 1) y M104 Argentina (página 6, cronología 5 de jugadores). Por eso `estadisticas_equipo_torneo` da a Ghana 1 asistencia en vez de 2.
+   - `Fuera del área penal` (goles y remates) se calcula como total menos dentro del área: en los 208 equipo-partido dentro + fuera coincide con el total, así que coincide con la página.
+   - Las demás estadísticas (32, incluido `Remates`, que no coincide con la cronología en M20, M21, M36 y M62) se guardan en `estadistica_partido` tal como vienen del FIFA Data Hub.
 
 3. **Porcentaje `En disputa` en `estadisticas_partido`**:
    - Se calcula como `100` menos las dos posesiones (`100 - vl - vv`). En el partido `M1` da `7%` (`100 - 57 - 36`), mientras que la página de la FIFA muestra `8%`. La FIFA no publica cómo calcula ese porcentaje y el Data Hub no lo trae, así que no se puede reproducir exacto; revisar solo que la diferencia sea de 1 punto.

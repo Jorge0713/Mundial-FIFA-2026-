@@ -67,7 +67,9 @@ function generarCuentas(C) {
       const nacimiento = new Date(desde + entre(0, dias) * 86400000).toISOString().slice(0, 10);
       // número nacional de p.digitos dígitos (10 si no se da) contando la lada; sin lada va todo el número
       const digitos = (p.digitos || 10) - lada.length;
-      const local = String(entre(2, 9)) + String(entre(0, 10 ** (digitos - 1) - 1)).padStart(digitos - 1, '0');
+      // p.inicial fija el primer dígito del abonado (en Brasil el móvil de 9 dígitos empieza con 9)
+      const primero = String(entre(2, 9));
+      const local = (p.inicial || primero) + String(entre(0, 10 ** (digitos - 1) - 1)).padStart(digitos - 1, '0');
       const telefono = `${p.telefono}${lada ? ' ' + lada : ''} ${local.slice(0, digitos - 4)} ${local.slice(-4)}`;
       const calle = elige(p.calles), numero = entre(1, 9999);
       // formato del país (calle_numero o numero_calle); sin formato: México "Calle 123, Col. X", EE. UU. y Canadá "123 Calle"
@@ -88,6 +90,18 @@ const SIMBOLOS = 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 function contrasena(id, semilla) {
   const azar = generador(Math.imul(id, 0x9E3779B1) ^ semilla);
   return Array.from({ length: 8 + Math.floor(azar() * 5) }, () => SIMBOLOS[Math.floor(azar() * SIMBOLOS.length)]).join('');
+}
+
+// Género del registro de la FIFA: sale del nombre (en cada país los primeros nombres_masculinos son de hombre) salvo
+// la parte de "otro" y "prefiero_no_decirlo" de cuentas.json, que se sortea con el id para no mover el resto del generador
+function genero(cuenta, C, paises) {
+  const azar = generador(Math.imul(cuenta[0], 0x85EBCA6B) ^ (C.semilla + 4))();
+  if (azar < C.genero.otro) return 'otro';
+  if (azar < C.genero.otro + C.genero.prefiero_no_decirlo) return 'prefiero_no_decirlo';
+  const p = paises.get(cuenta[9]);
+  const i = p.nombres.indexOf(cuenta[2]);
+  if (i < 0) throw new Error(`cuentas.json: el nombre ${cuenta[2]} no está en ${p.pais}`);
+  return i < p.nombres_masculinos ? 'masculino' : 'femenino';
 }
 
 // Borra n cuentas sin uso (ni órdenes ni movimientos), repartidas por país en proporción a sus cuentas; las demás conservan su id
@@ -115,4 +129,4 @@ function borrarSinUso(cuentas, usadas, n, semilla) {
   return cuentas.filter(c => !borrar.has(c[0]));
 }
 
-module.exports = { generarCuentas, borrarSinUso, contrasena };
+module.exports = { generarCuentas, borrarSinUso, contrasena, genero };

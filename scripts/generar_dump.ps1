@@ -35,8 +35,11 @@ Write-Host "    Tablas con datos: $tablas"
 Write-Host '4/4 Copiando los scripts...'
 Copy-Item (Join-Path $repo 'esquema\04_quitar_funciones.sql') $carpeta -Force
 Copy-Item (Join-Path $repo 'consultas\vender_boleto.sql') $carpeta -Force
-$sh = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'restaurar_ubuntu.sh')) -replace "`r`n", "`n"
-[IO.File]::WriteAllText((Join-Path $carpeta 'restaurar_ubuntu.sh'), $sh, (New-Object Text.UTF8Encoding $false))
+Copy-Item (Join-Path $PSScriptRoot 'restaurar_windows.ps1') $carpeta -Force
+foreach ($script in 'restaurar_ubuntu.sh', 'restaurar_macos.sh') {
+    $sh = [IO.File]::ReadAllText((Join-Path $PSScriptRoot $script)) -replace "`r`n", "`n"
+    [IO.File]::WriteAllText((Join-Path $carpeta $script), $sh, (New-Object Text.UTF8Encoding $false))
+}
 
 Get-ChildItem $carpeta | Select-Object Name, @{ n = 'MB'; e = { [math]::Round($_.Length / 1MB, 1) } } | Format-Table -AutoSize
-Write-Host "Listo. Expulsa la USB y en Ubuntu corre: bash restaurar_ubuntu.sh (dentro de la carpeta mundial)"
+Write-Host "Listo. Expulsa la USB y, dentro de la carpeta mundial, corre en Windows: powershell -ExecutionPolicy Bypass -File restaurar_windows.ps1 / en Ubuntu: bash restaurar_ubuntu.sh / en Mac: bash restaurar_macos.sh"

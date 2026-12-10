@@ -1,6 +1,35 @@
 # Pasar la base a otra máquina con pg_dump
 
-Esta guía sirve para llevar la base `mundial_venta` completa a otra computadora, por ejemplo la del profe, sin correr el scraper ni los 15 a 30 minutos de carga desde los seeds. Si en cambio quieres cargarla desde cero con los scripts del repo, usa [CARGAR_BD_LOCAL.md](../CARGAR_BD_LOCAL.md). Para llevarla a una PC con Ubuntu usa [DUMP_UBUNTU.md](DUMP_UBUNTU.md).
+Esta guía sirve para llevar la base `mundial_venta` completa a otra computadora, por ejemplo la del profe, sin correr el scraper ni los 15 a 30 minutos de carga desde los seeds. Si en cambio quieres cargarla desde cero con los scripts del repo, usa [CARGAR_BD_LOCAL.md](../CARGAR_BD_LOCAL.md). Para llevarla a una PC con Ubuntu usa [DUMP_UBUNTU.md](DUMP_UBUNTU.md); a una Mac, [DUMP_MACOS.md](DUMP_MACOS.md).
+
+## Forma rápida: con los scripts
+
+Un `.ps1` es un script de PowerShell, que es la consola de Windows. Hay dos, uno para cada PC.
+
+**1. En tu PC: generar el dump y llenar la USB.** Conecta la USB, abre PowerShell en la carpeta del proyecto y corre esto, cambiando `E:\` por la letra de tu USB:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\generar_dump.ps1 -Destino E:\
+```
+
+Deja en `E:\mundial` el dump, `04_quitar_funciones.sql`, `vender_boleto.sql` y los tres scripts de restauración: Windows, Ubuntu y Mac. Expulsa la USB al terminar.
+
+**2. En la otra PC con Windows: cargar la base.** Necesita PostgreSQL 18 o más nuevo instalado con el instalador de [postgresql.org](https://www.postgresql.org/download/windows/). Conecta la USB y abre la carpeta `mundial` en el Explorador. Haz clic en la barra de direcciones, escribe `powershell` y presiona `Enter`; se abre PowerShell en esa carpeta. Después corre:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File restaurar_windows.ps1
+```
+
+El script:
+1. Busca PostgreSQL 18 o más nuevo en `C:\Program Files\PostgreSQL` y usa el más nuevo.
+2. Revisa que el servidor responda en el puerto 5432 y pide la contraseña de `postgres`, la que se puso al instalar PostgreSQL.
+3. Crea la base. Si ya existe, pregunta antes de borrarla.
+4. Restaura el dump, de 5 a 15 minutos.
+5. Revisa los totales: 104 partidos, 4,256,968 cuentas, 1,469,119 órdenes, 6,028,257 detalles y 5,724,550 boletos.
+6. Corre `04_quitar_funciones.sql` y muestra las 11 funciones y los 9 triggers que quedan.
+7. Pregunta si quieres probar una venta, que se deshace sola.
+
+Si PostgreSQL usa otro puerto, agrega `-Puerto 5433` al comando. Si algo falla, el script se detiene con el error. Si prefieres hacerlo a mano, sigue las partes 1 y 2.
 
 ## Qué vas a llevar
 

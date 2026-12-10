@@ -38,40 +38,92 @@ SELECT (SELECT coalesce(max(orden_id), 0) FROM orden) AS orden_id,
        (SELECT coalesce(max(detalle_orden_id), 0) FROM detalle_orden) AS detalle_orden_id;
 
 CREATE TEMP TABLE libre AS
-SELECT a.asiento_id, bc.partido_id, bc.categoria_id,
-       row_number() OVER (PARTITION BY bc.partido_id, bc.categoria_id ORDER BY a.asiento_id) AS rk,
-       row_number() OVER (PARTITION BY bc.partido_id, bc.categoria_id ORDER BY a.asiento_id DESC) AS rk_inv
-FROM asiento a
-JOIN bloque_categoria bc ON bc.bloque_categoria_id = a.bloque_categoria_id
-WHERE a.estado = 'disponible'
-  AND NOT EXISTS (SELECT 1 FROM detalle_orden d WHERE d.asiento_id = a.asiento_id);
+SELECT s.asiento_id, s.partido_id, s.categoria_id,
+       row_number() OVER (PARTITION BY s.partido_id, s.categoria_id ORDER BY hashtext(s.bloque_categoria_id || ':' || s.tramo), s.bloque_categoria_id, s.tramo, s.asiento_id) AS rk,
+       count(*) OVER (PARTITION BY s.partido_id, s.categoria_id) AS n
+FROM (SELECT a.asiento_id, a.bloque_categoria_id, bc.partido_id, bc.categoria_id,
+             (row_number() OVER (PARTITION BY a.bloque_categoria_id ORDER BY a.asiento_id) - 1) / 8 AS tramo
+      FROM asiento a
+      JOIN bloque_categoria bc ON bc.bloque_categoria_id = a.bloque_categoria_id
+      WHERE a.estado = 'disponible'
+        AND NOT EXISTS (SELECT 1 FROM detalle_orden d WHERE d.asiento_id = a.asiento_id)) s;
+
+CREATE INDEX ON libre (partido_id, categoria_id, rk);
+ANALYZE libre;
 
 CREATE TEMP TABLE linea_rango AS
-SELECT l.*, o.estado = 'pagada' AS viva,
-       sum(l.cantidad) OVER (PARTITION BY l.partido_id, l.categoria_id, o.estado = 'pagada' ORDER BY l.orden, l.linea) - l.cantidad AS desde
+SELECT l.*, o.estado = 'pagada' AS viva, o.fecha_hora,
+       sum(l.cantidad) OVER (PARTITION BY l.partido_id, l.categoria_id, o.estado = 'pagada' ORDER BY o.fecha_hora, l.orden, l.linea) - l.cantidad AS desde
 FROM plan_linea l
 JOIN plan_orden o ON o.orden = l.orden;
 
-CREATE TEMP TABLE asiento_linea AS
-SELECT l.orden, l.linea, g.k, x.asiento_id
+CREATE TEMP TABLE asiento_vivo AS
+SELECT l.orden, l.linea, g.k, x.asiento_id, x.partido_id, x.categoria_id, x.rk, l.fecha_hora
 FROM linea_rango l
 CROSS JOIN LATERAL generate_series(1, l.cantidad) AS g(k)
 JOIN libre x ON x.partido_id = l.partido_id AND x.categoria_id = l.categoria_id AND x.rk = l.desde + g.k
-WHERE l.viva
-UNION ALL
-SELECT l.orden, l.linea, g.k, x.asiento_id
+WHERE l.viva;
+
+CREATE INDEX ON asiento_vivo (partido_id, categoria_id, rk);
+CREATE INDEX ON asiento_vivo (asiento_id);
+ANALYZE asiento_vivo;
+
+CREATE TEMP TABLE vendido_pc AS
+SELECT partido_id, categoria_id, count(*) AS nv
+FROM asiento_vivo
+GROUP BY partido_id, categoria_id;
+
+CREATE TEMP TABLE linea_muerta AS
+SELECT l.*, coalesce(v.nv, 0) AS nv,
+       (l.orden % 10 < 7
+        AND l.desde + l.cantidad <= coalesce(v.nv, 0)
+        AND (SELECT a.fecha_hora FROM asiento_vivo a
+             WHERE a.partido_id = l.partido_id AND a.categoria_id = l.categoria_id
+               AND a.rk = v.nv - l.desde - l.cantidad + 1) > l.fecha_hora + interval '1 hour') IS TRUE AS reusa
 FROM linea_rango l
-CROSS JOIN LATERAL generate_series(1, l.cantidad) AS g(k)
-JOIN libre x ON x.partido_id = l.partido_id AND x.categoria_id = l.categoria_id AND x.rk_inv = l.desde + g.k
+LEFT JOIN vendido_pc v ON v.partido_id = l.partido_id AND v.categoria_id = l.categoria_id
 WHERE NOT l.viva;
+
+ANALYZE linea_muerta;
+
+CREATE TEMP TABLE asiento_linea AS
+SELECT orden, linea, k, asiento_id, true AS viva
+FROM asiento_vivo
+UNION ALL
+SELECT l.orden, l.linea, g.k, x.asiento_id, false
+FROM linea_muerta l
+CROSS JOIN LATERAL generate_series(1, l.cantidad) AS g(k)
+JOIN libre x ON x.partido_id = l.partido_id AND x.categoria_id = l.categoria_id AND x.rk = l.nv - l.desde - g.k + 1
+WHERE l.reusa
+UNION ALL
+SELECT r.orden, r.linea, g.k, x.asiento_id, false
+FROM (SELECT l.*, sum(l.cantidad) OVER (PARTITION BY l.partido_id, l.categoria_id ORDER BY l.fecha_hora, l.orden, l.linea) - l.cantidad AS desde_libre
+      FROM linea_muerta l
+      WHERE NOT l.reusa) r
+CROSS JOIN LATERAL generate_series(1, r.cantidad) AS g(k)
+JOIN libre x ON x.partido_id = r.partido_id AND x.categoria_id = r.categoria_id AND x.rk = x.n - r.desde_libre - g.k + 1;
+
+CREATE INDEX ON asiento_linea (asiento_id);
+ANALYZE asiento_linea;
 
 DO $$
 BEGIN
     IF (SELECT count(*) FROM asiento_linea) <> (SELECT sum(cantidad) FROM plan_linea) THEN
         RAISE EXCEPTION 'No alcanzan los asientos disponibles: % de % boletos', (SELECT count(*) FROM asiento_linea), (SELECT sum(cantidad) FROM plan_linea);
     END IF;
-    IF (SELECT count(DISTINCT asiento_id) FROM asiento_linea) <> (SELECT count(*) FROM asiento_linea) THEN
-        RAISE EXCEPTION 'Un asiento quedó en dos líneas del relleno';
+    IF EXISTS (SELECT 1 FROM asiento_linea GROUP BY asiento_id, viva HAVING count(*) > 1) THEN
+        RAISE EXCEPTION 'Un asiento quedó en dos líneas vivas o en dos líneas muertas del relleno';
+    END IF;
+    IF EXISTS (SELECT 1 FROM linea_muerta l
+               CROSS JOIN LATERAL generate_series(1, l.cantidad) AS g(k)
+               JOIN asiento_vivo a ON a.partido_id = l.partido_id AND a.categoria_id = l.categoria_id AND a.rk = l.nv - l.desde - g.k + 1
+               WHERE l.reusa AND a.fecha_hora <= l.fecha_hora + interval '1 hour') THEN
+        RAISE EXCEPTION 'Un asiento liberado se volvió a vender antes de cerrarse la orden que lo tenía';
+    END IF;
+    IF EXISTS (SELECT 1 FROM asiento_linea m JOIN asiento_vivo a ON a.asiento_id = m.asiento_id
+               JOIN linea_muerta l ON l.orden = m.orden AND l.linea = m.linea
+               WHERE NOT m.viva AND NOT l.reusa) THEN
+        RAISE EXCEPTION 'Una orden muerta del margen libre tomó un asiento vendido';
     END IF;
 END;
 $$;
@@ -139,7 +191,7 @@ SELECT setval(pg_get_serial_sequence('detalle_orden', 'detalle_orden_id'), (SELE
 SELECT setval(pg_get_serial_sequence('transaccion', 'transaccion_id'), (SELECT max(transaccion_id) FROM transaccion));
 SELECT setval(pg_get_serial_sequence('boleto', 'boleto_id'), (SELECT max(boleto_id) FROM boleto));
 
-DROP TABLE quitado, base, libre, linea_rango, asiento_linea, total_orden, plan_orden, plan_linea, plan_pago;
+DROP TABLE quitado, base, libre, linea_rango, asiento_vivo, vendido_pc, linea_muerta, asiento_linea, total_orden, plan_orden, plan_linea, plan_pago;
 
 COMMIT;
 

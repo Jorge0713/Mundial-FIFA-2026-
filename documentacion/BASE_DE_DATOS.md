@@ -52,7 +52,7 @@ Los seeds **no se editan a mano**: los genera `scraper/scrapear.js` (Node 18+) y
 | Origen | Datos |
 |---|---|
 | API de la FIFA (`api.fifa.com/api/v3`, competición 17, temporada 285023) | Selecciones, grupos, convocatorias, cuerpo técnico, estadios y ciudades, calendario de los 104 partidos (`partido_id` = número de partido, M1 a M104), formaciones, cronologías (eventos), árbitros y su rol, alineaciones. |
-| FIFA Data Hub (`fdh-api.fifa.com`) | Estadísticas por equipo y partido (32), posesión, goles esperados y los power rankings de cada jugador. |
+| FIFA Data Hub (`fdh-api.fifa.com`) | Estadísticas por equipo y partido (39), posesión, goles esperados y los power rankings de cada jugador. |
 | `scraper/fuentes/*.json` (scrapeados con navegador, con fuente y fecha dentro de cada archivo) | `estadios.json` (capacidad, dirección), `catalogos.json` (tipos de boleto, categorías, amenidades, fases de venta, métodos de pago), `bloques.json` y `filas.json` (mapas oficiales de bloques y filas), `precios.json` (fórmula de precios), `premios.json` (premios del torneo), `cuentas.json` y `venta.json` (reparto de la venta simulada). |
 | Generados con semilla fija | `cuenta` (compradores inventados), `bloque_categoria` en parte (el reparto de suites entre las 5 categorías de hospitalidad es inventado), `asiento`, `orden`, `detalle_orden`, `transaccion`, `boleto` y `movimiento`. |
 
@@ -490,7 +490,7 @@ Convenciones: ids `serial` (secuencia, `nextval` como default); los seeds insert
 
 #### 4.1.1 `pais`
 
-**Qué guarda.** Países, con código de 3 letras. Incluye los 48 de las selecciones y los países de nacionalidad de árbitros y cuerpo técnico (75 en total; 27 no tienen selección). **Contexto.** Se relaciona con `anfitrion` (los 3 países sede), `cuerpo_tecnico.pais_id` y `arbitro.pais_id`. `seleccion` no tiene `pais_id`: se enlaza por `codigo` (la función `paquete_completo` lo usa para saber si una selección es anfitriona). Datos de la API de la FIFA. **Filas:** 75.
+**Qué guarda.** Las 211 asociaciones miembro de la FIFA, con su código FIFA de 3 letras y su nombre en español. Ahí están los 48 de las selecciones y todas las nacionalidades de árbitros y cuerpo técnico. La lista de miembros está en `scraper/fuentes/miembros_fifa.json` (con su fuente); el nombre sale del catálogo `/countries` de la API de la FIFA, que trae 235 entradas porque incluye países que ya no existen (Unión Soviética, Yugoslavia) y territorios que no son miembros (Martinica, Mónaco), y esos se dejan fuera. **Contexto.** Se relaciona con `anfitrion` (los 3 países sede), `cuerpo_tecnico.pais_id` y `arbitro.pais_id`. `seleccion` no tiene `pais_id`: se enlaza por `codigo` (la función `paquete_completo` lo usa para saber si una selección es anfitriona). Datos de la API de la FIFA. **Filas:** 211.
 
 | Columna | Tipo | Nulo | Default | Llave | Descripción |
 |---|---|---|---|---|---|
@@ -614,7 +614,7 @@ Ejemplo: `(6, 'Levi''s Stadium', 'Estadio de la Bahía de San Francisco', 68500,
 |---|---|---|---|---|---|
 | personal_seleccion_id | serial | No | nextval | PK | Identificador. |
 | nombre | varchar(100) | No | | | Nombre(s). Se guarda normal; la función `nombre_fifa` pone el apellido en mayúsculas al consultar. |
-| apellido | varchar(100) | Sí | | | Apellido; nulo si la persona se conoce con un solo nombre. |
+| apellido | varchar(100) | Sí | | | Apellido. Nunca queda nulo: los 26 que la FIFA registra con un solo nombre (Alisson, Casemiro, Gavi, Rodri, Pedri...) llevan los apellidos de su nombre completo, tomados de `scraper/fuentes/apellidos.json` con su fuente; el `nombre` se queda como lo registra la FIFA. |
 | fecha_nacimiento | date | No | | | Fecha de nacimiento. |
 | seleccion_id | integer | No | | FK→seleccion | Selección que lo convoca. |
 
@@ -727,7 +727,7 @@ Ejemplo: `(3, 6, 10)` (partido 3, selección 6, 4-4-2).
 
 #### 4.1.17 `estadistica`
 
-**Qué guarda.** Catálogo de 32 estadísticas del FIFA Data Hub (Posesión, Goles dentro del área, Remates, Remates dentro del área, Goles esperados, Internadas por carril, Líneas de pase, Rupturas de línea, Faltas recibidas, Pases, Centros, etc.). Son las de la pestaña Estadísticas del centro de partidos que no salen de la cronología ni de otra estadística, más remates de cabeza y goles esperados. No se guardan (se calculan): asistencias y tarjetas amarillas (eventos de jugadores en la cronología), goles fuera del área (goles de sus jugadores menos goles dentro) y remates fuera del área (remates menos remates dentro). **Contexto.** `estadistica_partido.estadistica_id`. **Filas:** 32.
+**Qué guarda.** Catálogo de 39 estadísticas del FIFA Data Hub (Posesión, Goles dentro del área, Remates, Remates dentro del área, Goles esperados, Internadas por carril, Líneas de pase, Rupturas de línea, Faltas recibidas y cometidas, Pases, Centros, Paradas, etc.). Son las de la pestaña Estadísticas del centro de partidos que no salen de la cronología ni de otra estadística, más remates de cabeza y goles esperados, y 7 más que completan las pestañas Distribución, Defensa, Disciplina y Portería de Estadísticas del Equipo del torneo (presiones defensivas directas, tiempo de recuperación del balón, cambios de orientación intentados, faltas cometidas, paradas y acciones del portero dentro y fuera del área). No se guardan (se calculan): asistencias y tarjetas amarillas (eventos de jugadores en la cronología), goles fuera del área (goles de sus jugadores menos goles dentro) y remates fuera del área (remates menos remates dentro). **Contexto.** `estadistica_partido.estadistica_id`. **Filas:** 39.
 
 | Columna | Tipo | Nulo | Default | Llave | Descripción |
 |---|---|---|---|---|---|
@@ -740,7 +740,7 @@ Ejemplo: `(1, 'Posesión')`.
 
 #### 4.1.18 `estadistica_partido`
 
-**Qué guarda.** El valor de una estadística de una selección en un partido. **Contexto.** Datos del FIFA Data Hub (`/v1/stats/match/{id}/teams.json`). El M16 no trae las de seguimiento y esas filas no existen. La posesión se guarda en porcentaje y no suma 100: la FIFA deja aparte el balón disputado (`estadisticas_partido` lo muestra como "En disputa"). Las estadísticas que se pueden contar de la cronología (goles, encajados, autogoles, rojas, fueras de juego, córners, penales marcados, asistencias y amarillas) no se guardan, ni las que salen de restar otras dos (goles y remates fuera del área): las calcula `valores_partido`. **Filas:** 6,622.
+**Qué guarda.** El valor de una estadística de una selección en un partido. **Contexto.** Datos del FIFA Data Hub (`/v1/stats/match/{id}/teams.json`). El M16 no trae las de seguimiento y esas filas no existen. La posesión se guarda en porcentaje y no suma 100: la FIFA deja aparte el balón disputado (`estadisticas_partido` lo muestra como "En disputa"). Las estadísticas que se pueden contar de la cronología (goles, encajados, autogoles, rojas, fueras de juego, córners, penales marcados, asistencias y amarillas) no se guardan, ni las que salen de restar otras dos (goles y remates fuera del área): las calcula `valores_partido`. **Filas:** 8,068.
 
 | Columna | Tipo | Nulo | Default | Llave | Descripción |
 |---|---|---|---|---|---|

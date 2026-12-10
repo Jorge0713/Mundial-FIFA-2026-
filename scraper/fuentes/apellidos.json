@@ -1,0 +1,33 @@
+{
+  "_fuentes": {
+    "apellidos": "La API de la FIFA registra a estas 26 personas con un solo nombre (PlayerName o Alias: ALISSON, CASEMIRO, GAVI...) y personal_seleccion.apellido quedaba nulo. El nombre se deja como lo registra la FIFA y el apellido son los apellidos del nombre completo de cada uno, sin repetir el que ya es su nombre FIFA (Bremer: Silva Nascimento; Taffarel: Mergen). La llave es el IdPlayer o IdCoach de la FIFA. Nombre completo según la Wikipedia en inglés (campo Full name del infobox), consultada el 10/12/2026, comparando la fecha de nacimiento con la de la FIFA; Bubista sale del propio campo Name de la API (Pedro Leitão Brito). Danilo: la Wikipedia da 15 o 16/07/1991 y la FIFA 15/07/1991; el nombre completo coincide."
+  },
+  "apellidos": {
+    "308370": { "completo": "Alisson Ramsés Becker", "apellido": "Becker", "fuente": "https://en.wikipedia.org/wiki/Alisson_Becker" },
+    "332946": { "completo": "Marcos Aoás Corrêa", "apellido": "Aoás Corrêa", "fuente": "https://en.wikipedia.org/wiki/Marquinhos" },
+    "308386": { "completo": "Carlos Henrique Casimiro", "apellido": "Casimiro", "fuente": "https://en.wikipedia.org/wiki/Casemiro" },
+    "433872": { "completo": "Raphael Dias Belloli", "apellido": "Dias Belloli", "fuente": "https://en.wikipedia.org/wiki/Raphinha" },
+    "396315": { "completo": "Weverton Pereira da Silva", "apellido": "Pereira da Silva", "fuente": "https://en.wikipedia.org/wiki/Weverton_(footballer,_born_1987)" },
+    "335656": { "completo": "Danilo Luiz da Silva", "apellido": "da Silva", "fuente": "https://en.wikipedia.org/wiki/Danilo_(footballer,_born_July_1991)" },
+    "431889": { "completo": "Gleison Bremer Silva Nascimento", "apellido": "Silva Nascimento", "fuente": "https://en.wikipedia.org/wiki/Gleison_Bremer" },
+    "394456": { "completo": "Fábio Henrique Tavares", "apellido": "Tavares", "fuente": "https://en.wikipedia.org/wiki/Fabinho_(footballer,_born_1993)" },
+    "463746": { "completo": "Endrick Felipe Moreira de Sousa Pessoa", "apellido": "Moreira de Sousa Pessoa", "fuente": "https://en.wikipedia.org/wiki/Endrick" },
+    "395427": { "completo": "Ederson Santana de Moraes", "apellido": "Santana de Moraes", "fuente": "https://en.wikipedia.org/wiki/Ederson_(footballer,_born_1993)" },
+    "475036": { "completo": "Rayan Vitor Simplício Rocha", "apellido": "Simplício Rocha", "fuente": "https://en.wikipedia.org/wiki/Rayan_(footballer,_born_2006)" },
+    "185324": { "completo": "Juan Silveira dos Santos", "apellido": "Silveira dos Santos", "fuente": "https://en.wikipedia.org/wiki/Juan_(footballer,_born_1979)" },
+    "63514": { "completo": "Cláudio André Mergen Taffarel", "apellido": "Mergen", "fuente": "https://en.wikipedia.org/wiki/Cl%C3%A1udio_Taffarel" },
+    "495046": { "completo": "Maurício Magalhães Prado", "apellido": "Magalhães Prado", "fuente": "https://en.wikipedia.org/wiki/Maur%C3%ADcio_(footballer,_born_2001)" },
+    "363863": { "completo": "Mahmoud Ahmed Ibrahim Hassan", "apellido": "Hassan", "fuente": "https://en.wikipedia.org/wiki/Tr%C3%A9z%C3%A9guet_(Egyptian_footballer)" },
+    "433461": { "completo": "Ahmed Mostafa Mohamed Sayed", "apellido": "Sayed", "fuente": "https://en.wikipedia.org/wiki/Zizo" },
+    "447866": { "completo": "Pablo Martín Páez Gavira", "apellido": "Páez Gavira", "fuente": "https://en.wikipedia.org/wiki/Gavi_(footballer)" },
+    "411375": { "completo": "Rodrigo Hernández Cascante", "apellido": "Hernández Cascante", "fuente": "https://en.wikipedia.org/wiki/Rodri" },
+    "423646": { "completo": "Pedro González López", "apellido": "González López", "fuente": "https://en.wikipedia.org/wiki/Pedri" },
+    "364752": { "completo": "Josimar José Évora Dias", "apellido": "Évora Dias", "fuente": "https://en.wikipedia.org/wiki/Vozinha" },
+    "297266": { "completo": "Ianique dos Santos Tavares", "apellido": "dos Santos Tavares", "fuente": "https://en.wikipedia.org/wiki/Stopira" },
+    "214785": { "completo": "Pedro Leitão Brito", "apellido": "Leitão Brito", "fuente": "API de la FIFA, /teams/43850/squad (campo Name del técnico)" },
+    "441149": { "completo": "Vítor Machado Ferreira", "apellido": "Machado Ferreira", "fuente": "https://en.wikipedia.org/wiki/Vitinha" },
+    "297279": { "completo": "Héldon Augusto Almeida Ramos", "apellido": "Almeida Ramos", "fuente": "https://en.wikipedia.org/wiki/Heldon_Ramos" },
+    "182194": { "completo": "Ricardo Alexandre Martins Soares Pereira", "apellido": "Martins Soares Pereira", "fuente": "https://en.wikipedia.org/wiki/Ricardo_(footballer,_born_1976)" },
+    "318897": { "completo": "Henrique Hilário Meireles Alves Sampaio", "apellido": "Meireles Alves Sampaio", "fuente": "https://en.wikipedia.org/wiki/Hil%C3%A1rio_(footballer,_born_1975)" }
+  }
+}

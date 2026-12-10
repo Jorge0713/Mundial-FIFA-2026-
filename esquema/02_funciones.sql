@@ -140,7 +140,9 @@ AS $$
             count(*) FILTER (WHERE e.nombre = 'Segunda tarjeta amarilla' AND ps.seleccion_id = x.sel)
           + count(*) FILTER (WHERE e.nombre = 'Tarjeta roja' AND ps.seleccion_id = x.sel AND j.personal_seleccion_id IS NOT NULL) AS rojas,
             count(*) FILTER (WHERE e.nombre = 'Fuera de juego' AND ps.seleccion_id = x.sel) AS fueras,
-            count(*) FILTER (WHERE e.nombre = 'Saque de esquina' AND ps.seleccion_id = x.sel) AS corners
+            count(*) FILTER (WHERE e.nombre = 'Saque de esquina' AND ps.seleccion_id = x.sel) AS corners,
+            count(*) FILTER (WHERE e.nombre = 'Asistencia' AND ps.seleccion_id = x.sel) AS asistencias,
+            count(*) FILTER (WHERE e.nombre = 'Tarjeta amarilla' AND ps.seleccion_id = x.sel AND j.personal_seleccion_id IS NOT NULL) AS amarillas
         FROM cronologia c
         JOIN evento e ON e.evento_id = c.evento_id
         JOIN personal_seleccion ps ON ps.personal_seleccion_id = c.entra_id
@@ -149,9 +151,27 @@ AS $$
     ) t
     CROSS JOIN LATERAL (VALUES
         ('Goles', t.goles), ('Encajados', t.encajados), ('Autogoles', t.autogoles), ('Penales marcados', t.penales),
-        ('Tarjetas rojas', t.rojas), ('Fueras de juego', t.fueras), ('Saques de esquina', t.corners)
+        ('Tarjetas rojas', t.rojas), ('Fueras de juego', t.fueras), ('Saques de esquina', t.corners),
+        ('Asistencias', t.asistencias), ('Tarjetas amarillas', t.amarillas)
     ) y(nombre, valor)
-    WHERE p.partido_id = p_partido_id AND x.sel IS NOT NULL;
+    WHERE p.partido_id = p_partido_id AND x.sel IS NOT NULL
+    UNION ALL
+    SELECT x.sel, y.nombre, y.valor
+    FROM partido p
+    CROSS JOIN LATERAL (VALUES (p.local_id), (p.visitante_id)) x(sel)
+    CROSS JOIN LATERAL (
+        SELECT (SELECT count(*) FROM cronologia c JOIN evento ev ON ev.evento_id = c.evento_id
+                JOIN personal_seleccion ps ON ps.personal_seleccion_id = c.entra_id
+                WHERE c.partido_id = p.partido_id AND c.periodo <> 'tanda_penales'
+                  AND ev.nombre IN ('Gol', 'Gol de penal') AND ps.seleccion_id = x.sel)
+             - max(ep.valor) FILTER (WHERE e.nombre = 'Goles dentro del área') AS goles_fuera,
+               max(ep.valor) FILTER (WHERE e.nombre = 'Remates') - max(ep.valor) FILTER (WHERE e.nombre = 'Remates dentro del área') AS remates_fuera
+        FROM estadistica_partido ep
+        JOIN estadistica e ON e.estadistica_id = ep.estadistica_id
+        WHERE ep.partido_id = p.partido_id AND ep.seleccion_id = x.sel
+    ) t
+    CROSS JOIN LATERAL (VALUES ('Goles fuera del área', t.goles_fuera), ('Remates fuera del área', t.remates_fuera)) y(nombre, valor)
+    WHERE p.partido_id = p_partido_id AND x.sel IS NOT NULL AND y.valor IS NOT NULL;
 $$;
 
 CREATE FUNCTION estadisticas_partido(p_partido_id integer)
@@ -478,12 +498,14 @@ AS $$
     suma AS (
         SELECT s.nombre AS equipo,
                (SELECT sum(goles_seleccion(j.partido_id, j.seleccion_id)) FROM jugado j WHERE j.seleccion_id = s.seleccion_id)::bigint AS goles,
-               sum(ep.valor) FILTER (WHERE e.nombre = 'Asistencias') AS asistencias,
+               (SELECT count(*) FROM cronologia c JOIN evento ev ON ev.evento_id = c.evento_id
+                JOIN personal_seleccion ps ON ps.personal_seleccion_id = c.entra_id
+                WHERE ev.nombre = 'Asistencia' AND ps.seleccion_id = s.seleccion_id AND c.periodo <> 'tanda_penales')::numeric AS asistencias,
                sum(ep.valor) FILTER (WHERE e.nombre = 'Remates') AS remates,
                sum(ep.valor) FILTER (WHERE e.nombre = 'Remates a puerta') AS remates_a_puerta,
                sum(ep.valor) FILTER (WHERE e.nombre = 'Remates fallidos') AS tiros_fuera,
                sum(ep.valor) FILTER (WHERE e.nombre = 'Remates dentro del área') AS tiros_dentro_area,
-               sum(ep.valor) FILTER (WHERE e.nombre = 'Remates fuera del área') AS tiros_fuera_area,
+               sum(ep.valor) FILTER (WHERE e.nombre = 'Remates') - sum(ep.valor) FILTER (WHERE e.nombre = 'Remates dentro del área') AS tiros_fuera_area,
                sum(ep.valor) FILTER (WHERE e.nombre = 'Remates de cabeza') AS remates_de_cabeza,
                sum(ep.valor) FILTER (WHERE e.nombre = 'Goles esperados') AS goles_esperados
         FROM seleccion s

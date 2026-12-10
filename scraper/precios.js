@@ -3,7 +3,9 @@
 // equipo; hospitalidad Single Match, Venue Series y Follow My Team. Cada tipo es de un solo lado. Un paquete no
 // tiene precio propio: cuesta la suma de sus partidos. Lo usa scrapear.js.
 
-const redondea = (v, paso) => Math.round(v / paso) * paso;
+// Redondeo al múltiplo de paso, a la mitad hacia arriba. Antes se quitan los errores de los decimales binarios
+// (1000 × 0.69 × 1.25 da 862.4999…, que debe redondear a 865 y no a 860)
+const redondea = (v, paso) => Math.round(Number((v / paso).toFixed(9))) * paso;
 const NIVELES = ['Pitchside Lounge', 'VIP', 'Trophy Lounge', 'Champions Club', 'FIFA Pavilion'];
 const FASES_PAQUETE = ['Sorteo preferente de Visa', 'Sorteo anticipado'];
 const CATS_PAQUETE = ['Categoría 1', 'Categoría 2', 'Categoría 3'];
