@@ -90,6 +90,7 @@ scraper/        scrapear.js (regenera los seeds), venta.js, precios.js, cuentas.
                 fuentes/ (JSON con catálogos, precios, estadios, bloques y parámetros de la venta)
 pruebas/        validaciones.sql (93 reglas), casos_venta.md (36 compras de prueba)
 consultas/      consultas de ejemplo (resumen de una orden, clasificación de grupos)
+scripts/        generar_dump.ps1 (dump y USB en Windows), restaurar_ubuntu.sh (restaurar en Ubuntu)
 documentacion/  BASE_DE_DATOS.md (cada tabla con su diccionario de datos), diagrama_relacional.png,
                 TRIGGERS.md, VENTA_EXAMEN.md, DUMP_Y_RESTAURAR.md (pg_dump a otra PC con Windows),
                 DUMP_UBUNTU.md (pg_dump de Windows a una PC con Ubuntu)
