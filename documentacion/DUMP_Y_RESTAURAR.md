@@ -25,7 +25,7 @@ El script:
 2. Revisa que el servidor responda en el puerto 5432 y pide la contraseña de `postgres`, la que se puso al instalar PostgreSQL.
 3. Crea la base. Si ya existe, pregunta antes de borrarla.
 4. Restaura el dump, de 5 a 15 minutos.
-5. Revisa los totales: 104 partidos, 4,256,968 cuentas, 1,469,119 órdenes, 6,028,257 detalles y 5,724,550 boletos.
+5. Revisa los totales: 104 partidos, 4,256,968 cuentas, 1,530,274 órdenes, 6,028,542 detalles y 5,724,550 boletos.
 6. Corre `04_quitar_funciones.sql` y muestra las 11 funciones y los 9 triggers que quedan.
 7. Pregunta si quieres probar una venta, que se deshace sola.
 
@@ -35,7 +35,7 @@ Si PostgreSQL usa otro puerto, agrega `-Puerto 5433` al comando. Si algo falla, 
 
 | Archivo | Qué es | Peso |
 |---|---|---|
-| `mundial_venta.dump` | La base completa, comprimida | unos 350 MB |
+| `mundial.dump` | La base completa, comprimida | unos 350 MB |
 | `esquema/04_quitar_funciones.sql` | Deja la base como la pide el profe: sin procedimientos ni funciones de consulta, con los triggers | 2 KB |
 | `consultas/vender_boleto.sql` | La función de venta de ejemplo ([VENTA_EXAMEN.md](VENTA_EXAMEN.md)) | 5 KB |
 
@@ -53,7 +53,7 @@ Los triggers empiezan a revisar desde la primera venta nueva. Las secuencias tam
 
 ## Parte 1. En tu máquina: generar el dump
 
-Ya hay un dump probado de la versión final: `C:\Users\jorge\Mundial\mundial_venta.dump` (10/12/2026, 371 MB). Se restauró en una base aparte: 104 partidos, 4,256,968 cuentas, 1,469,119 órdenes, 6,028,257 detalles y 5,724,550 boletos. Después de `04_quitar_funciones.sql` quedaron 11 funciones y 9 triggers, y `vender_boleto` vendió. Si la base no ha cambiado desde entonces, puedes llevar ese y saltarte esta parte.
+Ya hay un dump de la versión final: `C:\Users\jorge\Mundial\mundial.dump` (11/12/2026, 361 MB, 38 tablas con datos). Trae 104 partidos, 4,256,968 cuentas, 1,530,274 órdenes, 6,028,542 detalles y 5,724,550 boletos. Si la base no ha cambiado desde entonces, puedes llevar ese y saltarte esta parte.
 
 **1. Abre PowerShell y deja `psql` y `pg_dump` a la mano.** Ajusta la ruta si tu versión no es la 18.
 
@@ -61,7 +61,7 @@ Ya hay un dump probado de la versión final: `C:\Users\jorge\Mundial\mundial_ven
 $env:PGCLIENTENCODING = "UTF8"; $env:Path += ";C:\Program Files\PostgreSQL\18\bin"
 ```
 
-**2. Revisa que la base esté completa.** Debe dar 1469119 órdenes:
+**2. Revisa que la base esté completa.** Debe dar 1530274 órdenes:
 
 ```powershell
 psql -U postgres -d mundial_venta -c "SELECT count(*) FROM orden"
@@ -70,7 +70,7 @@ psql -U postgres -d mundial_venta -c "SELECT count(*) FROM orden"
 **3. Genera el dump.** Te pide la contraseña de `postgres`. Tarda unos 3 a 6 minutos.
 
 ```powershell
-pg_dump -U postgres -Fc --no-owner --no-privileges -f mundial_venta.dump mundial_venta
+pg_dump -U postgres -Fc --no-owner --no-privileges -f mundial.dump mundial_venta
 ```
 
 - `-Fc`: formato comprimido de PostgreSQL. Se restaura con `pg_restore`, no con `psql`.
@@ -80,10 +80,10 @@ pg_dump -U postgres -Fc --no-owner --no-privileges -f mundial_venta.dump mundial
 **4. Revisa que el dump sirve.** Esto lista su contenido sin restaurar nada; deben salir las 38 tablas:
 
 ```powershell
-pg_restore -l mundial_venta.dump | Select-String "TABLE DATA" | Measure-Object
+pg_restore -l mundial.dump | Select-String "TABLE DATA" | Measure-Object
 ```
 
-**5. Copia a la USB** `mundial_venta.dump`, `esquema/04_quitar_funciones.sql` y `consultas/vender_boleto.sql`.
+**5. Copia a la USB** `mundial.dump`, `esquema/04_quitar_funciones.sql` y `consultas/vender_boleto.sql`.
 
 No uses los dumps viejos de la carpeta `Mundial` (`mundial_venta_precio.dump`, por ejemplo): son de antes de las correcciones del 08/12/2026.
 
@@ -117,7 +117,7 @@ createdb -U postgres -E UTF8 -T template0 mundial_venta
 **4. Restaura.** `-j 4` usa 4 procesos en paralelo; si la máquina es lenta, quítalo.
 
 ```powershell
-pg_restore -U postgres -d mundial_venta --no-owner --no-privileges -j 4 mundial_venta.dump
+pg_restore -U postgres -d mundial_venta --no-owner --no-privileges -j 4 mundial.dump
 ```
 
 Si al final dice `errors ignored on restore: N`, revisa los mensajes. Los avisos de parámetros desconocidos (`transaction_timeout`, por ejemplo) solo pasan en versiones más viejas y no afectan.
@@ -132,9 +132,9 @@ Debe dar:
 
 | partidos | cuentas | ordenes | detalles | boletos |
 |---:|---:|---:|---:|---:|
-| 104 | 4256968 | 1469119 | 6028257 | 5724550 |
+| 104 | 4256968 | 1530274 | 6028542 | 5724550 |
 
-**6. (Opcional) Corre las validaciones antes de quitar funciones.** Necesitas el repo en esa máquina. Son 93 reglas, tardan unos 8 minutos y todas deben dar 0. Después del paso 7, una regla falla porque usa `validar_bloques_partido`.
+**6. (Opcional) Corre las validaciones antes de quitar funciones.** Necesitas el repo en esa máquina. Son 98 reglas, tardan unos 8 minutos y todas deben dar 0. Después del paso 7, una regla falla porque usa `validar_bloques_partido`.
 
 ```powershell
 psql -U postgres -d mundial_venta -f pruebas/validaciones.sql

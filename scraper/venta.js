@@ -148,8 +148,29 @@ function generarOrdenes(V, partidos, fases, cuentas, anfitriones, metodos) {
     }
     throw new Error('No encontré una cuenta libre mayor de edad');
   };
-  const cuentaCualquiera = ms => {
-    for (;;) { const id = cuentas[Math.floor(azar() * cuentas.length)][0]; if (mayorEn(id, ms)) { usadas.add(id); return id; } }
+  // Boleto de equipo (centro de ayuda de boletos de la FIFA): solo el de una selección por cuenta, y antes del sorteo
+  // final (preventa Visa y sorteo anticipado, las fases del Boleto de equipo) no se combina con Boleto de estadio ni
+  // con individuales de fase de grupos. Cada cuenta guarda su selección y su lado ('equipo' o 'grupos') en esas fases
+  const equipoDe = new Map(), ladoDe = new Map();
+  const ANTES_SORTEO = [VISA, ANT];
+  const ladoLinea = l => !ANTES_SORTEO.includes(l.fase) ? null : l.tipo === 'equipo' ? 'equipo'
+    : l.tipo === 'estadio' || (l.tipo === 'individual' && porNum.get(l.partidos[0]).ronda === 'Fase de grupos') ? 'grupos' : null;
+  const ladoOrden = lineas => { const s = new Set(lineas.map(ladoLinea).filter(Boolean)); return s.size > 1 ? 'choque' : [...s][0]; };
+  // Un partido por día (centro de ayuda de boletos de la FIFA: «one match per day»; decisión del usuario, 11/12/2026):
+  // una cuenta no tiene boletos normales de dos partidos distintos el mismo día. La hospitalidad no cuenta. Cada cuenta
+  // guarda día → partido de todas sus órdenes, también las que expiran o se cancelan
+  const diaDe = n => new Date(porNum.get(n).inicio).toISOString().slice(0, 10);
+  const diasDe = new Map();
+  const diasOrden = lineas => {
+    const m = new Map();
+    for (const l of lineas) if (!l.hosp) for (const n of l.partidos) { const d = diaDe(n); if (m.has(d) && m.get(d) !== n) return null; m.set(d, n); }
+    return m;
+  };
+  const diasLibres = (id, dias) => { const t = diasDe.get(id); if (!t || !dias) return true; for (const [d, n] of dias) if (t.has(d) && t.get(d) !== n) return false; return true; };
+  const anotaDias = (id, dias) => { if (!dias || !dias.size) return; const t = diasDe.get(id) || diasDe.set(id, new Map()).get(id); for (const [d, n] of dias) t.set(d, n); };
+  const libre = (id, eq, lado, dias) => (!eq || !equipoDe.has(id) || equipoDe.get(id) === eq) && (!lado || !ladoDe.has(id) || ladoDe.get(id) === lado) && diasLibres(id, dias);
+  const cuentaCualquiera = (ms, eq, lado, dias) => {
+    for (;;) { const id = cuentas[Math.floor(azar() * cuentas.length)][0]; if (mayorEn(id, ms) && libre(id, eq, lado, dias)) { usadas.add(id); return id; } }
   };
   const fechaEn = lineas => {
     const [desde, hasta] = ventana(lineas);
@@ -184,9 +205,9 @@ function generarOrdenes(V, partidos, fases, cuentas, anfitriones, metodos) {
     c('eeuu', 'Paquetes', 'Boleto de equipo Estados Unidos Cat 1, 1 persona, preventa Visa', [equipo('EE. UU.', C1, VISA, 1)]),
     c('toronto', 'Paquetes', 'Boleto de estadio Toronto Cat 2, 1 persona', [estadio('TOR', C2, ANT, 1)]),
     c('cdmx', 'Paquetes', 'Boleto de estadio Ciudad de México Cat 1, 1 persona, preventa Visa', [estadio('CDMX', C1, VISA, 1)]),
-    c('francia_brasil', 'Paquetes', 'Dos boletos de equipo en una orden: Francia Cat 1 y Brasil Cat 2', [equipo('Francia', C1, ANT, 1), equipo('Brasil', C2, ANT, 1)]),
+    c('francia', 'Paquetes', 'Boleto de equipo Francia en dos categorías: 1 persona Cat 1 y 1 persona Cat 2 (la FIFA solo vende el de una selección)', [equipo('Francia', C1, ANT, 1), equipo('Francia', C2, ANT, 1)]),
     c('japon', 'Paquetes', 'Boleto de equipo Japón y un boleto individual de dieciseisavos', [equipo('Japón', C2, ANT, 1), ind(deRonda(R32, 5), C3, ANT, 1)]),
-    c('estadio_individual', 'Paquetes', 'Boleto de estadio Seattle y un boleto individual en Houston', [estadio('SEA', C3, ANT, 1), ind(en('HOU', 2), C2, ANT, 2)]),
+    c('estadio_individual', 'Paquetes', 'Boleto de estadio Seattle y dos boletos individuales en Houston', [estadio('SEA', C3, ANT, 1), ind(en('HOU', 2), C2, ANT, 2)]),
     c('pitchside', 'Hospitalidad', 'Single Match Pitchside Lounge en Miami, 2 personas', [single(en('MIA', 0), 'Pitchside Lounge', 2)]),
     c('venue_ny', 'Hospitalidad', 'Venue Series Nueva York/Nueva Jersey con la final, FIFA Pavilion, 1 persona', [venue('NY', 'FIFA Pavilion', 1)]),
     c('dos_single', 'Hospitalidad', 'Dos Single Match en una orden: Los Ángeles y San Francisco, VIP, 1 persona', [single(en('LA', 0), 'VIP', 1), single(en('SF', 1), 'VIP', 1)]),
@@ -214,6 +235,7 @@ function generarOrdenes(V, partidos, fases, cuentas, anfitriones, metodos) {
   const compartidas = new Map();
   for (const caso of casos) {
     if (!unLado(caso.lineas)) throw new Error('El caso mezcla hospitalidad y boletos normales: ' + caso.desc);
+    if (boletosDe(caso.lineas) > V.relleno.max_asientos_orden) throw new Error('El caso pasa de ' + V.relleno.max_asientos_orden + ' asientos: ' + caso.desc);
     const mapa = muere(caso.pagos) ? muerta : libres;
     if (!cabe(caso.lineas, mapa)) throw new Error('No caben los asientos del caso: ' + caso.desc);
     aparta(caso.lineas, mapa);
@@ -233,6 +255,23 @@ function generarOrdenes(V, partidos, fases, cuentas, anfitriones, metodos) {
       cuenta = compartidas.get(caso.compartida);
     } else cuenta = cuentaNueva(ms);
     ordenes.push({ ...caso, caso: casos.indexOf(caso) + 1, cuenta, ms });
+  }
+  for (const o of ordenes) {
+    const lado = ladoOrden(o.lineas);
+    if (lado === 'choque') throw new Error('Boleto de equipo con Boleto de estadio o individuales de grupos antes del sorteo final: ' + o.desc);
+    for (const l of o.lineas)
+      if (l.tipo === 'equipo') {
+        if (!libre(o.cuenta, l.clave)) throw new Error('Cuenta con Boleto de equipo de dos selecciones: ' + o.desc);
+        equipoDe.set(o.cuenta, l.clave);
+      }
+    if (lado) {
+      if (!libre(o.cuenta, null, lado)) throw new Error('Cuenta con Boleto de equipo y boletos de grupos antes del sorteo final: ' + o.desc);
+      ladoDe.set(o.cuenta, lado);
+    }
+    const dias = diasOrden(o.lineas);
+    if (!dias) throw new Error('El caso tiene dos partidos el mismo día: ' + o.desc);
+    if (!diasLibres(o.cuenta, dias)) throw new Error('La cuenta del caso ya tiene otro partido ese día: ' + o.desc);
+    anotaDias(o.cuenta, dias);
   }
   for (const id of compartidas.values()) {
     const suyas = ordenes.filter(o => o.cuenta === id).sort((a, b) => casos.findIndex(x => x.id === a.id) - casos.findIndex(x => x.id === b.id));
@@ -266,15 +305,15 @@ function generarOrdenes(V, partidos, fases, cuentas, anfitriones, metodos) {
     if (!nombresSel.has(selDePais(c[9]))) sinSel.push(c[0]);
   }
   const otrasPeso = selecciones.map(e => [e.nombre, pop(e) ** 2]);
-  const comprador = (p, ms, equipo) => {
+  const comprador = (p, ms, equipo, eq, lado, dias) => {
     const g = pesos(V.compradores.reparto);
     const juegan = [p.local, p.visitante].filter(Boolean);
     const lista = g === 'aficion' ? fans.get(equipo || (juegan.length ? eligePeso(juegan.map(e => [e.nombre, pop(e) + 0.05])) : eligePeso(otrasPeso)))
       : g === 'sede' ? residentes.get(V.compradores.pais_sede[p.paisSede] || p.paisSede)
       : g === 'otras' ? fans.get(eligePeso(otrasPeso)) : sinSel;
     if (lista && lista.length)
-      for (let i = 0; i < 50; i++) { const id = lista[Math.floor(azar() * lista.length)]; if (mayorEn(id, ms)) return id; }
-    return cuentaCualquiera(ms);
+      for (let i = 0; i < 50; i++) { const id = lista[Math.floor(azar() * lista.length)]; if (mayorEn(id, ms) && libre(id, eq, lado, dias)) return id; }
+    return cuentaCualquiera(ms, eq, lado, dias);
   };
 
   // Una orden de relleno: si expira o se cancela toma asientos del margen libre; si no caben, no se hace
@@ -282,7 +321,19 @@ function generarOrdenes(V, partidos, fases, cuentas, anfitriones, metodos) {
   const azarRechazo = generador(V.semilla + 5);
   const cierre = () => { const x = azar(); return x < R.expirada ? 'expirada' : x < R.expirada + R.cancelada ? 'cancelada' : null; };
   const vendidos = { individual: 0, estadio: 0, equipo: 0, 'single match': 0, 'venue series': 0, 'follow my team': 0 };
+  // Tope de asientos por orden (decisión del usuario, 10/12/2026): si se pasa, se quitan los últimos renglones y, si
+  // el paquete solo ya se pasa, se le bajan las personas
+  const ajusta = lineas => {
+    while (boletosDe(lineas) > R.max_asientos_orden && lineas.length > 1) lineas.pop();
+    const l = lineas[0];
+    if (boletosDe(lineas) > R.max_asientos_orden) l.cantidad = Math.floor(R.max_asientos_orden / l.partidos.length);
+    return l.cantidad > 0;
+  };
   const intenta = (lineas, ref, equipo) => {
+    if (!ajusta(lineas)) return 0;
+    if (ladoOrden(lineas) === 'choque') return 0;
+    const dias = diasOrden(lineas);
+    if (!dias) return 0;
     if (new Set(lineas.map(l => l.partidos.map(n => n + '|' + l.categoria)).flat()).size < lineas.reduce((a, l) => a + l.partidos.length, 0)) return 0;
     const [desde, hasta] = ventana(lineas);
     if (desde >= hasta) return 0;
@@ -293,7 +344,12 @@ function generarOrdenes(V, partidos, fases, cuentas, anfitriones, metodos) {
     aparta(lineas, mapa);
     const ms = Math.floor((desde + azar() * (hasta - desde)) / 1000) * 1000;
     const pagos = fin ? (azarRechazo() < R.rechazo_sin_pago ? ['rechazada', fin] : [fin]) : azar() < R.rechazo ? ['rechazada', 'aprobada'] : ['aprobada'];
-    ordenes.push({ id: null, caso: null, grupo: 'Relleno', desc: null, lineas, cuenta: comprador(porNum.get(ref), ms, equipo), ms, pagos });
+    const eq = (lineas.find(l => l.tipo === 'equipo') || {}).clave, lado = ladoOrden(lineas);
+    const cuenta = comprador(porNum.get(ref), ms, equipo, eq, lado, dias);
+    anotaDias(cuenta, dias);
+    if (eq) equipoDe.set(cuenta, eq);
+    if (lado) ladoDe.set(cuenta, lado);
+    ordenes.push({ id: null, caso: null, grupo: 'Relleno', desc: null, lineas, cuenta, ms, pagos });
     if (fin) return 0;
     for (const l of lineas) vendidos[l.tipo] += l.cantidad * l.partidos.length;
     return boletosDe(lineas);
@@ -323,9 +379,10 @@ function generarOrdenes(V, partidos, fases, cuentas, anfitriones, metodos) {
     const [n, cat] = [Number(k.split('|')[0]), k.slice(k.indexOf('|') + 1)];
     return hacer(n, cat, fase, Math.max(1, Math.min(cantidad(max), libres.get(k))));
   };
-  const combina = (lineas, fase) => {
+  const normalElim = escogedor(k => !esHosp(k) && porNum.get(Number(k.split('|')[0])).ronda !== 'Fase de grupos');
+  const combina = (lineas, fase, soloElim) => {
     if (azar() < R.combinadas.paquete_individual)
-      for (let i = 0, n = cantidad(2); i < n; i++) { const k = normal(); if (k) lineas.push(lineaDe(k, fase, R.max_boletos, ind)); }
+      for (let i = 0, n = cantidad(2); i < n; i++) { const k = (soloElim ? normalElim : normal)(); if (k) lineas.push(lineaDe(k, fase, R.max_boletos, ind)); }
     return lineas;
   };
   const cuota = (tipo, arma) => {
@@ -357,7 +414,7 @@ function generarOrdenes(V, partidos, fases, cuentas, anfitriones, metodos) {
   });
   cuota('equipo', () => {
     const e = eligePeso(selecciones.map(x => [x, pop(x)])), fase = elige(FASES_PAQUETE);
-    return intenta(combina([equipo(e.nombre, elige(CATS_PAQUETE), fase, cantidad(R.max_boletos))], fase), deSeleccion(e.nombre)[0], e.nombre);
+    return intenta(combina([equipo(e.nombre, elige(CATS_PAQUETE), fase, cantidad(R.max_boletos))], fase, true), deSeleccion(e.nombre)[0], e.nombre);
   });
   const pesoEstadio = clave => abonoEstadio(E[clave]).reduce((a, n) => a + demanda.get(n), 0) / abonoEstadio(E[clave]).length;
   cuota('estadio', () => {
@@ -450,12 +507,18 @@ function generarOrdenes(V, partidos, fases, cuentas, anfitriones, metodos) {
     if (o.hosp) throw new Error(`Movimiento sobre hospitalidad: ${desc}`);
     const num = o.lineas[ln].partidos[0];
     const inicio = porNum.get(num).inicio;
+    // Tope de reventa (centro de ayuda de boletos de la FIFA): un residente de México y cualquier partido en Toronto se
+    // revenden a lo más al precio original; las reventas de aquí van arriba del precio, así que el que revende no es
+    // residente de México y el partido no es en Toronto
+    const toronto = porNum.get(num).estadio === E.TOR;
     let dueno = o.cuenta, ms = o.pasos[o.pasos.length - 1].ms;
-    for (const [tipo, monto, dias, respuesta] of pasos) {
+    for (const [i, [tipo, monto, dias, respuesta]] of pasos.entries()) {
       ms += dias * DIA;
       if (ms >= inicio - HORA) throw new Error(`Movimiento después del partido: ${desc}`);
+      if (tipo === 'reventa' && (toronto || paisDe.get(dueno) === 'México')) throw new Error(`Reventa arriba del precio en México o Toronto: ${desc}`);
+      const revende = pasos[i + 1] && pasos[i + 1][0] === 'reventa';
       let destino;
-      do destino = cuentaCualquiera(ms); while (destino === dueno);
+      do destino = cuentaCualquiera(ms); while (destino === dueno || (revende && paisDe.get(destino) === 'México'));
       movimientos.push({ movimiento: movimientos.length + 1, desc, orden: o.orden, partido: num, boleto, tipo, monto, fecha: textoFecha(ms), destino, respuesta });
       if (respuesta === 'aceptada') dueno = destino;
     }
@@ -482,6 +545,10 @@ function catalogoOrdenes(ordenes, movimientos) {
     `Venta: ${ordenes.length.toLocaleString('en-US')} órdenes (${ordenes.filter(o => o.estado === 'pagada').length.toLocaleString('en-US')} pagadas, ${ordenes.filter(o => o.lineas[0].hosp).length.toLocaleString('en-US')} de hospitalidad). Aquí solo van los casos explícitos; las demás son relleno al azar con semilla fija.`,
     '',
     '- **Un solo lado**: cada orden es solo de boletos normales (Individual, Boleto de estadio, Boleto de equipo) o solo de hospitalidad (Single Match, Venue Series, Follow My Team).',
+    '- **Boleto de equipo de una sola selección**: la FIFA solo vendía el Boleto de equipo de una selección por persona, así que una cuenta no puede tener (en órdenes pendientes o pagadas) Boletos de equipo de dos selecciones. Lo revisa el trigger de detalle_orden.',
+    '- **Boleto de equipo antes del sorteo final**: en la preventa Visa y el sorteo anticipado (las fases del Boleto de equipo, antes del sorteo final) una cuenta con Boleto de equipo no tiene Boleto de estadio ni individuales de fase de grupos, y al revés; sí puede tener individuales de eliminatoria. Lo revisa el trigger de detalle_orden.',
+    '- **Un partido por día**: la FIFA solo dejaba comprar boletos para un partido por día; una cuenta no tiene (en órdenes pendientes o pagadas) boletos normales de dos partidos distintos el mismo día, ni en la misma orden ni en órdenes distintas. La hospitalidad no cuenta (la FIFA la recomendaba para ver varios partidos el mismo día). Lo revisa el trigger de detalle_orden.',
+    '- **Máximo 10 asientos por orden**: decisión del usuario para que las órdenes sean de tamaño normal; un paquete con muchos partidos va con menos personas (una Venue Series de 9 partidos, con 1).',
     '- **Detalles**: un detalle_orden por asiento con el catalogo_precio de su partido; un paquete crea un detalle por asiento en cada uno de sus partidos.',
     '- **Pagos**: cada intento es una transacción; un rechazo se reintenta con otra tarjeta. Una orden sin pago aprobado expira o se cancela y sus asientos vuelven a estar disponibles.',
     '- **Boletos**: uno por asiento de una orden pagada. Los de hospitalidad no tienen movimientos.',

@@ -12,7 +12,7 @@ Son dos comandos, uno en cada PC. Los scripts hacen los mismos pasos que la vers
 powershell -ExecutionPolicy Bypass -File scripts\generar_dump.ps1 -Destino E:\
 ```
 
-Revisa que la base tenga las 1,469,119 órdenes y genera el dump directo en `E:\mundial`, junto con `04_quitar_funciones.sql`, `vender_boleto.sql` y los scripts de restauración de Windows, Ubuntu y Mac. Si `pg_dump` pide la contraseña, es la de `postgres`. Al terminar, expulsa la USB.
+Revisa que la base tenga las 1,530,274 órdenes y genera el dump directo en `E:\mundial`, junto con `04_quitar_funciones.sql`, `vender_boleto.sql` y los scripts de restauración de Windows, Ubuntu y Mac. Si `pg_dump` pide la contraseña, es la de `postgres`. Al terminar, expulsa la USB.
 
 **2. En Ubuntu**, abre la carpeta `mundial` de la USB, haz clic derecho y elige **Abrir en una terminal**, y escribe:
 
@@ -25,7 +25,7 @@ El script:
 2. Busca en qué puerto está esa versión y la enciende si está apagada.
 3. Crea la base. Si ya existe, pregunta antes de borrarla.
 4. Restaura el dump, de 5 a 15 minutos.
-5. Revisa los totales: 104 partidos, 4,256,968 cuentas, 1,469,119 órdenes, 6,028,257 detalles y 5,724,550 boletos.
+5. Revisa los totales: 104 partidos, 4,256,968 cuentas, 1,530,274 órdenes, 6,028,542 detalles y 5,724,550 boletos.
 6. Corre `04_quitar_funciones.sql` y muestra las 11 funciones y los 9 triggers que quedan.
 7. Pregunta si quieres probar una venta (se deshace sola) y si quieres ponerle contraseña a `postgres` para pgAdmin o DBeaver.
 
@@ -35,7 +35,7 @@ Si algún paso falla, el script se detiene y muestra el error; búscalo en la ta
 
 | Archivo | Qué es | Peso |
 |---|---|---|
-| `mundial_venta.dump` | La base completa, comprimida | unos 375 MB |
+| `mundial.dump` | La base completa, comprimida | unos 375 MB |
 | `04_quitar_funciones.sql` | Quita los procedimientos y las funciones de consulta; deja los 9 triggers y sus 11 funciones | 2 KB |
 | `vender_boleto.sql` | La función de venta de ejemplo ([VENTA_EXAMEN.md](VENTA_EXAMEN.md)) | 5 KB |
 
@@ -64,7 +64,7 @@ $env:PGCLIENTENCODING = "UTF8"; $env:Path += ";C:\Program Files\PostgreSQL\18\bi
 cd C:\Users\jorge\Mundial\Mundial-FIFA-2026-
 ```
 
-**3. Revisa que la base esté completa.** Debe dar 1469119:
+**3. Revisa que la base esté completa.** Debe dar 1530274:
 
 ```powershell
 psql -U postgres -d mundial_venta -c "SELECT count(*) FROM orden"
@@ -73,18 +73,18 @@ psql -U postgres -d mundial_venta -c "SELECT count(*) FROM orden"
 **4. Genera el dump** en la carpeta `Mundial`. Te pide la contraseña de `postgres` y tarda 1 o 2 minutos.
 
 ```powershell
-pg_dump -U postgres -Fc --no-owner --no-privileges -f C:\Users\jorge\Mundial\mundial_venta.dump mundial_venta
+pg_dump -U postgres -Fc --no-owner --no-privileges -f C:\Users\jorge\Mundial\mundial.dump mundial_venta
 ```
 
 - `-Fc`: formato comprimido de PostgreSQL. Se restaura con `pg_restore`, no con `psql`.
 - `--no-owner --no-privileges`: no guarda dueños ni permisos (por ejemplo, los de `rafa`). En Ubuntu esos usuarios no existen y la restauración fallaría.
 
-Si no cambiaste la base desde el 10/12/2026 a las 09:25, ya tienes ese dump y te puedes saltar este paso.
+Si no cambiaste la base desde el 11/12/2026 a las 06:42, ya tienes ese dump y te puedes saltar este paso.
 
 **5. Revisa que el dump sirve.** Lista su contenido sin restaurar nada; debe dar 38, una por tabla:
 
 ```powershell
-pg_restore -l C:\Users\jorge\Mundial\mundial_venta.dump | Select-String "TABLE DATA" | Measure-Object
+pg_restore -l C:\Users\jorge\Mundial\mundial.dump | Select-String "TABLE DATA" | Measure-Object
 ```
 
 **6. Copia los tres archivos a la USB.** Cambia `E:` por la letra de tu USB:
@@ -94,7 +94,7 @@ New-Item -ItemType Directory -Force E:\mundial
 ```
 
 ```powershell
-Copy-Item C:\Users\jorge\Mundial\mundial_venta.dump, esquema\04_quitar_funciones.sql, consultas\vender_boleto.sql E:\mundial\
+Copy-Item C:\Users\jorge\Mundial\mundial.dump, esquema\04_quitar_funciones.sql, consultas\vender_boleto.sql E:\mundial\
 ```
 
 **7. Expulsa la USB** desde el Explorador de archivos antes de sacarla. Si la sacas sin expulsarla, el dump puede quedar incompleto.
@@ -180,7 +180,7 @@ No uses `pg_restore -C`: tu base de Windows está en el idioma `Spanish_Mexico.u
 **6. Restaura.** `-j 4` usa 4 procesos en paralelo; si la PC es lenta, quítalo.
 
 ```bash
-sudo -u postgres pg_restore -d mundial_venta --no-owner --no-privileges -j 4 /tmp/mundial/mundial_venta.dump
+sudo -u postgres pg_restore -d mundial_venta --no-owner --no-privileges -j 4 /tmp/mundial/mundial.dump
 ```
 
 Si termina sin mensajes, salió bien. Si al final dice `errors ignored on restore: N`, revisa los mensajes de arriba con la tabla de [Si algo falla](#si-algo-falla).
@@ -195,7 +195,7 @@ Debe dar:
 
 | partidos | cuentas | ordenes | detalles | boletos |
 |---:|---:|---:|---:|---:|
-| 104 | 4256968 | 1469119 | 6028257 | 5724550 |
+| 104 | 4256968 | 1530274 | 6028542 | 5724550 |
 
 **8. Quita los procedimientos y las funciones de consulta:**
 

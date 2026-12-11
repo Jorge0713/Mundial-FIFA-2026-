@@ -26,6 +26,7 @@ CREATE INDEX IF NOT EXISTS ix_bloque_categoria_partido_categoria ON bloque_categ
 CREATE INDEX IF NOT EXISTS ix_detalle_orden_asiento ON detalle_orden (asiento_id);
 CREATE INDEX IF NOT EXISTS ix_transaccion_orden ON transaccion (orden_id);
 CREATE INDEX IF NOT EXISTS ix_boleto_transaccion ON boleto (transaccion_id);
+CREATE INDEX IF NOT EXISTS ix_orden_cuenta ON orden (cuenta_id);
 ANALYZE asiento;
 ANALYZE bloque_categoria;
 
@@ -430,7 +431,7 @@ BEGIN
         RAISE EXCEPTION 'El detalle % no se modifica', OLD.detalle_orden_id;
     END IF;
 
-    SELECT fecha_hora, estado INTO v_orden FROM orden WHERE orden_id = NEW.orden_id FOR UPDATE;
+    SELECT cuenta_id, fecha_hora, estado INTO v_orden FROM orden WHERE orden_id = NEW.orden_id FOR UPDATE;
     IF v_orden.estado <> 'pendiente' THEN
         RAISE EXCEPTION 'La orden % está % y ya no acepta boletos', NEW.orden_id, v_orden.estado;
     END IF;
@@ -438,14 +439,19 @@ BEGIN
         RAISE EXCEPTION 'La orden % ya tiene un intento de pago y no acepta más boletos', NEW.orden_id;
     END IF;
 
-    SELECT dc.partido_id, cp.categoria_id, cp.precio_base, c.hospitalidad, fv.nombre AS fase, fv.fecha_inicio, fv.fecha_fin,
-           p.fecha + p.hora_inicio AS inicio
+    SELECT dc.partido_id, tb.nombre AS tipo, cp.categoria_id, cp.precio_base, c.hospitalidad, cp.fase_venta_id,
+           fv.nombre AS fase, fv.fecha_inicio, fv.fecha_fin, p.fecha AS dia, p.fecha + p.hora_inicio AS inicio,
+           CASE WHEN tb.nombre = 'Boleto de equipo' THEN 'equipo'
+                WHEN tb.nombre = 'Boleto de estadio' OR (tb.nombre = 'Individual' AND r.nombre = 'Fase de grupos') THEN 'grupos'
+           END AS choque
     INTO v_catalogo
     FROM catalogo_precio cp
     JOIN detalle_catalogo dc ON dc.detalle_catalogo_id = cp.detalle_catalogo_id
+    JOIN tipo_boleto tb ON tb.tipo_boleto_id = dc.tipo_boleto_id
     JOIN categoria c ON c.categoria_id = cp.categoria_id
     JOIN fase_venta fv ON fv.fase_venta_id = cp.fase_venta_id
     JOIN partido p ON p.partido_id = dc.partido_id
+    JOIN ronda r ON r.ronda_id = p.ronda_id
     WHERE cp.catalogo_precio_id = NEW.catalogo_precio_id
     FOR SHARE OF cp;
 
@@ -480,6 +486,74 @@ BEGIN
         WHERE d.orden_id = NEW.orden_id AND c.hospitalidad <> v_catalogo.hospitalidad
     ) THEN
         RAISE EXCEPTION 'La orden % no mezcla hospitalidad con boletos normales', NEW.orden_id;
+    END IF;
+    IF NOT v_catalogo.hospitalidad AND EXISTS (
+        SELECT 1
+        FROM orden o
+        JOIN detalle_orden d ON d.orden_id = o.orden_id
+        JOIN catalogo_precio cp ON cp.catalogo_precio_id = d.catalogo_precio_id
+        JOIN categoria c ON c.categoria_id = cp.categoria_id
+        JOIN detalle_catalogo dc ON dc.detalle_catalogo_id = cp.detalle_catalogo_id
+        JOIN partido p ON p.partido_id = dc.partido_id
+        WHERE o.cuenta_id = v_orden.cuenta_id AND o.estado IN ('pendiente', 'pagada')
+          AND NOT c.hospitalidad AND p.fecha = v_catalogo.dia AND p.partido_id <> v_catalogo.partido_id
+    ) THEN
+        RAISE EXCEPTION 'La cuenta % ya tiene boletos de otro partido el %: solo se compra un partido por día (partido %)',
+            v_orden.cuenta_id, v_catalogo.dia, v_catalogo.partido_id;
+    END IF;
+    IF v_catalogo.tipo = 'Boleto de equipo' AND NOT EXISTS (
+        WITH partidos AS (
+            SELECT dc.partido_id
+            FROM orden o
+            JOIN detalle_orden d ON d.orden_id = o.orden_id
+            JOIN catalogo_precio cp ON cp.catalogo_precio_id = d.catalogo_precio_id
+            JOIN detalle_catalogo dc ON dc.detalle_catalogo_id = cp.detalle_catalogo_id
+            JOIN tipo_boleto tb ON tb.tipo_boleto_id = dc.tipo_boleto_id
+            WHERE o.cuenta_id = v_orden.cuenta_id AND o.estado IN ('pendiente', 'pagada') AND tb.nombre = 'Boleto de equipo'
+            UNION
+            SELECT v_catalogo.partido_id
+        )
+        SELECT 1
+        FROM seleccion s
+        WHERE NOT EXISTS (
+            SELECT 1
+            FROM partidos x
+            JOIN partido p ON p.partido_id = x.partido_id
+            WHERE s.seleccion_id <> p.local_id AND s.seleccion_id <> p.visitante_id
+        )
+    ) THEN
+        RAISE EXCEPTION 'La cuenta % ya tiene Boleto de equipo de otra selección y solo se compra el de una (partido %)',
+            v_orden.cuenta_id, v_catalogo.partido_id;
+    END IF;
+    IF v_catalogo.choque IS NOT NULL AND EXISTS (
+        WITH fases_equipo AS (
+            SELECT DISTINCT cp.fase_venta_id
+            FROM catalogo_precio cp
+            JOIN detalle_catalogo dc ON dc.detalle_catalogo_id = cp.detalle_catalogo_id
+            JOIN tipo_boleto tb ON tb.tipo_boleto_id = dc.tipo_boleto_id
+            WHERE tb.nombre = 'Boleto de equipo'
+        ),
+        de_la_cuenta AS (
+            SELECT CASE WHEN tb.nombre = 'Boleto de equipo' THEN 'equipo'
+                        WHEN tb.nombre = 'Boleto de estadio' OR (tb.nombre = 'Individual' AND r.nombre = 'Fase de grupos') THEN 'grupos'
+                   END AS choque
+            FROM orden o
+            JOIN detalle_orden d ON d.orden_id = o.orden_id
+            JOIN catalogo_precio cp ON cp.catalogo_precio_id = d.catalogo_precio_id
+            JOIN fases_equipo f ON f.fase_venta_id = cp.fase_venta_id
+            JOIN detalle_catalogo dc ON dc.detalle_catalogo_id = cp.detalle_catalogo_id
+            JOIN tipo_boleto tb ON tb.tipo_boleto_id = dc.tipo_boleto_id
+            JOIN partido p ON p.partido_id = dc.partido_id
+            JOIN ronda r ON r.ronda_id = p.ronda_id
+            WHERE o.cuenta_id = v_orden.cuenta_id AND o.estado IN ('pendiente', 'pagada')
+        )
+        SELECT 1
+        FROM de_la_cuenta x
+        WHERE v_catalogo.fase_venta_id IN (SELECT fase_venta_id FROM fases_equipo)
+          AND x.choque IS NOT NULL AND x.choque <> v_catalogo.choque
+    ) THEN
+        RAISE EXCEPTION 'Antes del sorteo final el Boleto de equipo no se combina con Boleto de estadio ni con boletos individuales de fase de grupos (cuenta %, partido %)',
+            v_orden.cuenta_id, v_catalogo.partido_id;
     END IF;
     RETURN NEW;
 END;
@@ -813,6 +887,21 @@ BEGIN
     END IF;
     IF NEW.cuenta_origen_id <> dueno_boleto(NEW.boleto_id) THEN
         RAISE EXCEPTION 'La cuenta % no es dueña del boleto %', NEW.cuenta_origen_id, NEW.boleto_id;
+    END IF;
+    IF NEW.tipo_movimiento = 'reventa' AND EXISTS (
+        SELECT 1
+        FROM boleto b
+        JOIN transaccion t ON t.transaccion_id = b.transaccion_id
+        JOIN detalle_orden d ON d.orden_id = t.orden_id AND d.asiento_id = b.asiento_id
+        JOIN asiento a ON a.asiento_id = b.asiento_id
+        JOIN bloque_categoria bc ON bc.bloque_categoria_id = a.bloque_categoria_id
+        JOIN partido p ON p.partido_id = bc.partido_id
+        JOIN estadio e ON e.estadio_id = p.estadio_id
+        JOIN ciudad_sede cs ON cs.ciudad_sede_id = e.ciudad_sede_id
+        JOIN cuenta c ON c.cuenta_id = NEW.cuenta_origen_id
+        WHERE b.boleto_id = NEW.boleto_id AND NEW.monto > d.precio AND (c.pais = 'México' OR cs.nombre = 'Toronto')
+    ) THEN
+        RAISE EXCEPTION 'La reventa del boleto % pasa de su precio original: un residente de México o un partido en Toronto se revende a lo más al precio pagado', NEW.boleto_id;
     END IF;
     RETURN NEW;
 END;

@@ -5,7 +5,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $aqui = $PSScriptRoot
-$dump = Join-Path $aqui 'mundial_venta.dump'
+$dump = Join-Path $aqui 'mundial.dump'
 $quitar = Join-Path $aqui '04_quitar_funciones.sql'
 $vender = Join-Path $aqui 'vender_boleto.sql'
 $env:PGCLIENTENCODING = 'UTF8'
@@ -76,7 +76,7 @@ if ($LASTEXITCODE -ne 0) { throw 'pg_restore fallo' }
 Write-Host '5/7 Totales'
 $totales = & "$dir\psql.exe" @conexion -w -d $Base -Atc "SELECT (SELECT count(*) FROM partido) || ' ' || (SELECT count(*) FROM cuenta) || ' ' || (SELECT count(*) FROM orden) || ' ' || (SELECT count(*) FROM detalle_orden) || ' ' || (SELECT count(*) FROM boleto)"
 Write-Host "    partidos cuentas ordenes detalles boletos: $totales"
-if ($totales -ne '104 4256968 1469119 6028257 5724550') { throw 'Los totales no coinciden con 104 4256968 1469119 6028257 5724550' }
+if ($totales -ne '104 4256968 1530274 6028542 5724550') { throw 'Los totales no coinciden con 104 4256968 1530274 6028542 5724550' }
 
 Write-Host '6/7 Quitando procedimientos y funciones de consulta'
 & "$dir\psql.exe" @conexion -w -q -v ON_ERROR_STOP=1 -d $Base -f $quitar

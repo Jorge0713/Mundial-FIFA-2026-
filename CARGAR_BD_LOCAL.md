@@ -45,7 +45,7 @@ createdb -U postgres mundial_venta
 psql -U postgres -d mundial_venta -v ON_ERROR_STOP=1 -q -f datos_semilla/00_cargar_todo.sql
 ```
 
-**6. Validar.** Tarda unos 8 minutos. Las 93 reglas deben salir con 0 violaciones y `OK`.
+**6. Validar.** Tarda unos 8 minutos. Las 98 reglas deben salir con 0 violaciones y `OK`.
 
 ```powershell
 psql -U postgres -d mundial_venta -f pruebas/validaciones.sql
@@ -57,7 +57,7 @@ psql -U postgres -d mundial_venta -f pruebas/validaciones.sql
 psql -U postgres -d mundial_venta -c "select (select count(*) from cuenta) cuentas, (select count(*) from asiento) asientos, (select count(*) from orden) ordenes, (select count(*) from boleto) boletos"
 ```
 
-Debe salir: 4,256,968 cuentas, 6,828,969 asientos, 1,469,119 órdenes y 5,724,550 boletos.
+Debe salir: 4,256,968 cuentas, 6,828,969 asientos, 1,530,274 órdenes y 5,724,550 boletos.
 
 ## Revisar los bloques contra el mapa del estadio
 

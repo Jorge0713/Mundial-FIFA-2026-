@@ -2,7 +2,7 @@
 set -euo pipefail
 
 AQUI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-DUMP="$AQUI/mundial_venta.dump"
+DUMP="$AQUI/mundial.dump"
 QUITAR="$AQUI/04_quitar_funciones.sql"
 VENDER="$AQUI/vender_boleto.sql"
 BASE="mundial_venta"
@@ -83,16 +83,16 @@ fi
 
 echo "4/7 Restaurando (de 5 a 15 minutos)"
 mkdir -p "$TMP"
-cp "$DUMP" "$TMP/mundial_venta.dump"
+cp "$DUMP" "$TMP/mundial.dump"
 chmod -R a+rX "$TMP"
-sudo -u postgres "$BIN/pg_restore" -p "$PUERTO" -d "$BASE" --no-owner --no-privileges --exit-on-error -j 4 "$TMP/mundial_venta.dump"
+sudo -u postgres "$BIN/pg_restore" -p "$PUERTO" -d "$BASE" --no-owner --no-privileges --exit-on-error -j 4 "$TMP/mundial.dump"
 rm -rf "$TMP"
 
 echo "5/7 Totales"
 TOTALES="$("${PSQL[@]}" -d "$BASE" -Atc "SELECT (SELECT count(*) FROM partido) || ' ' || (SELECT count(*) FROM cuenta) || ' ' || (SELECT count(*) FROM orden) || ' ' || (SELECT count(*) FROM detalle_orden) || ' ' || (SELECT count(*) FROM boleto)")"
 echo "    partidos cuentas ordenes detalles boletos: $TOTALES"
-if [[ "$TOTALES" != "104 4256968 1469119 6028257 5724550" ]]; then
-    echo "Los totales no coinciden con 104 4256968 1469119 6028257 5724550"; exit 1
+if [[ "$TOTALES" != "104 4256968 1530274 6028542 5724550" ]]; then
+    echo "Los totales no coinciden con 104 4256968 1530274 6028542 5724550"; exit 1
 fi
 
 echo "6/7 Quitando procedimientos y funciones de consulta"

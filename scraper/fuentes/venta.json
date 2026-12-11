@@ -42,6 +42,7 @@
     "lineas": { "1": 0.6, "2": 0.25, "3": 0.15 },
     "fases": { "Sorteo preferente de Visa": 0.1, "Sorteo anticipado": 0.15, "Sorteo aleatorio": 0.45, "Venta de última hora": 0.3 },
     "max_boletos": 4,
+    "max_asientos_orden": 10,
     "max_hospitalidad": 2,
     "single_dos": 0.3,
     "combinadas": { "paquete_individual": 0.15, "venue_single": 0.1, "venue_max": 0.4 },

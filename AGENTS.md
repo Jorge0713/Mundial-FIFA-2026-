@@ -8,7 +8,7 @@ Proyecto escolar terminado. El usuario diseña el modelo; Claude genera el SQL y
 - esquema/03_venta.sql: procedimientos, triggers e índices ix_ de la venta.
 - datos_semilla/00_cargar_todo.sql + partidos/ y venta/: seeds generados por scraper/scrapear.js. Nunca se editan a mano: se cambia el scraper y se corre `node scraper/scrapear.js` (se relanza con 8 GB de heap; ~3 min).
 - scraper/: scrapear.js, asientos.js, cuentas.js, precios.js, venta.js y fuentes/*.json (datos que la API no trae, con fuente y fecha). scraper/.cache es la caché de la API (ignorada por git, no borrar).
-- pruebas/validaciones.sql: 93 reglas de congruencia, todas deben dar 0 (~8 min). pruebas/casos_venta.md: los 36 casos explícitos.
+- pruebas/validaciones.sql: 98 reglas de congruencia, todas deben dar 0 (~8 min). pruebas/casos_venta.md: los 36 casos explícitos.
 - consultas/, Manual_consultas_Mundial.md (consultas de examen), PRECIOS.md, CARGAR_BD_LOCAL.md, AUDITORIA_CODEX.md, documentacion/BASE_DE_DATOS.md (tablas y diccionario).
 - No van a git: esquema/Funciones_Para_Estudiar.sql y Funciones.docx (estudio del usuario).
 
@@ -30,9 +30,9 @@ Proyecto escolar terminado. El usuario diseña el modelo; Claude genera el SQL y
 - detalle_catalogo (tipo_boleto, partido) UNIQUE → catalogo_precio (detalle_catalogo, categoria, fase_venta, precio_base) UNIQUE. Un paquete no tiene id: son las filas de su tipo que comparten estadio o selección (Follow My Team sin anfitriones).
 - cuenta (4,256,968 de 62 países, generadas con semilla; contrasena en texto plano por decisión del usuario; genero con las 4 opciones del registro de la FIFA, sale del nombre salvo 1 % otro y 3 % prefiero no decirlo) → orden (fecha_hora, folio FWC26-, estado pendiente/pagada/expirada/cancelada) → detalle_orden (catalogo_precio, asiento, precio congelado = precio_base al comprar; una fila por asiento) → transaccion (metodo_pago, monto = total, estado, numero_operacion 12 dígitos) → boleto (asiento UNIQUE, transaccion, folio BOL26-) → movimiento (transferencia o reventa).
 - Procedimientos: comprar, pagar (la aprobada emite boletos y revisa paquete_completo), liberar_orden, transferir, revender, responder_movimiento, dueno_boleto. Triggers solo en 03_venta.sql.
-- Reglas: orden de un solo lado (normal u hospitalidad), hospitalidad sin movimiento, en la preventa Visa solo se paga con Visa (en las demás fases Visa es un método más), pago dentro de la fase y antes del partido, cuenta mayor de edad, compra antes del partido. Cada categoría de cada partido vende entre 80 % y 90 % según demanda (la final es la más vendida).
+- Reglas: orden de un solo lado (normal u hospitalidad), Boleto de equipo de una sola selección por cuenta y, antes del sorteo final (fases Visa y anticipado), sin Boleto de estadio ni individuales de grupos en la misma cuenta (FIFA), un partido por día por cuenta en boletos normales (FIFA; la hospitalidad no cuenta), máximo 10 asientos por orden (en los datos generados), hospitalidad sin movimiento, reventa a lo más al precio original si revende un residente de México o el partido es en Toronto (FIFA), en la preventa Visa solo se paga con Visa (en las demás fases Visa es un método más), pago dentro de la fase y antes del partido, cuenta mayor de edad, compra antes del partido. Cada categoría de cada partido vende entre 80 % y 90 % según demanda (la final es la más vendida).
 - Carga: los 36 casos explícitos pasan por los procedimientos (38_genera_venta.sql); el relleno masivo (39_genera_venta_masiva.sql) va sin triggers ni índices y se valida al recrearlos.
-- Resultado: 1,469,119 órdenes (1,395,312 pagadas), 6,028,257 detalles, 1,557,190 transacciones, 5,724,550 boletos, 11 movimientos, base de 4.5 GB.
+- Resultado: 1,530,274 órdenes (1,453,481 pagadas), 6,028,542 detalles, 1,622,197 transacciones, 5,724,550 boletos, 11 movimientos, base de 4.5 GB.
 - Descartado (no proponer otra vez): límite de 4/40 boletos, hogar, Match Series, moneda, zona horaria, registro de ingreso, cruce de eliminatoria, Premio Fair Play.
 
 ## Convenciones del SQL

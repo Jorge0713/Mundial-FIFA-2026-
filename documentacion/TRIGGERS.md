@@ -31,12 +31,12 @@ PostgreSQL no permite escribir la lógica dentro del `CREATE TRIGGER`. Siempre l
 |---|---|---|---|---|---|
 | 1 | `tg_orden` | `orden` | BEFORE INSERT, UPDATE, DELETE | `validar_orden()` | Que la orden nazca pendiente, la cuenta sea mayor de edad y el estado avance bien |
 | 2 | `tg_orden_asientos` | `orden` | AFTER UPDATE OF estado | `actualizar_asientos_orden()` | Ocupar los asientos al pagar y liberarlos al cancelar o expirar |
-| 3 | `tg_detalle_orden` | `detalle_orden` | BEFORE INSERT, UPDATE, DELETE | `validar_detalle_orden()` | Que cada boleto sea del partido, categoría, fase y precio correctos |
+| 3 | `tg_detalle_orden` | `detalle_orden` | BEFORE INSERT, UPDATE, DELETE | `validar_detalle_orden()` | Que cada boleto sea del partido, categoría, fase y precio correctos; Boleto de equipo de una sola selección por cuenta y, antes del sorteo final, sin Boleto de estadio ni individuales de grupos; un partido por día por cuenta |
 | 4 | `tg_detalle_orden_reserva` | `detalle_orden` | AFTER INSERT | `reservar_asiento_detalle()` | Apartar el asiento en cuanto entra a una orden |
 | 5 | `tg_transaccion` | `transaccion` | BEFORE INSERT, UPDATE, DELETE | `validar_transaccion()` | Que el pago cobre el total, caiga dentro de la fase y antes del partido, use un método válido y el paquete esté completo |
 | 6 | `tg_boleto` | `boleto` | BEFORE INSERT, UPDATE, DELETE | `validar_boleto()` | Que solo se emita boleto de un asiento pagado |
 | 7 | `tg_asiento` | `asiento` | BEFORE INSERT, UPDATE, DELETE | `validar_asiento()` | Que el asiento solo cambie de estado en el orden correcto |
-| 8 | `tg_movimiento` | `movimiento` | BEFORE INSERT, UPDATE, DELETE | `validar_movimiento()` | Que transferencias y reventas sean del dueño y en fechas válidas |
+| 8 | `tg_movimiento` | `movimiento` | BEFORE INSERT, UPDATE, DELETE | `validar_movimiento()` | Que transferencias y reventas sean del dueño y en fechas válidas; tope de reventa en México y Toronto |
 | 9 | `tg_catalogo_precio` | `catalogo_precio` | BEFORE UPDATE, DELETE | `validar_catalogo_precio()` | Que no se borre ni se cambie un precio que ya está en órdenes |
 
 Además hay dos funciones que no son de trigger pero que los triggers llaman, así que también se quedan:
@@ -88,7 +88,21 @@ Además hay dos funciones que no son de trigger pero que los triggers llaman, as
   - la fecha de la orden cae dentro de las fechas de la fase de venta;
   - el partido no ha empezado;
   - `precio` es igual al `precio_base` del catálogo (el precio se congela al comprar);
-  - la orden no mezcla hospitalidad con boletos normales.
+  - la orden no mezcla hospitalidad con boletos normales;
+  - **Boleto de equipo de una sola selección:** la FIFA solo vendía a cada persona el Boleto de equipo de una selección ([centro de ayuda de boletos de la FIFA](https://gpcustomersupportfwc2026.tickets.fifa.com/hc/en-gb/articles/30067198563869-1-What-are-the-FIFA-World-Cup-2026-ticket-products-available-to-the-general-public)). Si el detalle es de Boleto de equipo, junta sus partidos con los de Boleto de equipo de la misma cuenta en órdenes pendientes o pagadas, y debe haber una selección que juegue todos. Así se rechazan México y Sudáfrica en la misma orden, o uno pagado y el otro en otra orden. Otro paquete de la misma selección sí se puede.
+  - **Boleto de equipo antes del sorteo final:** en las fases donde se vende el Boleto de equipo (preventa Visa y sorteo anticipado, las dos antes del sorteo final del 5 de diciembre de 2025), la FIFA no dejaba combinarlo con Boleto de estadio ni con individuales de fase de grupos, ni en el carrito ni en la cuenta, porque podían tocar dos partidos el mismo día ([artículo 4](https://gpcustomersupportfwc2026.tickets.fifa.com/hc/en-gb/articles/30706229144349) y [artículo 5](https://gpcustomersupportfwc2026.tickets.fifa.com/hc/en-gb/articles/31066137860509) del centro de ayuda). El trigger marca el detalle como lado `equipo` (Boleto de equipo) o lado `grupos` (Boleto de estadio, o Individual de fase de grupos) y lo rechaza si la cuenta ya tiene, en esas fases y en órdenes pendientes o pagadas, un detalle del otro lado. Individuales de eliminatoria y todo lo comprado después del sorteo final no cuentan.
+  - **Un partido por día:** la FIFA solo dejaba comprar boletos para un partido por día; para ver dos partidos el mismo día recomendaba la hospitalidad ([centro de ayuda de boletos de la FIFA](https://gpcustomersupportfwc2026.tickets.fifa.com/hc/en-gb/articles/30198809508509)). Si el detalle es de un boleto normal, el trigger lo rechaza cuando la cuenta ya tiene, en órdenes pendientes o pagadas (la misma orden incluida), un boleto normal de otro partido con la misma fecha. Otro boleto del mismo partido sí se puede, y la hospitalidad no cuenta.
+
+| Combinación en la misma orden (fase 1 o 2) | ¿Se puede? |
+|---|---|
+| Boleto de equipo + otro de la misma selección | Sí |
+| Boleto de equipo + Boleto de equipo de otra selección | No |
+| Boleto de equipo + Boleto de estadio | No |
+| Boleto de equipo + individual de fase de grupos | No |
+| Boleto de equipo + individual de eliminatoria | Sí |
+| Boleto de estadio + otro Boleto de estadio o individuales | Sí, si no quedan dos partidos el mismo día |
+
+Lo que no puede ir en la misma orden tampoco puede ir en dos órdenes de la misma cuenta en esas fases. En las fases 3 y 4 solo hay individuales; ahí solo aplica la regla de un partido por día.
 
 **Por qué se necesita:** es el que más protege la venta. Sin él se podría cobrar otro precio, vender un asiento de otro partido o categoría, o vender fuera de la fase o después del partido.
 
@@ -124,7 +138,7 @@ Además hay dos funciones que no son de trigger pero que los triggers llaman, as
 No revisa los boletos Individual ni Single Match: esos no son paquete. Cada tipo de paquete se revisa aparte, así que una orden puede llevar Individual y Boleto de equipo juntos. Lo que no puede es mezclar hospitalidad con boletos normales, y eso lo frena antes `tg_detalle_orden`.
 
 - **Por sede (Boleto de estadio, Venue Series):** cada partido es de un solo estadio. Por cada estadio comprado, todos los partidos del catálogo de ese tipo en ese estadio deben estar en la orden, con la misma cantidad de boletos.
-- **Por selección (Boleto de equipo, Follow My Team):** dos selecciones del mismo grupo comparten un partido. Por eso no basta contar boletos por partido: con un paquete de México y otro de Sudáfrica, M1 lleva 2 boletos y los demás partidos 1. La función calcula cuántos paquetes lleva cada selección:
+- **Por selección (Boleto de equipo, Follow My Team):** dos selecciones del mismo grupo comparten un partido. Por eso no basta contar boletos por partido: con un paquete de México y otro de Sudáfrica, M1 lleva 2 boletos y los demás partidos 1. En Boleto de equipo eso ya no pasa, porque `tg_detalle_orden` solo deja una selección por cuenta, pero en Follow My Team sí (la FIFA no le pone ese límite). La función calcula cuántos paquetes lleva cada selección:
   - Toma dos rivales Y y Z del grupo de la selección X (el grupo es un todos contra todos de 4).
   - Sea n(A, B) la cantidad de boletos de ese tipo en el partido A contra B (0 si no se compró). Entonces **paquetes de X = (n(X, Y) + n(X, Z) − n(Y, Z)) / 2**.
   - La orden es válida si:
@@ -134,12 +148,12 @@ No revisa los boletos Individual ni Single Match: esos no son paquete. Cada tipo
 
 | Orden | n(M1) | n(M28) | n(M53) | n(M25) | n(M54) | México | Sudáfrica | Resultado |
 |---|---:|---:|---:|---:|---:|---:|---:|---|
-| Boleto de equipo de México y de Sudáfrica | 2 | 1 | 1 | 1 | 1 | 1 | 1 | válida |
-| México ×2 y Sudáfrica ×1 | 3 | 2 | 2 | 1 | 1 | 2 | 1 | válida |
+| Boleto de equipo de México y de Sudáfrica | 2 | 1 | 1 | 1 | 1 | 1 | 1 | `paquete_completo` la acepta, pero `tg_detalle_orden` la frena antes (una sola selección) |
+| México ×2 (2 personas) | 2 | 2 | 2 | 0 | 0 | 2 | 0 | válida |
 | México sin M53 | 1 | 1 | 0 | 0 | 0 | no cuadra | no cuadra | paquete incompleto |
 | México con 2 en M1 y sin Sudáfrica | 2 | 1 | 1 | 0 | 0 | no cuadra | no cuadra | paquete incompleto (para 2 en M1 haría falta Sudáfrica en M25 y M54) |
 
-Las pruebas de `pruebas/prueba_paquetes.sql` corren estos casos y otros tres (individual con paquete, hospitalidad con individual y pago fuera de fase) dentro de una transacción que se deshace.
+Las pruebas de `pruebas/prueba_paquetes.sql` corren estos casos y otros (hospitalidad con individual, pago fuera de fase, México pagado seguido de otra orden con Sudáfrica o con México otra vez, y las combinaciones con Boleto de estadio e individuales de grupos o de eliminatoria antes y después del sorteo final, y dos partidos el mismo día en la misma orden o en órdenes distintas): 16 casos dentro de una transacción que se deshace.
 
 ## 6. `tg_boleto` → `validar_boleto()`
 
@@ -187,7 +201,8 @@ Cualquier otro cambio, por ejemplo de `disponible` directo a `ocupado`, da error
   - la fecha es después de la compra y antes del partido;
   - el boleto no tiene otro movimiento pendiente;
   - la fecha es posterior a su último movimiento;
-  - `cuenta_origen_id` es el dueño actual (`dueno_boleto`).
+  - `cuenta_origen_id` es el dueño actual (`dueno_boleto`);
+  - **tope de reventa:** si quien revende es residente de México (`cuenta.pais`) o el partido es en Toronto, el monto no pasa del precio que se pagó por el boleto ([centro de ayuda de boletos de la FIFA](https://gpcustomersupportfwc2026.tickets.fifa.com/hc/en-gb/sections/30546469442077-FIFA-Resale-Exchange-Marketplace): el Mercado de Intercambio de México y la ley de Ontario solo dejan revender al precio original o menos).
 
 **Por qué se necesita:** evita que alguien transfiera un boleto que no es suyo, que se revenda la hospitalidad o que se mueva un boleto después del partido.
 
@@ -208,7 +223,7 @@ En orden, con la función de [VENTA_EXAMEN.md](VENTA_EXAMEN.md):
 | Paso de la venta | Sentencia | Triggers que se disparan |
 |---|---|---|
 | 1. Crear la orden | `INSERT INTO orden` | `tg_orden`: pendiente y mayor de edad |
-| 2. Agregar cada asiento | `INSERT INTO detalle_orden` | `tg_detalle_orden`: partido, categoría, fase, fecha, precio, un solo lado. Después `tg_detalle_orden_reserva`, que pone el asiento en `reservado` y dispara `tg_asiento` |
+| 2. Agregar cada asiento | `INSERT INTO detalle_orden` | `tg_detalle_orden`: partido, categoría, fase, fecha, precio, un solo lado y Boleto de equipo de una sola selección. Después `tg_detalle_orden_reserva`, que pone el asiento en `reservado` y dispara `tg_asiento` |
 | 3. Cobrar | `INSERT INTO transaccion` | `tg_transaccion`: monto = total, pago dentro de la fase y antes del partido, Visa en su preventa, paquete completo |
 | 4. Marcar pagada | `UPDATE orden SET estado = 'pagada'` | `tg_orden`: que haya pago aprobado. Después `tg_orden_asientos`, que pone los asientos en `ocupado` y dispara `tg_asiento` |
 | 5. Emitir boletos | `INSERT INTO boleto` | `tg_boleto`: pago aprobado, orden pagada, asiento ocupado |

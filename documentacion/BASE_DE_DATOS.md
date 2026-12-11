@@ -40,7 +40,7 @@ psql -U postgres -d mundial -v ON_ERROR_STOP=1 -f datos_semilla/00_cargar_todo.s
 2. `datos_semilla/partidos/*.sql` y `datos_semilla/venta/*.sql` (catálogos, partidos, bloques, cuentas, catálogo y precios, plan de venta y `37_genera_asiento.sql`, que crea los asientos con `generate_series`).
 3. `esquema/03_venta.sql`: índices `ix_`, procedimientos y triggers. Va después de los asientos y antes de la venta simulada.
 4. `datos_semilla/venta/38_genera_venta.sql`: los 36 casos explícitos de `pruebas/casos_venta.md`, que pasan por `comprar`, `pagar`, `liberar_orden`, `transferir`, `revender` y `responder_movimiento`.
-5. `datos_semilla/venta/39_genera_venta_masiva.sql`: el relleno de la venta, en una transacción con `session_replication_role = replica` (sin triggers), quitando y recreando FK, únicas e índices. Las reglas que los triggers cuidarían se revisan después con `pruebas/validaciones.sql` (93 reglas, todas deben dar 0).
+5. `datos_semilla/venta/39_genera_venta_masiva.sql`: el relleno de la venta, en una transacción con `session_replication_role = replica` (sin triggers), quitando y recreando FK, únicas e índices. Las reglas que los triggers cuidarían se revisan después con `pruebas/validaciones.sql` (98 reglas, todas deben dar 0).
 6. `esquema/02_funciones.sql`: funciones de consulta.
 
 La carga completa tarda unos 30 minutos y la base pesa unos 4.5 GB.
@@ -68,12 +68,12 @@ Los seeds **no se editan a mano**: los genera `scraper/scrapear.js` (Node 18+) y
 | Asientos | 6,828,969 (cada partido tiene su propio juego de asientos: la capacidad FIFA de su estadio) |
 | Catálogo: `detalle_catalogo` / `catalogo_precio` | 555 / 5,251 |
 | Cuentas | 4,256,968 |
-| Órdenes (pagadas / expiradas / canceladas) | 1,469,119 (1,395,312 / 44,320 / 29,487) |
-| Detalles de orden (uno por asiento) | 6,028,257 |
-| Transacciones (aprobadas / rechazadas) | 1,557,190 (1,395,312 / 161,878) |
+| Órdenes (pagadas / expiradas / canceladas) | 1,530,274 (1,453,481 / 46,156 / 30,637) |
+| Detalles de orden (uno por asiento) | 6,028,542 |
+| Transacciones (aprobadas / rechazadas) | 1,622,197 (1,453,481 / 168,716) |
 | Boletos | 5,724,550 |
 | Movimientos (transferencias y reventas) | 11 |
-| Monto aprobado | 4,450,254,590 USD |
+| Monto aprobado | 4,451,225,440 USD |
 
 Los asientos por partido suman la capacidad FIFA de su estadio; cada categoría de cada partido queda vendida entre 80 % y 90 %. Los precios son aproximados en USD (ver `PRECIOS.md` para la fórmula).
 
@@ -500,7 +500,7 @@ Convenciones: ids `serial` (secuencia, `nextval` como default); los seeds insert
 
 Constraints: `pk_pais`; `uq_pais_codigo`; `ck_pais_codigo` (codigo ~ '^[A-Z]{3}$').
 
-Ejemplo: `(6, 'ARG', 'Argentina')`.
+Ejemplo: `(10, 'ARG', 'Argentina')`.
 
 #### 4.1.2 `anfitrion`
 
@@ -513,7 +513,7 @@ Ejemplo: `(6, 'ARG', 'Argentina')`.
 
 Constraints: `pk_anfitrion`; `uq_anfitrion_pais`; `fk_anfitrion_pais`.
 
-Ejemplo: `(1, 14)` (Canadá).
+Ejemplo: `(1, 37)` (Canadá).
 
 #### 4.1.3 `grupo`
 
@@ -648,7 +648,7 @@ Ejemplo: `(6, 'defensor', 6)`.
 
 Constraints: `pk_cuerpo_tecnico`; `fk_cuerpo_tecnico_personal_seleccion` (ON DELETE CASCADE); `fk_cuerpo_tecnico_pais`.
 
-Ejemplo: `(58, 48, 'auxiliar_tecnico')`.
+Ejemplo: `(58, 129, 'auxiliar_tecnico')` (nacionalidad México).
 
 #### 4.1.12 `evento`
 
@@ -805,7 +805,7 @@ Ejemplo: `(1, 36, true, false, 5.00, 6.09, 6.60, 0.00, 0.00)`.
 
 Constraints: `pk_arbitro`; `fk_arbitro_pais`.
 
-Ejemplo: `(6, 'Abdulrahman', 'Al Jassim', 58)`.
+Ejemplo: `(6, 'Abdulrahman', 'Al Jassim', 155)` (Qatar).
 
 #### 4.1.22 `arbitraje`
 
@@ -991,7 +991,7 @@ Ejemplo: `(100, 2, 'I', 4, 'disponible', false)`.
 
 #### 4.2.10 `cuenta`
 
-**Qué guarda.** Compradores (cuentas de aficionados). **Contexto.** Son datos generados con semilla (`scraper/cuentas.js`, `fuentes/cuentas.json`), **no son personas reales**: se generan 4,500,000 de 62 países, se borran 243,032 que no compraron ni recibieron boletos y las demás se renumeran de 1 a 4,256,968 sin huecos. La contraseña va en texto plano (8 a 12 letras y dígitos, decisión de diseño del proyecto escolar). `pais` usa los nombres de la tabla `pais` y `aficionado_de` es una de las 48 selecciones. `genero` tiene las 4 opciones del registro de la FIFA: sale del nombre (masculino o femenino) salvo un supuesto de 1 % "otro" y 3 % "prefiero no decirlo" (hoy 2,042,398 masculino, 2,043,771 femenino, 42,834 otro y 127,965 prefiero no decirlo). Los procedimientos exigen que la cuenta sea mayor de 18 años a la fecha de la compra o del movimiento (`age(fecha, fecha_nacimiento)`), y el CHECK obliga a haber nacido antes del 01/04/2008. **Filas:** 4,256,968.
+**Qué guarda.** Compradores (cuentas de aficionados). **Contexto.** Son datos generados con semilla (`scraper/cuentas.js`, `fuentes/cuentas.json`), **no son personas reales**: se generan 4,500,000 de 62 países, se borran 243,032 que no compraron ni recibieron boletos y las demás se renumeran de 1 a 4,256,968 sin huecos. La contraseña va en texto plano (8 a 12 letras y dígitos, decisión de diseño del proyecto escolar). `pais` usa los nombres de la tabla `pais` y `aficionado_de` es una de las 48 selecciones. `genero` tiene las 4 opciones del registro de la FIFA: sale del nombre (masculino o femenino) salvo un supuesto de 1 % "otro" y 3 % "prefiero no decirlo" (hoy 2,041,945 masculino, 2,044,224 femenino, 42,834 otro y 127,965 prefiero no decirlo). Los procedimientos exigen que la cuenta sea mayor de 18 años a la fecha de la compra o del movimiento (`age(fecha, fecha_nacimiento)`), y el CHECK obliga a haber nacido antes del 01/04/2008. **Filas:** 4,256,968.
 
 Formato (sin datos reales): `correo` con forma `nombre.apellido<id>@dominio`, contraseña alfanumérica de 8 a 12 caracteres, `nombre` y `apellido` según el país, `telefono` con lada del país, `direccion`, `codigo_postal` y `ciudad` coherentes con el país, `pais` (por ejemplo "EEUU") y `aficionado_de` (por ejemplo "Inglaterra").
 
@@ -1031,7 +1031,7 @@ Ejemplo: `(1, 'Visa', 'BBVA México')`.
 
 #### 4.2.12 `orden`
 
-**Qué guarda.** El carrito de una cuenta: una orden agrupa uno o varios detalles. **Contexto.** `comprar` la crea en `pendiente` con folio `FWC26-` + 8 dígitos (el `orden_id` con ceros a la izquierda). Pasa a `pagada` solo con una transacción aprobada; a `expirada` o `cancelada` con `liberar_orden`. Una orden es de un solo lado: solo boletos normales o solo hospitalidad. Solo cambia su `estado`; no se borra. El total no se guarda: es la suma de `detalle_orden.precio`. Las ventas reales son las órdenes 'pagada'. **Filas:** 1,469,119 (pagadas 1,395,312; expiradas 44,320; canceladas 29,487; sin pendientes). Rango de fechas: 2025-05-06 a 2026-07-19.
+**Qué guarda.** El carrito de una cuenta: una orden agrupa uno o varios detalles. **Contexto.** `comprar` la crea en `pendiente` con folio `FWC26-` + 8 dígitos (el `orden_id` con ceros a la izquierda). Pasa a `pagada` solo con una transacción aprobada; a `expirada` o `cancelada` con `liberar_orden`. Una orden es de un solo lado: solo boletos normales o solo hospitalidad. Solo cambia su `estado`; no se borra. El total no se guarda: es la suma de `detalle_orden.precio`. Las ventas reales son las órdenes 'pagada'. **Filas:** 1,530,274 (pagadas 1,453,481; expiradas 46,156; canceladas 30,637; sin pendientes). Rango de fechas: 2025-05-06 a 2026-07-19.
 
 | Columna | Tipo | Nulo | Default | Llave | Descripción |
 |---|---|---|---|---|---|
@@ -1043,13 +1043,13 @@ Ejemplo: `(1, 'Visa', 'BBVA México')`.
 
 Constraints: `pk_orden`; `uq_orden_folio`; `fk_orden_cuenta`; `ck_orden_folio` (`^FWC26-[0-9]{8}$`).
 
-Triggers: `tg_orden` (BEFORE INSERT/UPDATE/DELETE, `validar_orden`); `tg_orden_asientos` (AFTER UPDATE OF estado, `actualizar_asientos_orden`).
+Índice: `ix_orden_cuenta` (cuenta_id, lo usa `tg_detalle_orden` para buscar los Boletos de equipo de la cuenta). Triggers: `tg_orden` (BEFORE INSERT/UPDATE/DELETE, `validar_orden`); `tg_orden_asientos` (AFTER UPDATE OF estado, `actualizar_asientos_orden`).
 
-Ejemplo: `(74, 1935400, '2025-05-06 04:09:58', 'FWC26-00000074', 'pagada')`.
+Ejemplo: `(74, 1935432, '2025-05-06 04:09:58', 'FWC26-00000074', 'pagada')`.
 
 #### 4.2.13 `transaccion`
 
-**Qué guarda.** Un intento de pago de una orden (`monto` = total de la orden). **Contexto.** Se crea con `pagar`. Un rechazo no cierra la orden: se puede reintentar con otro método (30 % de las órdenes sin pagar tuvieron antes un pago rechazado). Solo una puede estar aprobada por orden. No se modifica ni se borra. **Filas:** 1,557,190 (aprobadas 1,395,312; rechazadas 161,878). Suma aprobada: 4,450,254,590 USD.
+**Qué guarda.** Un intento de pago de una orden (`monto` = total de la orden). **Contexto.** Se crea con `pagar`. Un rechazo no cierra la orden: se puede reintentar con otro método (30 % de las órdenes sin pagar tuvieron antes un pago rechazado). Solo una puede estar aprobada por orden. No se modifica ni se borra. **Filas:** 1,622,197 (aprobadas 1,453,481; rechazadas 168,716). Suma aprobada: 4,451,225,440 USD.
 
 | Columna | Tipo | Nulo | Default | Llave | Descripción |
 |---|---|---|---|---|---|
@@ -1060,17 +1060,17 @@ Ejemplo: `(74, 1935400, '2025-05-06 04:09:58', 'FWC26-00000074', 'pagada')`.
 | numero_operacion | varchar(20) | No | | UQ | Número de operación de 12 dígitos. |
 | monto | numeric(10,2) | No | | | Total cobrado; debe ser la suma de los detalles de la orden. |
 | estado | estado_transaccion | No | | | aprobada o rechazada. |
-| terminacion | char(4) | Sí | | | Últimos 4 dígitos de la tarjeta; nulo en Apple Pay y Google Pay (564,242 filas). |
+| terminacion | char(4) | Sí | | | Últimos 4 dígitos de la tarjeta; nulo en Apple Pay y Google Pay (583,971 filas). |
 
 Constraints: `pk_transaccion`; `uq_transaccion_numero_operacion`; `fk_transaccion_orden`; `fk_transaccion_metodo_pago`; `ck_transaccion_numero_operacion` (`^[0-9]{12}$`); `ck_transaccion_monto` (> 0); `ck_transaccion_terminacion` (`^[0-9]{4}$`).
 
 Índice: `ix_transaccion_orden` (orden_id). Trigger: `tg_transaccion` (BEFORE INSERT/UPDATE/DELETE, `validar_transaccion`).
 
-Ejemplo: `(74, 74, 3, '2025-05-06 04:14:11', '738399081777', 3500.00, 'aprobada', '6459')`.
+Ejemplo: `(74, 75, 1, '2025-05-06 04:17:34', '553317692932', 5200.00, 'aprobada', '9524')`.
 
 #### 4.2.14 `detalle_orden`
 
-**Qué guarda.** Una fila por asiento comprado en una orden, con el precio congelado. **Contexto.** El partido sale del `detalle_catalogo` del `catalogo_precio`. `precio` se copia de `catalogo_precio.precio_base` al comprar y el trigger lo revisa (si el precio de lista cambia después, el detalle no cambia). El total de la orden es la suma de estas filas. Un paquete (por ejemplo, un Boleto de estadio) se compra partido por partido: aquí queda un detalle por asiento en cada partido. No se modifica ni se borra (se cancela o expira la orden). **Filas:** 6,028,257 (5,724,550 de órdenes pagadas y 303,707 de expiradas o canceladas).
+**Qué guarda.** Una fila por asiento comprado en una orden, con el precio congelado. **Contexto.** El partido sale del `detalle_catalogo` del `catalogo_precio`. `precio` se copia de `catalogo_precio.precio_base` al comprar y el trigger lo revisa (si el precio de lista cambia después, el detalle no cambia). El total de la orden es la suma de estas filas. Un paquete (por ejemplo, un Boleto de estadio) se compra partido por partido: aquí queda un detalle por asiento en cada partido. No se modifica ni se borra (se cancela o expira la orden). **Filas:** 6,028,542 (5,724,550 de órdenes pagadas y 303,992 de expiradas o canceladas).
 
 | Columna | Tipo | Nulo | Default | Llave | Descripción |
 |---|---|---|---|---|---|
@@ -1084,7 +1084,7 @@ Constraints: `pk_detalle_orden`; `uq_detalle_orden_asiento` (orden_id, asiento_i
 
 Índices: `ix_detalle_orden_orden` (orden_id), `ix_detalle_orden_asiento` (asiento_id). Triggers: `tg_detalle_orden` (BEFORE, `validar_detalle_orden`); `tg_detalle_orden_reserva` (AFTER INSERT, `reservar_asiento_detalle`).
 
-Ejemplo: `(228, 74, 3786, 125897, 1750.00)`.
+Ejemplo: `(228, 71, 4263, 6409138, 5725.00)`.
 
 #### 4.2.15 `boleto`
 
@@ -1101,7 +1101,7 @@ Constraints: `pk_boleto`; `uq_boleto_asiento`; `uq_boleto_folio`; `fk_boleto_asi
 
 Índice: `ix_boleto_transaccion` (transaccion_id). Trigger: `tg_boleto` (BEFORE INSERT/UPDATE/DELETE, `validar_boleto`).
 
-Ejemplo: `(212, 125897, 74, 'BOL26-00000212')`.
+Ejemplo: `(212, 5461501, 71, 'BOL26-00000212')`.
 
 #### 4.2.16 `movimiento`
 
@@ -1122,7 +1122,7 @@ Constraints: `pk_movimiento`; `fk_movimiento_boleto`; `fk_movimiento_cuenta_orig
 
 Índice: `ix_movimiento_boleto` (boleto_id). Trigger: `tg_movimiento` (BEFORE INSERT/UPDATE/DELETE, `validar_movimiento`).
 
-Ejemplo: `(1, 71, 950053, 207923, 'transferencia', 'aceptada', 0.00, '2026-01-08 17:28:02')`.
+Ejemplo: `(1, 71, 949979, 1902427, 'transferencia', 'aceptada', 0.00, '2026-01-08 17:10:48')`.
 
 ---
 
@@ -1197,15 +1197,15 @@ La llama `validar_transaccion` al aprobar un pago.
 |---|---|---|---|
 | `tg_orden` | orden, BEFORE INSERT/UPDATE/DELETE | `validar_orden` | No se borra. Una orden nueva empieza `pendiente` y su cuenta debe ser mayor de edad en la fecha. De una orden solo cambia el estado; las órdenes no pendientes ya no cambian. Para pasar a `pagada` necesita una transacción aprobada; para `expirada` o `cancelada`, no debe tener una aprobada. |
 | `tg_orden_asientos` | orden, AFTER UPDATE OF estado | `actualizar_asientos_orden` | Orden `pagada`: sus asientos pasan a `ocupado`. `expirada` o `cancelada`: los `reservado` vuelven a `disponible`. |
-| `tg_detalle_orden` | detalle_orden, BEFORE INSERT/UPDATE/DELETE | `validar_detalle_orden` | No se borra ni modifica. La orden debe estar `pendiente` y sin intentos de pago. El asiento debe ser del partido y la categoría de su `catalogo_precio` y estar `disponible`. La fecha de la orden debe caer dentro de la fase y antes del inicio del partido. `precio` debe ser igual al `precio_base`. La orden no mezcla hospitalidad con boletos normales. |
+| `tg_detalle_orden` | detalle_orden, BEFORE INSERT/UPDATE/DELETE | `validar_detalle_orden` | No se borra ni modifica. La orden debe estar `pendiente` y sin intentos de pago. El asiento debe ser del partido y la categoría de su `catalogo_precio` y estar `disponible`. La fecha de la orden debe caer dentro de la fase y antes del inicio del partido. `precio` debe ser igual al `precio_base`. La orden no mezcla hospitalidad con boletos normales. Una cuenta solo tiene Boleto de equipo de una selección (en sus órdenes pendientes o pagadas), y en las fases del Boleto de equipo (antes del sorteo final) no lo combina con Boleto de estadio ni con individuales de fase de grupos, como en la venta de la FIFA. En boletos normales, una cuenta solo tiene un partido por día (la hospitalidad no cuenta). |
 | `tg_detalle_orden_reserva` | detalle_orden, AFTER INSERT | `reservar_asiento_detalle` | Pasa el asiento de `disponible` a `reservado`; si ya no está disponible, falla. |
 | `tg_transaccion` | transaccion, BEFORE INSERT/UPDATE/DELETE | `validar_transaccion` | Solo se inserta (no se modifica ni borra). La orden debe estar pendiente y el pago no ser anterior a ella, ni posterior al cierre de su fase o al inicio de alguno de sus partidos. `monto` debe ser igual a la suma de `detalle_orden.precio`. Solo Visa y Mastercard llevan `terminacion`. La fase de Visa exige método Visa. Si es aprobada: no puede haber otra aprobada y `paquete_completo` debe ser verdadero. |
 | `tg_boleto` | boleto, BEFORE INSERT/UPDATE/DELETE | `validar_boleto` | Solo se inserta. Necesita una transacción aprobada de una orden pagada, que el asiento esté en esa orden y que esté `ocupado`. |
 | `tg_asiento` | asiento, BEFORE INSERT/UPDATE/DELETE | `validar_asiento` | Un asiento nuevo empieza `disponible` y su fila y número no existen ya en otra categoría del mismo bloque y partido; solo se borra si está disponible. De un asiento solo cambia el estado: disponible → reservado (desde una orden pendiente), reservado → ocupado (su orden está pagada), reservado → disponible (ninguna orden pendiente o pagada lo retiene). Otras transiciones fallan. |
-| `tg_movimiento` | movimiento, BEFORE INSERT/UPDATE/DELETE | `validar_movimiento` | No se borra; en UPDATE solo cambia el estado (pendiente → aceptada o rechazada). Un movimiento nuevo empieza `pendiente`; revisa monto según tipo, que no sea hospitalidad, fecha entre compra y partido, un solo pendiente, fecha posterior al último movimiento y que el origen sea el dueño actual. |
+| `tg_movimiento` | movimiento, BEFORE INSERT/UPDATE/DELETE | `validar_movimiento` | No se borra; en UPDATE solo cambia el estado (pendiente → aceptada o rechazada). Un movimiento nuevo empieza `pendiente`; revisa monto según tipo, que no sea hospitalidad, fecha entre compra y partido, un solo pendiente, fecha posterior al último movimiento y que el origen sea el dueño actual. Una reventa de un residente de México o de un partido en Toronto no pasa del precio original. |
 | `tg_catalogo_precio` | catalogo_precio, BEFORE UPDATE/DELETE | `validar_catalogo_precio` | Si el precio ya está en alguna orden, no se borra ni cambia su detalle de catálogo, categoría o fase; el `precio_base` sí se puede cambiar. |
 
-Índices del módulo (`03_venta.sql`): `ix_asiento_disponible`, `ix_detalle_orden_orden`, `ix_movimiento_boleto`, `ix_bloque_categoria_partido_categoria`, `ix_detalle_orden_asiento`, `ix_transaccion_orden`, `ix_boleto_transaccion`.
+Índices del módulo (`03_venta.sql`): `ix_asiento_disponible`, `ix_detalle_orden_orden`, `ix_movimiento_boleto`, `ix_bloque_categoria_partido_categoria`, `ix_detalle_orden_asiento`, `ix_transaccion_orden`, `ix_boleto_transaccion`, `ix_orden_cuenta`.
 
 ### 5.9 Reglas de negocio resumidas
 

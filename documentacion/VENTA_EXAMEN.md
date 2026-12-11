@@ -141,7 +141,7 @@ $$;
 2. **Orden:** saca el siguiente número de `orden_orden_id_seq` con `nextval` para armar el folio `FWC26-` + 8 dígitos e inserta la orden en `pendiente`. *Trigger `tg_orden`:* la cuenta debe ser mayor de edad.
 3. **Partidos del paquete:** un `FOR ... IN SELECT` recorre los partidos del tipo, con su `catalogo_precio` de esa categoría y fase. Usa `LEFT JOIN` para detectar el partido sin precio y dar un error claro.
 4. **Asientos:** en cada partido, otro `FOR` toma los primeros `p_cantidad` asientos `disponible` de esa categoría (`LIMIT p_cantidad`) e inserta un `detalle_orden` por asiento con `precio = precio_base`. *Triggers:*
-   - `tg_detalle_orden` revisa partido, categoría, fase, fecha, precio y que no se mezcle hospitalidad;
+   - `tg_detalle_orden` revisa partido, categoría, fase, fecha, precio, que no se mezcle hospitalidad y que la cuenta solo tenga Boleto de equipo de una selección y, antes del sorteo final, no lo junte con Boleto de estadio ni con individuales de grupos, y que en boletos normales la cuenta tenga un solo partido por día;
    - `tg_detalle_orden_reserva` deja el asiento en `reservado`.
 5. **Alcanzaron los asientos:** si un partido no tenía suficientes asientos, error.
 6. **Total:** `sum(precio)` de los detalles. Si es nulo, el tipo no se vende para ese partido o selección.

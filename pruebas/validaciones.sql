@@ -737,7 +737,7 @@ INSERT INTO validacion SELECT 'Cuentas', 'Ningún país sin selección tiene má
     WHERE s.cuentas > q.cuentas OR s.ordenes > q.ordenes
 ) v;
 
-INSERT INTO validacion SELECT 'Venta', 'La venta tiene 1,469,119 órdenes: 36 casos y 1,469,083 de relleno', abs(count(*) - 1469119) FROM orden;
+INSERT INTO validacion SELECT 'Venta', 'La venta tiene 1,530,274 órdenes: 36 casos y 1,530,238 de relleno', abs(count(*) - 1530274) FROM orden;
 
 INSERT INTO validacion SELECT 'Venta', 'Folio de la orden con formato FWC26- y su número; folio del boleto BOL26- y su número', count(*) FROM (
     SELECT orden_id FROM orden WHERE folio <> 'FWC26-' || lpad(orden_id::text, 8, '0')
@@ -855,6 +855,64 @@ INSERT INTO validacion SELECT 'Venta', 'Paquete completo en la orden: todos los 
     SELECT o.orden_id FROM orden o WHERE o.estado = 'pagada' AND NOT paquete_completo(o.orden_id)
 ) v;
 
+INSERT INTO validacion SELECT 'Venta', 'Boleto de equipo de una sola selección por cuenta: sus partidos pagados comparten una selección', count(*) FROM (
+    WITH partidos AS (
+        SELECT DISTINCT o.cuenta_id, l.partido_id
+        FROM linea l
+        JOIN orden o ON o.orden_id = l.orden_id
+        WHERE l.tipo = 'Boleto de equipo' AND o.estado = 'pagada'
+    ),
+    total AS (
+        SELECT cuenta_id, count(*) AS partidos FROM partidos GROUP BY cuenta_id
+    ),
+    por_seleccion AS (
+        SELECT x.cuenta_id, s.seleccion_id, count(*) AS partidos
+        FROM partidos x
+        JOIN partido p ON p.partido_id = x.partido_id
+        JOIN seleccion s ON s.seleccion_id IN (p.local_id, p.visitante_id)
+        GROUP BY x.cuenta_id, s.seleccion_id
+    )
+    SELECT t.cuenta_id FROM total t
+    WHERE NOT EXISTS (SELECT 1 FROM por_seleccion s WHERE s.cuenta_id = t.cuenta_id AND s.partidos = t.partidos)
+) v;
+
+INSERT INTO validacion SELECT 'Venta', 'Una cuenta no tiene boletos normales de dos partidos distintos el mismo día', count(*) FROM (
+    SELECT o.cuenta_id, p.fecha
+    FROM linea l
+    JOIN orden o ON o.orden_id = l.orden_id
+    JOIN categoria c ON c.categoria_id = l.categoria_id
+    JOIN partido p ON p.partido_id = l.partido_id
+    WHERE o.estado IN ('pendiente', 'pagada') AND NOT c.hospitalidad
+    GROUP BY o.cuenta_id, p.fecha
+    HAVING count(DISTINCT l.partido_id) > 1
+) v;
+
+INSERT INTO validacion SELECT 'Venta', 'Ninguna orden pasa de 10 asientos', count(*) FROM (
+    SELECT orden_id FROM detalle_orden GROUP BY orden_id HAVING count(*) > 10
+) v;
+
+INSERT INTO validacion SELECT 'Venta', 'Antes del sorteo final una cuenta con Boleto de equipo no tiene Boleto de estadio ni individuales de fase de grupos', count(*) FROM (
+    WITH fases_equipo AS (
+        SELECT DISTINCT fase_venta_id FROM oferta WHERE tipo = 'Boleto de equipo'
+    ),
+    lados AS (
+        SELECT DISTINCT o.cuenta_id,
+               CASE WHEN l.tipo = 'Boleto de equipo' THEN 'equipo'
+                    WHEN l.tipo = 'Boleto de estadio' OR (l.tipo = 'Individual' AND r.nombre = 'Fase de grupos') THEN 'grupos'
+               END AS lado
+        FROM linea l
+        JOIN orden o ON o.orden_id = l.orden_id
+        JOIN fases_equipo f ON f.fase_venta_id = l.fase_venta_id
+        JOIN partido p ON p.partido_id = l.partido_id
+        JOIN ronda r ON r.ronda_id = p.ronda_id
+        WHERE o.estado = 'pagada'
+    )
+    SELECT cuenta_id FROM lados
+    WHERE lado IS NOT NULL
+    GROUP BY cuenta_id
+    HAVING count(DISTINCT lado) > 1
+) v;
+
 INSERT INTO validacion SELECT 'Venta', 'Compra dentro de la fase de su catálogo y antes del partido', count(*) FROM (
     SELECT l.detalle_orden_id
     FROM linea l
@@ -923,6 +981,21 @@ INSERT INTO validacion SELECT 'Venta', 'Terminación de la tarjeta solo en pagos
     FROM transaccion t
     JOIN metodo_pago mp ON mp.metodo_pago_id = t.metodo_pago_id
     WHERE (t.terminacion IS NULL) = (mp.nombre IN ('Visa', 'Mastercard'))
+) v;
+
+INSERT INTO validacion SELECT 'Venta', 'Un residente de México o un partido en Toronto se revende a lo más al precio original', count(*) FROM (
+    SELECT m.movimiento_id
+    FROM movimiento m
+    JOIN boleto b ON b.boleto_id = m.boleto_id
+    JOIN transaccion t ON t.transaccion_id = b.transaccion_id
+    JOIN detalle_orden d ON d.orden_id = t.orden_id AND d.asiento_id = b.asiento_id
+    JOIN asiento a ON a.asiento_id = b.asiento_id
+    JOIN bloque_categoria bc ON bc.bloque_categoria_id = a.bloque_categoria_id
+    JOIN partido p ON p.partido_id = bc.partido_id
+    JOIN estadio e ON e.estadio_id = p.estadio_id
+    JOIN ciudad_sede cs ON cs.ciudad_sede_id = e.ciudad_sede_id
+    JOIN cuenta c ON c.cuenta_id = m.cuenta_origen_id
+    WHERE m.tipo_movimiento = 'reventa' AND m.monto > d.precio AND (c.pais = 'México' OR cs.nombre = 'Toronto')
 ) v;
 
 INSERT INTO validacion SELECT 'Venta', 'A lo más un movimiento pendiente por boleto y fechas en orden', count(*) FROM (

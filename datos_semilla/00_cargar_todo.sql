@@ -74,6 +74,7 @@
 \i datos_semilla/venta/35_seed_plan_linea_11.sql
 \i datos_semilla/venta/35_seed_plan_linea_12.sql
 \i datos_semilla/venta/35_seed_plan_linea_13.sql
+\i datos_semilla/venta/35_seed_plan_linea_14.sql
 \i datos_semilla/venta/36_seed_plan_pago_01.sql
 \i datos_semilla/venta/36_seed_plan_pago_02.sql
 \i datos_semilla/venta/36_seed_plan_pago_03.sql
@@ -82,6 +83,7 @@
 \i datos_semilla/venta/36_seed_plan_pago_06.sql
 \i datos_semilla/venta/36_seed_plan_pago_07.sql
 \i datos_semilla/venta/36_seed_plan_pago_08.sql
+\i datos_semilla/venta/36_seed_plan_pago_09.sql
 \i datos_semilla/venta/37_genera_asiento.sql
 \i esquema/03_venta.sql
 \i datos_semilla/venta/38_genera_venta.sql
