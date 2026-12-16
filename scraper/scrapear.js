@@ -487,6 +487,14 @@ function escribirCarga() {
   for (const p of partidos) {
     const ruta = `${COMP}/${TEMP}/${p.IdStage}/${p.IdMatch}`;
     const eventosPartido = (await api(`/timelines/${ruta}`)).Event || [];
+    // El primer gol del M94 (De Ketelaere) viene con minuto 0 y periodo previo al partido: se toman los de su
+    // remate, que trae la misma hora y el mismo jugador
+    for (const e of eventosPartido.filter(x => x.Type === 0 && x.Period === 2)) {
+      const remate = eventosPartido.find(x => x.Type === 12 && x.Timestamp === e.Timestamp && x.IdPlayer === e.IdPlayer);
+      if (!remate) throw new Error(`M${p.MatchNumber}: gol antes del partido y sin remate a la misma hora`);
+      e.MatchMinute = remate.MatchMinute;
+      e.Period = remate.Period;
+    }
     cronologias.set(p.IdMatch, eventosPartido);
     for (const e of eventosPartido)
       // Tipo 26 "Final de partido". El M85 lo trae dos veces (la segunda 27 minutos
@@ -589,9 +597,11 @@ function escribirCarga() {
     for (const e of lista) {
       const m = (e.MatchMinute || '').match(/^(\d+)'(?:\+(\d+)')?$/);
       if (e.MatchMinute && !m) throw new Error(`Minuto inesperado: ${e.MatchMinute}`);
-      filasCrono.push([filasCrono.length + 1, p.MatchNumber, eventoId.get(e.Type), PERIODO[e.Period],
-        m ? Number(m[1]) : null, m && m[2] ? Number(m[2]) : null,
-        persona(e.IdPlayer || e.IdPerson), e.Type === 5 ? persona(e.IdSubPlayer) : null]);
+      // La doble amonestación (tipo 4) llega como un solo evento: se guarda además su tarjeta roja (tipo 3)
+      for (const tipo of e.Type === 4 ? [4, 3] : [e.Type])
+        filasCrono.push([filasCrono.length + 1, p.MatchNumber, eventoId.get(tipo), PERIODO[e.Period],
+          m ? Number(m[1]) : null, m && m[2] ? Number(m[2]) : null,
+          persona(e.IdPlayer || e.IdPerson), e.Type === 5 ? persona(e.IdSubPlayer) : null]);
     }
   }
   // Premios al final de la cronología: el jugador de cada partido y los del torneo en la final

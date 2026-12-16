@@ -32,7 +32,7 @@ El script:
 3. Entra con tu usuario de la Mac, que es como lo dejan Postgres.app y Homebrew. Si no puede, pide la contraseña del usuario `postgres`, como lo deja el instalador de EDB.
 4. Crea la base. Si ya existe, pregunta antes de borrarla.
 5. Restaura el dump y revisa los totales: 104 partidos, 4,256,968 cuentas, 1,530,274 órdenes, 6,028,542 detalles y 5,724,550 boletos.
-6. Corre `04_quitar_funciones.sql` y muestra las 11 funciones y los 9 triggers que quedan.
+6. Corre `04_quitar_funciones.sql` y muestra las 12 funciones y los 10 triggers que quedan.
 7. Pregunta si quieres probar una venta, que se deshace sola.
 
 Al final te dice con qué usuario y puerto conectarte desde pgAdmin o DBeaver.

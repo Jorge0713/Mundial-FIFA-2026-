@@ -351,7 +351,7 @@ SELECT * FROM clasificacion_grupo();
 ### De dónde sale cada dato
 - **Partidos considerados**: de `partido` donde `ronda.nombre = 'Fase de grupos'` y `hora_termino IS NOT NULL`.
 - **Goles (`gf`, `gc`, `dg`) y resultado (`g`, `e`, `p`, `pts`, `resultados`)**: calculados con `goles_seleccion` y ordenados cronológicamente por `fecha` y `hora_inicio`.
-- **Puntos de conducta deportiva (`pcd`)**: calculados sobre `cronologia` agrupada por jugador y partido (`Tarjeta amarilla` = `-1`, `Segunda tarjeta amarilla` = `-3`, `Tarjeta roja` directa = `-4`, amarilla y roja en el mismo partido = `-5`).
+- **Puntos de conducta deportiva (`pcd`)**: calculados sobre `cronologia` agrupada por jugador y partido (`Tarjeta amarilla` = `-1`, doble amarilla (`Segunda tarjeta amarilla` con su `Tarjeta roja`) = `-3`, `Tarjeta roja` directa = `-4`, amarilla y roja en el mismo partido = `-5`).
 - **Posición (`puesto`)**: ordenada por `pts DESC, dg DESC, gf DESC, pcd DESC, equipo`.
 - **Comprobado**: los 12 grupos (48 filas) coinciden con la página de clasificaciones de fifa.com en orden, puntos, goles y PCD. En los 7 empates a puntos (B, C, D, E, G, H y J) el partido directo fue empate o lo ganó el que también tiene mejor diferencia de goles, así que el criterio de enfrentamiento directo daría el mismo orden.
 

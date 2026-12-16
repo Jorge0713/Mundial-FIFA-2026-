@@ -26,7 +26,7 @@ El script:
 3. Crea la base. Si ya existe, pregunta antes de borrarla.
 4. Restaura el dump, de 5 a 15 minutos.
 5. Revisa los totales: 104 partidos, 4,256,968 cuentas, 1,530,274 órdenes, 6,028,542 detalles y 5,724,550 boletos.
-6. Corre `04_quitar_funciones.sql` y muestra las 11 funciones y los 9 triggers que quedan.
+6. Corre `04_quitar_funciones.sql` y muestra las 12 funciones y los 10 triggers que quedan.
 7. Pregunta si quieres probar una venta (se deshace sola) y si quieres ponerle contraseña a `postgres` para pgAdmin o DBeaver.
 
 Si algún paso falla, el script se detiene y muestra el error; búscalo en la tabla [Si algo falla](#si-algo-falla). Si prefieres hacerlo a mano, sigue las partes 1 a 3.
@@ -36,7 +36,7 @@ Si algún paso falla, el script se detiene y muestra el error; búscalo en la ta
 | Archivo | Qué es | Peso |
 |---|---|---|
 | `mundial.dump` | La base completa, comprimida | unos 375 MB |
-| `04_quitar_funciones.sql` | Quita los procedimientos y las funciones de consulta; deja los 9 triggers y sus 11 funciones | 2 KB |
+| `04_quitar_funciones.sql` | Quita los procedimientos y las funciones de consulta; deja los 10 triggers y sus 12 funciones | 2 KB |
 | `vender_boleto.sql` | La función de venta de ejemplo ([VENTA_EXAMEN.md](VENTA_EXAMEN.md)) | 5 KB |
 
 Cualquier USB sirve, incluso en FAT32: ningún archivo pasa de 4 GB.
@@ -204,8 +204,8 @@ sudo -u postgres psql -d mundial_venta -f /tmp/mundial/04_quitar_funciones.sql
 ```
 
 Al final muestra dos listas:
-- **Las 11 funciones que se quedan:** las 9 de los triggers, más `paquete_completo` y `dueno_boleto`.
-- **Los 9 triggers.**
+- **Las 12 funciones que se quedan:** las 10 de los triggers, más `paquete_completo` y `dueno_boleto`.
+- **Los 10 triggers.**
 
 Si salen esas dos listas, la base quedó lista.
 

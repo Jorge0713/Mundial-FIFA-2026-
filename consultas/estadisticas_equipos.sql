@@ -137,8 +137,7 @@ cronologia_equipo AS (
     SELECT seleccion_id,
            sum(CASE WHEN evento = 'Tarjeta amarilla' AND es_jugador = 1 THEN 1
                     WHEN evento = 'Segunda tarjeta amarilla' THEN 1 ELSE 0 END) AS amarillas,
-           sum(CASE WHEN evento = 'Tarjeta roja' AND es_jugador = 1 THEN 1
-                    WHEN evento = 'Segunda tarjeta amarilla' THEN 1 ELSE 0 END) AS rojas,
+           sum(CASE WHEN evento = 'Tarjeta roja' AND es_jugador = 1 THEN 1 ELSE 0 END) AS rojas,
            sum(CASE WHEN evento = 'Segunda tarjeta amarilla' THEN 1 ELSE 0 END) AS dobles,
            sum(CASE WHEN evento = 'Fuera de juego' THEN 1 ELSE 0 END) AS fueras_juego
     FROM jugadas

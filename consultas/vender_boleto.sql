@@ -15,86 +15,91 @@ RETURNS varchar
 LANGUAGE plpgsql
 AS $$
 DECLARE
-    v_tipo         varchar(50);
-    v_estadio      integer;
-    v_orden        integer;
-    v_partido      record;
-    v_asiento      record;
-    v_vendidos     integer;
-    v_total        numeric(10,2);
-    v_transaccion  integer;
-    v_boleto       integer;
+    v_tipo varchar(50);
+    v_estadio integer;
+    v_precio record;
+    v_asiento integer;
+    v_orden integer;
+    v_folio varchar(20);
+    v_total numeric(10,2) := 0;
+    v_operacion varchar(20);
+    v_transaccion integer;
 BEGIN
     SELECT nombre INTO v_tipo FROM tipo_boleto WHERE tipo_boleto_id = p_tipo_boleto_id;
-    IF v_tipo IS NULL THEN
-        RAISE EXCEPTION 'El tipo de boleto % no existe', p_tipo_boleto_id;
-    END IF;
-
     SELECT estadio_id INTO v_estadio FROM partido WHERE partido_id = p_partido_id;
 
-    v_orden := nextval('orden_orden_id_seq');
-    INSERT INTO orden (orden_id, cuenta_id, fecha_hora, folio, estado)
-    VALUES (v_orden, p_cuenta_id, p_fecha_hora, 'FWC26-' || lpad(v_orden::text, 8, '0'), 'pendiente');
+    SELECT 'FWC26-' || lpad((MAX(orden_id) + 1)::text, 8, '0') INTO v_folio FROM orden;
 
-    FOR v_partido IN
-        SELECT p.partido_id, cp.catalogo_precio_id, cp.precio_base
-        FROM detalle_catalogo dc
+    INSERT INTO orden (cuenta_id, fecha_hora, folio, estado)
+    VALUES (p_cuenta_id, p_fecha_hora, v_folio, 'pendiente')
+    RETURNING orden_id INTO v_orden;
+
+    FOR v_precio IN
+        SELECT cp.catalogo_precio_id, cp.categoria_id, cp.precio_base, dc.partido_id
+        FROM catalogo_precio cp
+        JOIN detalle_catalogo dc ON dc.detalle_catalogo_id = cp.detalle_catalogo_id
+        JOIN fase_venta fv ON fv.fase_venta_id = cp.fase_venta_id
         JOIN partido p ON p.partido_id = dc.partido_id
-        LEFT JOIN catalogo_precio cp ON cp.detalle_catalogo_id = dc.detalle_catalogo_id
-                                    AND cp.categoria_id = p_categoria_id
-                                    AND cp.fase_venta_id = p_fase_venta_id
         WHERE dc.tipo_boleto_id = p_tipo_boleto_id
-          AND CASE
-                  WHEN v_tipo IN ('Individual', 'Single Match') THEN p.partido_id = p_partido_id
-                  WHEN v_tipo IN ('Boleto de estadio', 'Venue Series') THEN p.estadio_id = v_estadio
-                  ELSE p_seleccion_id IN (p.local_id, p.visitante_id)
-              END
-        ORDER BY p.partido_id
+            AND cp.categoria_id = p_categoria_id
+            AND cp.fase_venta_id = p_fase_venta_id
+            AND p_fecha_hora::date BETWEEN fv.fecha_inicio AND fv.fecha_fin
+            AND CASE
+                    WHEN v_tipo IN ('Individual', 'Single Match') THEN p.partido_id = p_partido_id
+                    WHEN v_tipo IN ('Boleto de estadio', 'Venue Series') THEN p.estadio_id = v_estadio
+                    ELSE p_seleccion_id IN (p.local_id, p.visitante_id)
+                END
+        ORDER BY dc.partido_id
     LOOP
-        IF v_partido.catalogo_precio_id IS NULL THEN
-            RAISE EXCEPTION 'El partido % no tiene precio en esa categoría y fase', v_partido.partido_id;
+        IF p_fecha_hora >= (SELECT fecha + hora_inicio FROM partido WHERE partido_id = v_precio.partido_id) THEN
+            RAISE EXCEPTION 'El partido % ya empezó', v_precio.partido_id;
         END IF;
 
-        v_vendidos := 0;
-        FOR v_asiento IN
-            SELECT a.asiento_id
+        FOR i IN 1..p_cantidad LOOP
+            SELECT a.asiento_id INTO v_asiento
             FROM asiento a
             JOIN bloque_categoria bc ON bc.bloque_categoria_id = a.bloque_categoria_id
-            WHERE bc.partido_id = v_partido.partido_id
-              AND bc.categoria_id = p_categoria_id
-              AND a.estado = 'disponible'
+            WHERE bc.partido_id = v_precio.partido_id
+                AND bc.categoria_id = v_precio.categoria_id
+                AND a.estado = 'disponible'
             ORDER BY a.bloque_categoria_id, a.asiento_id
-            LIMIT p_cantidad
-        LOOP
-            INSERT INTO detalle_orden (orden_id, catalogo_precio_id, asiento_id, precio)
-            VALUES (v_orden, v_partido.catalogo_precio_id, v_asiento.asiento_id, v_partido.precio_base);
-            v_vendidos := v_vendidos + 1;
-        END LOOP;
+            LIMIT 1
+            FOR UPDATE OF a;
+            IF NOT FOUND THEN
+                RAISE EXCEPTION 'No hay asiento disponible en el partido % y la categoría %', v_precio.partido_id, v_precio.categoria_id;
+            END IF;
 
-        IF v_vendidos < p_cantidad THEN
-            RAISE EXCEPTION 'Solo hay % asientos disponibles en el partido %', v_vendidos, v_partido.partido_id;
-        END IF;
+            INSERT INTO detalle_orden (orden_id, catalogo_precio_id, asiento_id, precio)
+            VALUES (v_orden, v_precio.catalogo_precio_id, v_asiento, v_precio.precio_base);
+
+            UPDATE asiento SET estado = 'reservado' WHERE asiento_id = v_asiento;
+
+            v_total := v_total + v_precio.precio_base;
+        END LOOP;
     END LOOP;
 
-    SELECT sum(precio) INTO v_total FROM detalle_orden WHERE orden_id = v_orden;
-    IF v_total IS NULL THEN
-        RAISE EXCEPTION 'El tipo % no se vende para ese partido o selección', v_tipo;
+    IF v_total = 0 THEN
+        RAISE EXCEPTION 'No se vende ese tipo en esa categoría, fase y fecha para ese partido o selección';
     END IF;
 
-    v_transaccion := nextval('transaccion_transaccion_id_seq');
-    INSERT INTO transaccion (transaccion_id, orden_id, metodo_pago_id, fecha_hora, numero_operacion, monto, estado, terminacion)
-    VALUES (v_transaccion, v_orden, p_metodo_pago_id, p_fecha_hora, lpad(v_transaccion::text, 12, '0'), v_total, 'aprobada',
-            (SELECT CASE WHEN nombre IN ('Visa', 'Mastercard') THEN lpad((v_transaccion % 10000)::text, 4, '0') END
-             FROM metodo_pago WHERE metodo_pago_id = p_metodo_pago_id));
+    SELECT lpad((MAX(transaccion_id) + 1)::text, 12, '0') INTO v_operacion FROM transaccion;
+
+    INSERT INTO transaccion (orden_id, metodo_pago_id, fecha_hora, numero_operacion, monto, estado, terminacion)
+    VALUES (v_orden, p_metodo_pago_id, p_fecha_hora, v_operacion, v_total, 'aprobada',
+            (SELECT CASE WHEN nombre IN ('Visa', 'Mastercard') THEN right(v_operacion, 4) END
+             FROM metodo_pago WHERE metodo_pago_id = p_metodo_pago_id))
+    RETURNING transaccion_id INTO v_transaccion;
 
     UPDATE orden SET estado = 'pagada' WHERE orden_id = v_orden;
 
-    FOR v_asiento IN SELECT asiento_id FROM detalle_orden WHERE orden_id = v_orden ORDER BY detalle_orden_id LOOP
-        v_boleto := nextval('boleto_boleto_id_seq');
-        INSERT INTO boleto (boleto_id, asiento_id, transaccion_id, folio)
-        VALUES (v_boleto, v_asiento.asiento_id, v_transaccion, 'BOL26-' || lpad(v_boleto::text, 8, '0'));
+    FOR v_asiento IN SELECT asiento_id FROM detalle_orden WHERE orden_id = v_orden LOOP
+        UPDATE asiento SET estado = 'ocupado' WHERE asiento_id = v_asiento;
+
+        INSERT INTO boleto (asiento_id, transaccion_id, folio)
+        SELECT v_asiento, v_transaccion, 'BOL26-' || lpad((MAX(boleto_id) + 1)::text, 8, '0')
+        FROM boleto;
     END LOOP;
 
-    RETURN 'FWC26-' || lpad(v_orden::text, 8, '0');
+    RETURN v_folio;
 END;
 $$;

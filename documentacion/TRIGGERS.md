@@ -1,6 +1,8 @@
 # Triggers de la venta
 
-Los triggers están en `esquema/03_venta.sql`. Se quedan en la base aunque se borren los procedimientos con `esquema/04_quitar_funciones.sql`: son los que revisan que una venta esté bien hecha.
+Los triggers están en `esquema/03_venta.sql`. Se quedan en la base aunque se borren los procedimientos con `esquema/04_quitar_funciones.sql`: son los que revisan que una venta esté bien hecha y los que llenan lo que falte.
+
+**Regla del llenado:** un trigger solo llena lo que venga vacío. Si das el valor, se respeta y se valida.
 
 ## Qué es un trigger en PostgreSQL
 
@@ -22,22 +24,23 @@ PostgreSQL no permite escribir la lógica dentro del `CREATE TRIGGER`. Siempre l
 - `TG_OP` dice qué operación fue: `'INSERT'`, `'UPDATE'` o `'DELETE'`.
 
 **`BEFORE` contra `AFTER`:**
-- **`BEFORE`** corre antes de guardar la fila. Sirve para validar: si lanza error, la fila no se guarda.
+- **`BEFORE`** corre antes de guardar la fila. Sirve para validar (si lanza error, la fila no se guarda) y para llenar datos con `NEW.columna := valor`. Los `NOT NULL` se revisan después del trigger, por eso puedes dejar vacío un dato obligatorio si el trigger lo llena.
 - **`AFTER`** corre después de guardarla. Sirve para hacer algo como consecuencia, por ejemplo cambiar el estado de los asientos.
 
 ## Resumen
 
 | # | Trigger | Tabla | Cuándo | Función | Para qué |
 |---|---|---|---|---|---|
-| 1 | `tg_orden` | `orden` | BEFORE INSERT, UPDATE, DELETE | `validar_orden()` | Que la orden nazca pendiente, la cuenta sea mayor de edad y el estado avance bien |
+| 1 | `tg_orden` | `orden` | BEFORE INSERT, UPDATE, DELETE | `validar_orden()` | Poner el folio; que la orden nazca pendiente, la cuenta sea mayor de edad y el estado avance bien |
 | 2 | `tg_orden_asientos` | `orden` | AFTER UPDATE OF estado | `actualizar_asientos_orden()` | Ocupar los asientos al pagar y liberarlos al cancelar o expirar |
-| 3 | `tg_detalle_orden` | `detalle_orden` | BEFORE INSERT, UPDATE, DELETE | `validar_detalle_orden()` | Que cada boleto sea del partido, categoría, fase y precio correctos; Boleto de equipo de una sola selección por cuenta y, antes del sorteo final, sin Boleto de estadio ni individuales de grupos; un partido por día por cuenta |
+| 3 | `tg_detalle_orden` | `detalle_orden` | BEFORE INSERT, UPDATE, DELETE | `validar_detalle_orden()` | Escoger el asiento y poner el precio si faltan; que cada boleto sea del partido, categoría, fase y precio correctos; Boleto de equipo de una sola selección por cuenta y, antes del sorteo final, sin Boleto de estadio ni individuales de grupos; un partido por día por cuenta |
 | 4 | `tg_detalle_orden_reserva` | `detalle_orden` | AFTER INSERT | `reservar_asiento_detalle()` | Apartar el asiento en cuanto entra a una orden |
-| 5 | `tg_transaccion` | `transaccion` | BEFORE INSERT, UPDATE, DELETE | `validar_transaccion()` | Que el pago cobre el total, caiga dentro de la fase y antes del partido, use un método válido y el paquete esté completo |
-| 6 | `tg_boleto` | `boleto` | BEFORE INSERT, UPDATE, DELETE | `validar_boleto()` | Que solo se emita boleto de un asiento pagado |
-| 7 | `tg_asiento` | `asiento` | BEFORE INSERT, UPDATE, DELETE | `validar_asiento()` | Que el asiento solo cambie de estado en el orden correcto |
-| 8 | `tg_movimiento` | `movimiento` | BEFORE INSERT, UPDATE, DELETE | `validar_movimiento()` | Que transferencias y reventas sean del dueño y en fechas válidas; tope de reventa en México y Toronto |
-| 9 | `tg_catalogo_precio` | `catalogo_precio` | BEFORE UPDATE, DELETE | `validar_catalogo_precio()` | Que no se borre ni se cambie un precio que ya está en órdenes |
+| 5 | `tg_transaccion` | `transaccion` | BEFORE INSERT, UPDATE, DELETE | `validar_transaccion()` | Poner monto, número de operación, fecha y estado si faltan; que el pago cobre el total, caiga dentro de la fase y antes del partido, use un método válido y el paquete esté completo |
+| 6 | `tg_transaccion_orden` | `transaccion` | AFTER INSERT (aprobada) | `pagar_orden_transaccion()` | Marcar la orden como `pagada` |
+| 7 | `tg_boleto` | `boleto` | BEFORE INSERT, UPDATE, DELETE | `validar_boleto()` | Poner el folio; que solo se emita boleto de un asiento pagado |
+| 8 | `tg_asiento` | `asiento` | BEFORE INSERT, UPDATE, DELETE | `validar_asiento()` | Que el asiento solo cambie de estado en el orden correcto |
+| 9 | `tg_movimiento` | `movimiento` | BEFORE INSERT, UPDATE, DELETE | `validar_movimiento()` | Que transferencias y reventas sean del dueño y en fechas válidas; tope de reventa en México y Toronto |
+| 10 | `tg_catalogo_precio` | `catalogo_precio` | BEFORE UPDATE, DELETE | `validar_catalogo_precio()` | Que no se borre ni se cambie un precio que ya está en órdenes |
 
 Además hay dos funciones que no son de trigger pero que los triggers llaman, así que también se quedan:
 
@@ -51,6 +54,8 @@ Además hay dos funciones que no son de trigger pero que los triggers llaman, as
 ## 1. `tg_orden` → `validar_orden()`
 
 **Cuándo:** antes de insertar, cambiar o borrar una orden.
+
+**Qué llena:** `folio` = `FWC26-` + el id a 8 dígitos.
 
 **Qué revisa:**
 - **Al borrar:** nunca deja. Una orden no se borra; se cancela o expira.
@@ -78,6 +83,10 @@ Además hay dos funciones que no son de trigger pero que los triggers llaman, as
 ## 3. `tg_detalle_orden` → `validar_detalle_orden()`
 
 **Cuándo:** antes de insertar, cambiar o borrar un renglón de orden (un asiento).
+
+**Qué llena:**
+- `asiento_id`: el primer asiento `disponible` del partido **y la categoría** que trae tu `catalogo_precio_id`. Si ya no quedan, lanza error. Se salta los que otra compra está tomando en ese momento.
+- `precio`: el `precio_base` del catálogo.
 
 **Qué revisa:**
 - **Al borrar o cambiar:** nunca deja. Un detalle no se modifica; se cancela su orden.
@@ -118,6 +127,8 @@ Lo que no puede ir en la misma orden tampoco puede ir en dos órdenes de la mism
 
 **Cuándo:** antes de insertar, cambiar o borrar un pago.
 
+**Qué llena:** `monto` (suma de los detalles), `numero_operacion` (su id a 12 dígitos), `fecha_hora` (la de la orden) y `estado` (`aprobada`).
+
 **Qué revisa:**
 - **Al cambiar o borrar:** nunca deja.
 - **Al insertar:**
@@ -155,9 +166,19 @@ No revisa los boletos Individual ni Single Match: esos no son paquete. Cada tipo
 
 Las pruebas de `pruebas/prueba_paquetes.sql` corren estos casos y otros (hospitalidad con individual, pago fuera de fase, México pagado seguido de otra orden con Sudáfrica o con México otra vez, y las combinaciones con Boleto de estadio e individuales de grupos o de eliminatoria antes y después del sorteo final, y dos partidos el mismo día en la misma orden o en órdenes distintas): 16 casos dentro de una transacción que se deshace.
 
-## 6. `tg_boleto` → `validar_boleto()`
+## 6. `tg_transaccion_orden` → `pagar_orden_transaccion()`
+
+**Cuándo:** después de insertar una transacción, solo si quedó `aprobada`.
+
+**Qué hace:** pasa la orden de `pendiente` a `pagada`. Ese cambio dispara `tg_orden_asientos`, que pone los asientos en `ocupado`. Una transacción rechazada no cambia nada: la orden sigue pendiente y se puede volver a intentar.
+
+**Por qué se necesita:** ya no tienes que hacer el `UPDATE orden` a mano. Si lo haces de todos modos, no pasa nada. Es `AFTER` porque `tg_orden` revisa que la transacción aprobada ya exista.
+
+## 7. `tg_boleto` → `validar_boleto()`
 
 **Cuándo:** antes de insertar, cambiar o borrar un boleto.
+
+**Qué llena:** `folio` = `BOL26-` + el id a 8 dígitos. El boleto no se emite solo: lo insertas tú, uno por asiento.
 
 **Qué revisa:**
 - **Al cambiar o borrar:** nunca deja.
@@ -166,9 +187,9 @@ Las pruebas de `pruebas/prueba_paquetes.sql` corren estos casos y otros (hospita
   - el asiento está en esa orden;
   - el asiento ya está `ocupado`.
 
-**Por qué se necesita:** un boleto solo existe si se pagó. Por eso en la venta los boletos se insertan después de marcar la orden como pagada.
+**Por qué se necesita:** un boleto solo existe si se pagó. Por eso en la venta los boletos se insertan después de la transacción aprobada.
 
-## 7. `tg_asiento` → `validar_asiento()`
+## 8. `tg_asiento` → `validar_asiento()`
 
 **Cuándo:** antes de insertar, cambiar o borrar un asiento.
 
@@ -187,7 +208,7 @@ Cualquier otro cambio, por ejemplo de `disponible` directo a `ocupado`, da error
 
 **Por qué se necesita:** el asiento no puede marcarse vendido a mano sin una orden pagada detrás. Revisa también los cambios que hacen los triggers 2 y 4.
 
-## 8. `tg_movimiento` → `validar_movimiento()`
+## 9. `tg_movimiento` → `validar_movimiento()`
 
 **Cuándo:** antes de insertar, cambiar o borrar una transferencia o reventa.
 
@@ -206,7 +227,7 @@ Cualquier otro cambio, por ejemplo de `disponible` directo a `ocupado`, da error
 
 **Por qué se necesita:** evita que alguien transfiera un boleto que no es suyo, que se revenda la hospitalidad o que se mueva un boleto después del partido.
 
-## 9. `tg_catalogo_precio` → `validar_catalogo_precio()`
+## 10. `tg_catalogo_precio` → `validar_catalogo_precio()`
 
 **Cuándo:** antes de cambiar o borrar un precio del catálogo.
 
@@ -222,10 +243,9 @@ En orden, con la función de [VENTA_EXAMEN.md](VENTA_EXAMEN.md):
 
 | Paso de la venta | Sentencia | Triggers que se disparan |
 |---|---|---|
-| 1. Crear la orden | `INSERT INTO orden` | `tg_orden`: pendiente y mayor de edad |
-| 2. Agregar cada asiento | `INSERT INTO detalle_orden` | `tg_detalle_orden`: partido, categoría, fase, fecha, precio, un solo lado y Boleto de equipo de una sola selección. Después `tg_detalle_orden_reserva`, que pone el asiento en `reservado` y dispara `tg_asiento` |
-| 3. Cobrar | `INSERT INTO transaccion` | `tg_transaccion`: monto = total, pago dentro de la fase y antes del partido, Visa en su preventa, paquete completo |
-| 4. Marcar pagada | `UPDATE orden SET estado = 'pagada'` | `tg_orden`: que haya pago aprobado. Después `tg_orden_asientos`, que pone los asientos en `ocupado` y dispara `tg_asiento` |
-| 5. Emitir boletos | `INSERT INTO boleto` | `tg_boleto`: pago aprobado, orden pagada, asiento ocupado |
+| 1. Crear la orden | `INSERT INTO orden` | `tg_orden`: folio, pendiente y mayor de edad |
+| 2. Agregar cada asiento | `INSERT INTO detalle_orden` | `tg_detalle_orden`: escoge asiento y precio si faltan; revisa partido, categoría, fase, fecha, precio, un solo lado y Boleto de equipo de una sola selección. Después `tg_detalle_orden_reserva`, que pone el asiento en `reservado` y dispara `tg_asiento` |
+| 3. Cobrar | `INSERT INTO transaccion` | `tg_transaccion`: llena monto y número de operación; revisa monto = total, pago dentro de la fase y antes del partido, Visa en su preventa, paquete completo. Después `tg_transaccion_orden` pone la orden en `pagada`, y `tg_orden_asientos` los asientos en `ocupado` |
+| 4. Emitir boletos | `INSERT INTO boleto` | `tg_boleto`: pago aprobado, orden pagada, asiento ocupado |
 
 Si cualquier trigger lanza error, se cancela toda la venta: la orden, los detalles, el pago y los boletos. Nada queda a medias.

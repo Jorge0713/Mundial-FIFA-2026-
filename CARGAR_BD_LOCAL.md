@@ -45,7 +45,7 @@ createdb -U postgres mundial_venta
 psql -U postgres -d mundial_venta -v ON_ERROR_STOP=1 -q -f datos_semilla/00_cargar_todo.sql
 ```
 
-**6. Validar.** Tarda unos 8 minutos. Las 98 reglas deben salir con 0 violaciones y `OK`.
+**6. Validar.** Tarda unos 8 minutos. Las 99 reglas deben salir con 0 violaciones y `OK`.
 
 ```powershell
 psql -U postgres -d mundial_venta -f pruebas/validaciones.sql

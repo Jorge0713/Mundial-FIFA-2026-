@@ -294,6 +294,17 @@ INSERT INTO validacion SELECT 'Cronología', 'Toda segunda amarilla tiene una am
             AND e1.nombre = 'Tarjeta amarilla' AND c1.cronologia_id < c2.cronologia_id)
 ) v;
 
+INSERT INTO validacion SELECT 'Cronología', 'Toda segunda amarilla tiene su tarjeta roja en el mismo minuto', count(*) FROM (
+    SELECT c2.cronologia_id
+    FROM cronologia c2
+    JOIN evento e2 ON e2.evento_id = c2.evento_id
+    WHERE e2.nombre = 'Segunda tarjeta amarilla'
+      AND (SELECT count(*) FROM cronologia c1 JOIN evento e1 ON e1.evento_id = c1.evento_id
+           WHERE c1.partido_id = c2.partido_id AND c1.entra_id = c2.entra_id AND e1.nombre = 'Tarjeta roja'
+             AND c1.periodo = c2.periodo AND c1.minuto = c2.minuto
+             AND c1.tiempo_agregado IS NOT DISTINCT FROM c2.tiempo_agregado) <> 1
+) v;
+
 INSERT INTO validacion SELECT 'Cronología', 'Un expulsado no anota, asiste ni entra después', count(*) FROM (
     WITH expulsion AS (
         SELECT c.partido_id, c.entra_id AS persona, min(c.cronologia_id) AS desde

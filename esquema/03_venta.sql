@@ -12,6 +12,7 @@ DROP FUNCTION IF EXISTS validar_detalle_orden() CASCADE;
 DROP FUNCTION IF EXISTS reservar_asiento_detalle() CASCADE;
 DROP FUNCTION IF EXISTS actualizar_asientos_orden() CASCADE;
 DROP FUNCTION IF EXISTS validar_transaccion() CASCADE;
+DROP FUNCTION IF EXISTS pagar_orden_transaccion() CASCADE;
 DROP FUNCTION IF EXISTS paquete_completo(integer);
 DROP FUNCTION IF EXISTS validar_boleto() CASCADE;
 DROP FUNCTION IF EXISTS validar_asiento() CASCADE;
@@ -208,7 +209,6 @@ BEGIN
     RETURNING transaccion_id INTO p_transaccion_id;
 
     IF p_aprobada THEN
-        UPDATE orden SET estado = 'pagada' WHERE orden_id = p_orden_id;
         FOR v_detalle IN SELECT asiento_id FROM detalle_orden WHERE orden_id = p_orden_id ORDER BY detalle_orden_id LOOP
             v_boleto := nextval(pg_get_serial_sequence('boleto', 'boleto_id'));
             INSERT INTO boleto (boleto_id, asiento_id, transaccion_id, folio)
@@ -361,6 +361,9 @@ BEGIN
         IF NEW.estado <> 'pendiente' THEN
             RAISE EXCEPTION 'Una orden nueva empieza pendiente, no %', NEW.estado;
         END IF;
+        IF NEW.folio IS NULL THEN
+            NEW.folio := 'FWC26-' || lpad(NEW.orden_id::text, 8, '0');
+        END IF;
         SELECT fecha_nacimiento INTO v_nacimiento FROM cuenta WHERE cuenta_id = NEW.cuenta_id;
         IF age(NEW.fecha_hora::date, v_nacimiento) < INTERVAL '18 years' THEN
             RAISE EXCEPTION 'La cuenta % es menor de edad en %', NEW.cuenta_id, NEW.fecha_hora;
@@ -454,6 +457,28 @@ BEGIN
     JOIN ronda r ON r.ronda_id = p.ronda_id
     WHERE cp.catalogo_precio_id = NEW.catalogo_precio_id
     FOR SHARE OF cp;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'El precio de catálogo % no existe', NEW.catalogo_precio_id;
+    END IF;
+    IF NEW.precio IS NULL THEN
+        NEW.precio := v_catalogo.precio_base;
+    END IF;
+    IF NEW.asiento_id IS NULL THEN
+        SELECT a.asiento_id INTO NEW.asiento_id
+        FROM asiento a
+        JOIN bloque_categoria bc ON bc.bloque_categoria_id = a.bloque_categoria_id
+        WHERE bc.partido_id = v_catalogo.partido_id
+          AND bc.categoria_id = v_catalogo.categoria_id
+          AND a.estado = 'disponible'
+          AND NOT EXISTS (SELECT 1 FROM detalle_orden d WHERE d.orden_id = NEW.orden_id AND d.asiento_id = a.asiento_id)
+        ORDER BY a.bloque_categoria_id, a.asiento_id
+        LIMIT 1
+        FOR UPDATE OF a SKIP LOCKED;
+        IF NEW.asiento_id IS NULL THEN
+            RAISE EXCEPTION 'No quedan asientos disponibles del partido % en la categoría %', v_catalogo.partido_id, v_catalogo.categoria_id;
+        END IF;
+    END IF;
 
     SELECT a.estado, bc.partido_id, bc.categoria_id INTO v_asiento
     FROM asiento a
@@ -670,6 +695,15 @@ BEGIN
     IF v_orden.estado <> 'pendiente' THEN
         RAISE EXCEPTION 'La orden % está % y ya no se paga', NEW.orden_id, v_orden.estado;
     END IF;
+    IF NEW.fecha_hora IS NULL THEN
+        NEW.fecha_hora := v_orden.fecha_hora;
+    END IF;
+    IF NEW.numero_operacion IS NULL THEN
+        NEW.numero_operacion := lpad(NEW.transaccion_id::text, 12, '0');
+    END IF;
+    IF NEW.estado IS NULL THEN
+        NEW.estado := 'aprobada';
+    END IF;
     IF NEW.fecha_hora < v_orden.fecha_hora THEN
         RAISE EXCEPTION 'El pago de la orden % es antes de la orden (%)', NEW.orden_id, v_orden.fecha_hora;
     END IF;
@@ -698,6 +732,9 @@ BEGIN
     WHERE d.orden_id = NEW.orden_id;
     IF v_total IS NULL THEN
         RAISE EXCEPTION 'La orden % no tiene detalles', NEW.orden_id;
+    END IF;
+    IF NEW.monto IS NULL THEN
+        NEW.monto := v_total;
     END IF;
     IF NEW.monto <> v_total THEN
         RAISE EXCEPTION 'La transacción cobra % y la orden % suma %', NEW.monto, NEW.orden_id, v_total;
@@ -733,6 +770,21 @@ CREATE TRIGGER tg_transaccion
 BEFORE INSERT OR UPDATE OR DELETE ON transaccion
 FOR EACH ROW EXECUTE FUNCTION validar_transaccion();
 
+CREATE FUNCTION pagar_orden_transaccion()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    UPDATE orden SET estado = 'pagada' WHERE orden_id = NEW.orden_id AND estado = 'pendiente';
+    RETURN NULL;
+END;
+$$;
+
+CREATE TRIGGER tg_transaccion_orden
+AFTER INSERT ON transaccion
+FOR EACH ROW WHEN (NEW.estado = 'aprobada')
+EXECUTE FUNCTION pagar_orden_transaccion();
+
 CREATE FUNCTION validar_boleto()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -742,6 +794,9 @@ DECLARE
 BEGIN
     IF TG_OP <> 'INSERT' THEN
         RAISE EXCEPTION 'El boleto % no se modifica ni se borra', OLD.boleto_id;
+    END IF;
+    IF NEW.folio IS NULL THEN
+        NEW.folio := 'BOL26-' || lpad(NEW.boleto_id::text, 8, '0');
     END IF;
     SELECT t.estado, t.orden_id, o.estado AS estado_orden INTO v_pago
     FROM transaccion t

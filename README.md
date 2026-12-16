@@ -14,7 +14,7 @@ Base local `mundial_venta` (PostgreSQL 18, unos 4.5 GB):
 | Torneo | Partidos | 104 |
 | | Selecciones / estadios | 48 / 16 |
 | | Jugadores | 1,248 |
-| | Eventos de cronología | 9,787 |
+| | Eventos de cronología | 9,789 |
 | | Filas de alineación | 5,323 |
 | | Estadísticas por partido (`estadistica_partido`) | 8,068 |
 | | Registros de arbitraje (8 oficiales por partido, 169 árbitros) | 832 |
@@ -88,13 +88,13 @@ datos_semilla/  00_cargar_todo.sql (carga todo en orden)
                 documentacion/FUNCIONES.md (guía de verificación contra el sitio de la FIFA)
 scraper/        scrapear.js (regenera los seeds), venta.js, precios.js, cuentas.js, asientos.js
                 fuentes/ (JSON con catálogos, precios, estadios, bloques y parámetros de la venta)
-pruebas/        validaciones.sql (98 reglas), casos_venta.md (36 compras de prueba)
+pruebas/        validaciones.sql (99 reglas), casos_venta.md (36 compras de prueba)
 consultas/      consultas de ejemplo (resumen de una orden, clasificación de grupos, estadísticas del
                 partido y de los equipos del torneo como en fifa.com)
 scripts/        generar_dump.ps1 (dump y USB en Windows); restaurar_windows.ps1, restaurar_ubuntu.sh
                 y restaurar_macos.sh (cargar el dump en Windows, Ubuntu o Mac)
 documentacion/  BASE_DE_DATOS.md (cada tabla con su diccionario de datos), diagrama_relacional.png,
-                TRIGGERS.md, VENTA_EXAMEN.md, DUMP_Y_RESTAURAR.md (pg_dump a otra PC con Windows),
+                TRIGGERS.md, PROCESO_COMPRA.md, VENTA_EXAMEN.md, DUMP_Y_RESTAURAR.md (pg_dump a otra PC con Windows),
                 DUMP_UBUNTU.md y DUMP_MACOS.md (pg_dump de Windows a Ubuntu o Mac)
 Manual_consultas_Mundial.md   manual de consultas
 PRECIOS.md                    cómo se calcularon los precios
@@ -133,7 +133,7 @@ Descarga los datos de la API de la FIFA (guarda una caché en `scraper/.cache`, 
 psql -U postgres -d mundial_venta -f pruebas/validaciones.sql
 ```
 
-Son 98 reglas de congruencia que las restricciones no cubren (partidos, selecciones, cronología, alineaciones, arbitraje, catálogo, cuentas, asientos y venta). Todas deben dar 0 violaciones; tarda unos 8 minutos.
+Son 99 reglas de congruencia que las restricciones no cubren (partidos, selecciones, cronología, alineaciones, arbitraje, catálogo, cuentas, asientos y venta). Todas deben dar 0 violaciones; tarda unos 8 minutos.
 
 ## Funciones de consulta
 

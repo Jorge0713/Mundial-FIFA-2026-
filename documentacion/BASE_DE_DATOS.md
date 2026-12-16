@@ -40,7 +40,7 @@ psql -U postgres -d mundial -v ON_ERROR_STOP=1 -f datos_semilla/00_cargar_todo.s
 2. `datos_semilla/partidos/*.sql` y `datos_semilla/venta/*.sql` (catálogos, partidos, bloques, cuentas, catálogo y precios, plan de venta y `37_genera_asiento.sql`, que crea los asientos con `generate_series`).
 3. `esquema/03_venta.sql`: índices `ix_`, procedimientos y triggers. Va después de los asientos y antes de la venta simulada.
 4. `datos_semilla/venta/38_genera_venta.sql`: los 36 casos explícitos de `pruebas/casos_venta.md`, que pasan por `comprar`, `pagar`, `liberar_orden`, `transferir`, `revender` y `responder_movimiento`.
-5. `datos_semilla/venta/39_genera_venta_masiva.sql`: el relleno de la venta, en una transacción con `session_replication_role = replica` (sin triggers), quitando y recreando FK, únicas e índices. Las reglas que los triggers cuidarían se revisan después con `pruebas/validaciones.sql` (98 reglas, todas deben dar 0).
+5. `datos_semilla/venta/39_genera_venta_masiva.sql`: el relleno de la venta, en una transacción con `session_replication_role = replica` (sin triggers), quitando y recreando FK, únicas e índices. Las reglas que los triggers cuidarían se revisan después con `pruebas/validaciones.sql` (99 reglas, todas deben dar 0).
 6. `esquema/02_funciones.sql`: funciones de consulta.
 
 La carga completa tarda unos 30 minutos y la base pesa unos 4.5 GB.
@@ -63,7 +63,7 @@ Los seeds **no se editan a mano**: los genera `scraper/scrapear.js` (Node 18+) y
 | Selecciones / grupos / sedes / estadios | 48 / 12 / 16 / 16 |
 | Partidos | 104 |
 | Jugadores / cuerpo técnico | 1,248 / 511 |
-| Eventos de cronología | 9,787 |
+| Eventos de cronología | 9,789 |
 | Categorías / bloques de categoría | 12 / 49,602 |
 | Asientos | 6,828,969 (cada partido tiene su propio juego de asientos: la capacidad FIFA de su estadio) |
 | Catálogo: `detalle_catalogo` / `catalogo_precio` | 555 / 5,251 |
@@ -755,7 +755,7 @@ Ejemplo: `(1, 1, 4, 36.09)` (partido 1, Posesión, selección 4).
 
 #### 4.1.19 `cronologia`
 
-**Qué guarda.** Cada evento de un partido en orden de ocurrencia (el orden lo da `cronologia_id`). **Contexto.** Es la tabla de la que se derivan los goles y otras estadísticas. Contiene los 9,675 eventos de la API de la FIFA más 112 premios al final (jugador de cada partido y 8 premios del torneo, ligados a la final; `fuentes/premios.json`). `minuto` es nulo en eventos sin minuto (periodos, descanso, premios); `tiempo_agregado` es el minuto de añadido (nulo si no aplica). `entra_id` es la persona principal del evento (quien anota, recibe tarjeta, entra en una sustitución); `sale_id` solo se usa en sustituciones (quien sale). En los goles en propia puerta `entra_id` es el jugador que anotó en contra. **Filas:** 9,787.
+**Qué guarda.** Cada evento de un partido en orden de ocurrencia (el orden lo da `cronologia_id`). **Contexto.** Es la tabla de la que se derivan los goles y otras estadísticas. Contiene los 9,675 eventos de la API de la FIFA, 2 tarjetas rojas por doble amarilla y 112 premios al final (jugador de cada partido y 8 premios del torneo, ligados a la final; `fuentes/premios.json`). La FIFA manda la doble amonestación como un solo evento; aquí son dos seguidos, `Segunda tarjeta amarilla` y `Tarjeta roja` (Embolo en M100 y Enzo Fernández en M104). `minuto` es nulo en eventos sin minuto (periodos, descanso, premios); `tiempo_agregado` es el minuto de añadido (nulo si no aplica). `entra_id` es la persona principal del evento (quien anota, recibe tarjeta, entra en una sustitución); `sale_id` solo se usa en sustituciones (quien sale). En los goles en propia puerta `entra_id` es el jugador que anotó en contra. **Filas:** 9,789.
 
 | Columna | Tipo | Nulo | Default | Llave | Descripción |
 |---|---|---|---|---|---|
@@ -1064,7 +1064,7 @@ Ejemplo: `(74, 1935432, '2025-05-06 04:09:58', 'FWC26-00000074', 'pagada')`.
 
 Constraints: `pk_transaccion`; `uq_transaccion_numero_operacion`; `fk_transaccion_orden`; `fk_transaccion_metodo_pago`; `ck_transaccion_numero_operacion` (`^[0-9]{12}$`); `ck_transaccion_monto` (> 0); `ck_transaccion_terminacion` (`^[0-9]{4}$`).
 
-Índice: `ix_transaccion_orden` (orden_id). Trigger: `tg_transaccion` (BEFORE INSERT/UPDATE/DELETE, `validar_transaccion`).
+Índice: `ix_transaccion_orden` (orden_id). Triggers: `tg_transaccion` (BEFORE INSERT/UPDATE/DELETE, `validar_transaccion`); `tg_transaccion_orden` (AFTER INSERT, `pagar_orden_transaccion`).
 
 Ejemplo: `(74, 75, 1, '2025-05-06 04:17:34', '553317692932', 5200.00, 'aprobada', '9524')`.
 
@@ -1163,7 +1163,7 @@ Compra boletos de **un** partido (un paquete se compra partido por partido, con 
 2. Verifica que el método exista; si algún detalle es de la fase "Sorteo preferente de Visa", el método debe ser Visa.
 3. Calcula el monto: `sum(detalle_orden.precio)` de la orden; si no hay detalles, falla.
 4. Inserta la `transaccion` (aprobada o rechazada). Su trigger revisa el monto, la terminación y, si es aprobada, que no haya otra aprobada y que `paquete_completo` sea verdadero.
-5. Si es aprobada: pasa la orden a `pagada` (el trigger `tg_orden_asientos` pasa los asientos a `ocupado`) y emite un `boleto` por detalle con folio `BOL26-` + id a 8 dígitos.
+5. Si es aprobada: el trigger `tg_transaccion_orden` pasa la orden a `pagada` y `tg_orden_asientos` los asientos a `ocupado`; el procedimiento emite un `boleto` por detalle con folio `BOL26-` + id a 8 dígitos.
 6. Si es rechazada: no cambia nada más; la orden sigue pendiente.
 
 ### 5.4 `liberar_orden`
@@ -1195,12 +1195,13 @@ La llama `validar_transaccion` al aprobar un pago.
 
 | Trigger | Tabla y momento | Función | Qué hace |
 |---|---|---|---|
-| `tg_orden` | orden, BEFORE INSERT/UPDATE/DELETE | `validar_orden` | No se borra. Una orden nueva empieza `pendiente` y su cuenta debe ser mayor de edad en la fecha. De una orden solo cambia el estado; las órdenes no pendientes ya no cambian. Para pasar a `pagada` necesita una transacción aprobada; para `expirada` o `cancelada`, no debe tener una aprobada. |
+| `tg_orden` | orden, BEFORE INSERT/UPDATE/DELETE | `validar_orden` | Si no trae `folio`, lo arma con su id. No se borra. Una orden nueva empieza `pendiente` y su cuenta debe ser mayor de edad en la fecha. De una orden solo cambia el estado; las órdenes no pendientes ya no cambian. Para pasar a `pagada` necesita una transacción aprobada; para `expirada` o `cancelada`, no debe tener una aprobada. |
 | `tg_orden_asientos` | orden, AFTER UPDATE OF estado | `actualizar_asientos_orden` | Orden `pagada`: sus asientos pasan a `ocupado`. `expirada` o `cancelada`: los `reservado` vuelven a `disponible`. |
-| `tg_detalle_orden` | detalle_orden, BEFORE INSERT/UPDATE/DELETE | `validar_detalle_orden` | No se borra ni modifica. La orden debe estar `pendiente` y sin intentos de pago. El asiento debe ser del partido y la categoría de su `catalogo_precio` y estar `disponible`. La fecha de la orden debe caer dentro de la fase y antes del inicio del partido. `precio` debe ser igual al `precio_base`. La orden no mezcla hospitalidad con boletos normales. Una cuenta solo tiene Boleto de equipo de una selección (en sus órdenes pendientes o pagadas), y en las fases del Boleto de equipo (antes del sorteo final) no lo combina con Boleto de estadio ni con individuales de fase de grupos, como en la venta de la FIFA. En boletos normales, una cuenta solo tiene un partido por día (la hospitalidad no cuenta). |
+| `tg_detalle_orden` | detalle_orden, BEFORE INSERT/UPDATE/DELETE | `validar_detalle_orden` | Si no trae `asiento_id`, toma el primero disponible del partido y la categoría de su `catalogo_precio`; si no trae `precio`, pone el `precio_base`. No se borra ni modifica. La orden debe estar `pendiente` y sin intentos de pago. El asiento debe ser del partido y la categoría de su `catalogo_precio` y estar `disponible`. La fecha de la orden debe caer dentro de la fase y antes del inicio del partido. `precio` debe ser igual al `precio_base`. La orden no mezcla hospitalidad con boletos normales. Una cuenta solo tiene Boleto de equipo de una selección (en sus órdenes pendientes o pagadas), y en las fases del Boleto de equipo (antes del sorteo final) no lo combina con Boleto de estadio ni con individuales de fase de grupos, como en la venta de la FIFA. En boletos normales, una cuenta solo tiene un partido por día (la hospitalidad no cuenta). |
 | `tg_detalle_orden_reserva` | detalle_orden, AFTER INSERT | `reservar_asiento_detalle` | Pasa el asiento de `disponible` a `reservado`; si ya no está disponible, falla. |
-| `tg_transaccion` | transaccion, BEFORE INSERT/UPDATE/DELETE | `validar_transaccion` | Solo se inserta (no se modifica ni borra). La orden debe estar pendiente y el pago no ser anterior a ella, ni posterior al cierre de su fase o al inicio de alguno de sus partidos. `monto` debe ser igual a la suma de `detalle_orden.precio`. Solo Visa y Mastercard llevan `terminacion`. La fase de Visa exige método Visa. Si es aprobada: no puede haber otra aprobada y `paquete_completo` debe ser verdadero. |
-| `tg_boleto` | boleto, BEFORE INSERT/UPDATE/DELETE | `validar_boleto` | Solo se inserta. Necesita una transacción aprobada de una orden pagada, que el asiento esté en esa orden y que esté `ocupado`. |
+| `tg_transaccion` | transaccion, BEFORE INSERT/UPDATE/DELETE | `validar_transaccion` | Llena lo que venga nulo: `monto` (suma de los detalles), `numero_operacion` (su id a 12 dígitos), `fecha_hora` (la de la orden) y `estado` (`aprobada`). Solo se inserta (no se modifica ni borra). La orden debe estar pendiente y el pago no ser anterior a ella, ni posterior al cierre de su fase o al inicio de alguno de sus partidos. `monto` debe ser igual a la suma de `detalle_orden.precio`. Solo Visa y Mastercard llevan `terminacion`. La fase de Visa exige método Visa. Si es aprobada: no puede haber otra aprobada y `paquete_completo` debe ser verdadero. |
+| `tg_transaccion_orden` | transaccion, AFTER INSERT | `pagar_orden_transaccion` | Si la transacción es aprobada, pasa su orden a `pagada`. |
+| `tg_boleto` | boleto, BEFORE INSERT/UPDATE/DELETE | `validar_boleto` | Si no trae `folio`, lo arma con su id. Solo se inserta. Necesita una transacción aprobada de una orden pagada, que el asiento esté en esa orden y que esté `ocupado`. |
 | `tg_asiento` | asiento, BEFORE INSERT/UPDATE/DELETE | `validar_asiento` | Un asiento nuevo empieza `disponible` y su fila y número no existen ya en otra categoría del mismo bloque y partido; solo se borra si está disponible. De un asiento solo cambia el estado: disponible → reservado (desde una orden pendiente), reservado → ocupado (su orden está pagada), reservado → disponible (ninguna orden pendiente o pagada lo retiene). Otras transiciones fallan. |
 | `tg_movimiento` | movimiento, BEFORE INSERT/UPDATE/DELETE | `validar_movimiento` | No se borra; en UPDATE solo cambia el estado (pendiente → aceptada o rechazada). Un movimiento nuevo empieza `pendiente`; revisa monto según tipo, que no sea hospitalidad, fecha entre compra y partido, un solo pendiente, fecha posterior al último movimiento y que el origen sea el dueño actual. Una reventa de un residente de México o de un partido en Toronto no pasa del precio original. |
 | `tg_catalogo_precio` | catalogo_precio, BEFORE UPDATE/DELETE | `validar_catalogo_precio` | Si el precio ya está en alguna orden, no se borra ni cambia su detalle de catálogo, categoría o fase; el `precio_base` sí se puede cambiar. |
@@ -1241,7 +1242,7 @@ Definidas en `esquema/02_funciones.sql` (se cargan al final). El detalle de veri
 | `estadisticas_equipo_torneo(seleccion = NULL)` | tabla `(puesto, equipo, goles, asistencias, remates, remates_a_puerta, tiros_fuera, efectividad, tiros_dentro_area, tiros_fuera_area, remates_de_cabeza, goles_esperados)`: suma de las estadísticas de cada equipo en sus partidos. |
 | `validar_bloques_partido(estadio_id = NULL)` | tabla `(estadio, partido, bloques, bloques_estadio, faltan, sobran, cambios_categoria, resultado)`: audita que los bloques de cada partido de un estadio sean los del estadio y que cambien de categoría de forma razonable; `resultado` es `OK` o `REVISAR`. |
 
-Funciones de la venta (en `03_venta.sql`): `dueno_boleto` y `paquete_completo` (sección 5), además de las funciones de trigger `validar_orden`, `validar_detalle_orden`, `reservar_asiento_detalle`, `actualizar_asientos_orden`, `validar_transaccion`, `validar_boleto`, `validar_asiento`, `validar_movimiento` y `validar_catalogo_precio`.
+Funciones de la venta (en `03_venta.sql`): `dueno_boleto` y `paquete_completo` (sección 5), además de las funciones de trigger `validar_orden`, `validar_detalle_orden`, `reservar_asiento_detalle`, `actualizar_asientos_orden`, `validar_transaccion`, `pagar_orden_transaccion`, `validar_boleto`, `validar_asiento`, `validar_movimiento` y `validar_catalogo_precio`.
 
 ---
 
@@ -1251,7 +1252,7 @@ Funciones de la venta (en `03_venta.sql`): `dueno_boleto` y `paquete_completo` (
 |---|---|
 | Goles de una selección en un partido | Con `cronologia`: eventos `Gol` y `Gol de penal` cuyo `entra_id` pertenece a esa selección (`personal_seleccion.seleccion_id`), más `Gol en propia puerta` cuyo `entra_id` pertenece al rival. No se cuenta el periodo `tanda_penales`. Es `goles_seleccion(partido_id, seleccion_id)`. |
 | Marcador de un partido | `goles_seleccion` del local y del visitante (así lo arma `ficha_partido`). Los penales de la tanda no entran al marcador; `partido.definicion` indica si se definió en prórroga o penales. |
-| Goles encajados, autogoles, rojas, fueras de juego, córners, penales marcados | También de la cronología (`valores_partido`): exactos en los 208 equipo-partido. Las rojas cuentan `Segunda tarjeta amarilla` y `Tarjeta roja` solo de jugadores. |
+| Goles encajados, autogoles, rojas, fueras de juego, córners, penales marcados | También de la cronología (`valores_partido`): exactos en los 208 equipo-partido. Las rojas cuentan `Tarjeta roja` solo de jugadores (la doble amarilla ya trae la suya). |
 | Estado del partido (jugado o no) | `partido.hora_termino IS NOT NULL` (la cronología trae el evento "Final de partido"). |
 | Tabla de posiciones | `clasificacion_grupo`: puntos = 3 x ganados + empatados; diferencia de goles = gf - gc; se calcula con los marcadores de los partidos de grupos terminados. |
 | Power ranking del torneo | Promedio de `alineacion` por jugador (mínimo 2 partidos); no hay tabla. |

@@ -47,8 +47,7 @@ conteo AS (
            sum(CASE WHEN g.evento = 'Gol de penal' AND g.seleccion_id = q.seleccion_id THEN 1 ELSE 0 END) AS penales,
            sum(CASE WHEN g.evento = 'Asistencia' AND g.seleccion_id = q.seleccion_id THEN 1 ELSE 0 END) AS asistencias,
            sum(CASE WHEN g.evento = 'Tarjeta amarilla' AND g.seleccion_id = q.seleccion_id AND g.es_jugador = 1 THEN 1 ELSE 0 END) AS amarillas,
-           sum(CASE WHEN g.evento = 'Segunda tarjeta amarilla' AND g.seleccion_id = q.seleccion_id THEN 1
-                    WHEN g.evento = 'Tarjeta roja' AND g.seleccion_id = q.seleccion_id AND g.es_jugador = 1 THEN 1 ELSE 0 END) AS rojas,
+           sum(CASE WHEN g.evento = 'Tarjeta roja' AND g.seleccion_id = q.seleccion_id AND g.es_jugador = 1 THEN 1 ELSE 0 END) AS rojas,
            sum(CASE WHEN g.evento = 'Fuera de juego' AND g.seleccion_id = q.seleccion_id THEN 1 ELSE 0 END) AS fueras_juego,
            sum(CASE WHEN g.evento = 'Saque de esquina' AND g.seleccion_id = q.seleccion_id THEN 1 ELSE 0 END) AS corners
     FROM equipos q
@@ -68,7 +67,7 @@ calculadas AS (
     UNION ALL SELECT seleccion_id, 'Penales marcados', penales, 'Eventos Gol de penal' FROM conteo
     UNION ALL SELECT seleccion_id, 'Asistencias', asistencias, 'Eventos Asistencia' FROM conteo
     UNION ALL SELECT seleccion_id, 'Tarjetas amarillas', amarillas, 'Eventos Tarjeta amarilla de jugadores' FROM conteo
-    UNION ALL SELECT seleccion_id, 'Tarjetas rojas', rojas, 'Segunda tarjeta amarilla + Tarjeta roja de jugadores' FROM conteo
+    UNION ALL SELECT seleccion_id, 'Tarjetas rojas', rojas, 'Tarjeta roja de jugadores' FROM conteo
     UNION ALL SELECT seleccion_id, 'Fueras de juego', fueras_juego, 'Eventos Fuera de juego' FROM conteo
     UNION ALL SELECT seleccion_id, 'Saques de esquina', corners, 'Eventos Saque de esquina' FROM conteo
     UNION ALL

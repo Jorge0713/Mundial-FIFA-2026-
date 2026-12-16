@@ -137,8 +137,7 @@ AS $$
           + count(*) FILTER (WHERE e.nombre = 'Gol en propia puerta' AND ps.seleccion_id = x.sel) AS encajados,
             count(*) FILTER (WHERE e.nombre = 'Gol en propia puerta' AND ps.seleccion_id = x.sel) AS autogoles,
             count(*) FILTER (WHERE e.nombre = 'Gol de penal' AND ps.seleccion_id = x.sel) AS penales,
-            count(*) FILTER (WHERE e.nombre = 'Segunda tarjeta amarilla' AND ps.seleccion_id = x.sel)
-          + count(*) FILTER (WHERE e.nombre = 'Tarjeta roja' AND ps.seleccion_id = x.sel AND j.personal_seleccion_id IS NOT NULL) AS rojas,
+            count(*) FILTER (WHERE e.nombre = 'Tarjeta roja' AND ps.seleccion_id = x.sel AND j.personal_seleccion_id IS NOT NULL) AS rojas,
             count(*) FILTER (WHERE e.nombre = 'Fuera de juego' AND ps.seleccion_id = x.sel) AS fueras,
             count(*) FILTER (WHERE e.nombre = 'Saque de esquina' AND ps.seleccion_id = x.sel) AS corners,
             count(*) FILTER (WHERE e.nombre = 'Asistencia' AND ps.seleccion_id = x.sel) AS asistencias,
@@ -370,9 +369,9 @@ AS $$
     ),
     conducta AS (
         SELECT ps.seleccion_id,
-               sum(CASE WHEN t.roja AND t.amarilla THEN -5
+               sum(CASE WHEN t.segunda THEN -3
+                        WHEN t.roja AND t.amarilla THEN -5
                         WHEN t.roja THEN -4
-                        WHEN t.segunda THEN -3
                         WHEN t.amarilla THEN -1
                         ELSE 0 END) AS pcd
         FROM (

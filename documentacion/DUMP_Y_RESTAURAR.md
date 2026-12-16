@@ -26,7 +26,7 @@ El script:
 3. Crea la base. Si ya existe, pregunta antes de borrarla.
 4. Restaura el dump, de 5 a 15 minutos.
 5. Revisa los totales: 104 partidos, 4,256,968 cuentas, 1,530,274 órdenes, 6,028,542 detalles y 5,724,550 boletos.
-6. Corre `04_quitar_funciones.sql` y muestra las 11 funciones y los 9 triggers que quedan.
+6. Corre `04_quitar_funciones.sql` y muestra las 12 funciones y los 10 triggers que quedan.
 7. Pregunta si quieres probar una venta, que se deshace sola.
 
 Si PostgreSQL usa otro puerto, agrega `-Puerto 5433` al comando. Si algo falla, el script se detiene con el error. Si prefieres hacerlo a mano, sigue las partes 1 y 2.
@@ -134,7 +134,7 @@ Debe dar:
 |---:|---:|---:|---:|---:|
 | 104 | 4256968 | 1530274 | 6028542 | 5724550 |
 
-**6. (Opcional) Corre las validaciones antes de quitar funciones.** Necesitas el repo en esa máquina. Son 98 reglas, tardan unos 8 minutos y todas deben dar 0. Después del paso 7, una regla falla porque usa `validar_bloques_partido`.
+**6. (Opcional) Corre las validaciones antes de quitar funciones.** Necesitas el repo en esa máquina. Son 99 reglas, tardan unos 8 minutos y todas deben dar 0. Después del paso 7, una regla falla porque usa `validar_bloques_partido`.
 
 ```powershell
 psql -U postgres -d mundial_venta -f pruebas/validaciones.sql
@@ -147,8 +147,8 @@ psql -U postgres -d mundial_venta -f 04_quitar_funciones.sql
 ```
 
 Al final muestra dos listas:
-- **Las 11 funciones que se quedan:** las 9 de los triggers, más `paquete_completo` y `dueno_boleto`.
-- **Los 9 triggers.**
+- **Las 12 funciones que se quedan:** las 10 de los triggers, más `paquete_completo` y `dueno_boleto`.
+- **Los 10 triggers.**
 
 Si salen esas dos listas, la base quedó lista.
 
