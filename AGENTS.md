@@ -9,8 +9,8 @@ Proyecto escolar terminado. El usuario diseña el modelo; Claude genera el SQL y
 - datos_semilla/00_cargar_todo.sql + partidos/ y venta/: seeds generados por scraper/scrapear.js. Nunca se editan a mano: se cambia el scraper y se corre `node scraper/scrapear.js` (se relanza con 8 GB de heap; ~3 min).
 - scraper/: scrapear.js, asientos.js, cuentas.js, precios.js, venta.js y fuentes/*.json (datos que la API no trae, con fuente y fecha). scraper/.cache es la caché de la API (ignorada por git, no borrar).
 - pruebas/validaciones.sql: 99 reglas de congruencia, todas deben dar 0 (~8 min). pruebas/casos_venta.md: los 36 casos explícitos.
-- consultas/, Manual_consultas_Mundial.md (consultas de examen), PRECIOS.md, CARGAR_BD_LOCAL.md, AUDITORIA_CODEX.md, documentacion/BASE_DE_DATOS.md (tablas y diccionario).
-- No van a git: esquema/Funciones_Para_Estudiar.sql y Funciones.docx (estudio del usuario).
+- consultas/, Manual_consultas_Mundial.md (consultas de examen), PRECIOS.md, CARGAR_BD_LOCAL.md, documentacion/BASE_DE_DATOS.md (tablas y diccionario).
+- No van a git: las auditorías (AUDITORIA*.md), esquema/Funciones_Para_Estudiar.sql y Funciones.docx (estudio del usuario).
 
 ## Torneo (datos reales)
 - Fuentes: API de la FIFA (api.fifa.com/api/v3, competición 17, temporada 285023) y FIFA Data Hub (fdh-api.fifa.com: estadísticas y power rankings por IdIFES).

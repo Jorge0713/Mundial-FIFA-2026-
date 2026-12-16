@@ -99,7 +99,6 @@ documentacion/  BASE_DE_DATOS.md (cada tabla con su diccionario de datos), diagr
 Manual_consultas_Mundial.md   manual de consultas
 PRECIOS.md                    cómo se calcularon los precios
 CARGAR_BD_LOCAL.md            guía paso a paso para cargar la base
-AUDITORIA_CODEX.md            revisión de la base y correcciones aplicadas
 ```
 
 ## Requisitos
